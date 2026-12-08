@@ -140,3 +140,14 @@ that call is made again on purpose.
    Still missing: screws through the motor brackets, and standoffs between the plates.
    At hero scale the mount screws read as bright chips rather than fasteners; the steel is
    darkened to #8a8a86 / rough 0.50 but this needs one more look.
+
+## 01:07 — sleeve back, screws smaller and darker
+
+The cap sleeve is a solid dark cylinder again, stopping 0.6 mm short of the can top so the
+bare aluminium rim still shows. The hollow-tube version was cut away and the cap rendered as
+a bare metal can, which is worse than the misplaced value: it looked like a part with its
+skin missing. The "220 35V" print is on the near side of the sleeve now (P() mirrors v, so
+the viewer-facing side is v = cv + r; the first two attempts were behind the cap). It reads
+as a pale printed mark rather than legible glyphs at close-up range.
+
+Mount screws: heads down to 4.3 mm and darkened to #5e5e5a at rough 0.62, slots 2.6 mm.

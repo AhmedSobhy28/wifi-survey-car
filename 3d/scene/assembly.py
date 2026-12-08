@@ -231,9 +231,9 @@ def build_all():
         o.data.materials.append(mm)
     # --- M3 screws: a head and a slot in every mount foot, so the clips read as fastened
     def screw(x, y, z, tag):
-        out = [cylx("screw_%s" % tag, 2.55 * MM, 1.0 * MM, (x * MM, y * MM, z * MM), "#8a8a86", 0.50, 'Z')]
-        out.append(box("screwslot_%s" % tag, (3.2 * MM, 0.6 * MM, 0.3 * MM),
-                       (x * MM, y * MM, (z + 0.52) * MM), "#2a2a28", 0.60))
+        out = [cylx("screw_%s" % tag, 2.15 * MM, 0.9 * MM, (x * MM, y * MM, z * MM), "#5e5e5a", 0.62, 'Z')]
+        out.append(box("screwslot_%s" % tag, (2.6 * MM, 0.5 * MM, 0.26 * MM),
+                       (x * MM, y * MM, (z + 0.47) * MM), "#1d1d1c", 0.65))
         return out
     n = 0
     for o in list(mt):

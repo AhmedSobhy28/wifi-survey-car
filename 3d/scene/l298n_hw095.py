@@ -366,18 +366,20 @@ def build():
         cyl("cap%d_can" % i, r * MM, h * MM, P(cx, cv, TOP + 0.5 + h / 2), verts=64, mat=M["alu_top"], bevel=0.10 * MM)
         # sleeve tube, its rim standing 0.5 mm proud of the can top: the far inner
         # wall is the dark crescent the photo shows on the far side of each cap
-        sl = cyl("cap%d_sleeve" % i, (r + 0.30) * MM, (h + 0.5) * MM, P(cx, cv, TOP + 0.5 + (h + 0.5) / 2),
-                 verts=64, mat=M["epoxy2"])
-        cut(sl, cyl("slcut", r * MM, (h + 1.6) * MM, P(cx, cv, TOP + 0.5 + (h + 0.5) / 2), verts=64))
+        # solid dark sleeve, stopping 0.6 mm short of the can top so the bare aluminium
+        # rim still shows. The hollow tube version was cut away and the cap rendered as a
+        # bare metal can, which reads as a part with its skin missing
+        cyl("cap%d_sleeve" % i, (r + 0.30) * MM, (h - 0.6) * MM, P(cx, cv, TOP + 0.5 + (h - 0.6) / 2),
+            verts=64, mat=M["epoxy2"], bevel=0.08 * MM)
         # vent score across the can top
         cube("cap%d_vent" % i, (1.9 * MM, 0.14 * MM, 0.03 * MM), P(cx, cv, TOP + 0.5 + h + 0.005), mat=M["print"])
         cube("cap%d_vent2" % i, (0.14 * MM, 1.9 * MM, 0.03 * MM), P(cx, cv, TOP + 0.5 + h + 0.005), mat=M["print"])
-        # OPEN: the value belongs on the sleeve, not on the bare can top where it used to
-        # be printed. The sleeve print was attempted twice and did not appear in the
-        # verification render (placement or parenting of the text object), so it is
-        # removed rather than left floating or half-visible. Nothing is printed on the can
-        # top any more; the sleeve label is the remaining piece of this item.
-        pass
+        # the value is printed on the sleeve, running up the side of the can, the way a
+        # real electrolytic carries it. P() mirrors v (y = BOARD - v), so the face toward
+        # the viewer is at v = cv + r, not cv - r: the first two attempts put the label on
+        # the far side of the cap, behind it.
+        text("220 35V", 1.40, P(cx, cv + (r + 0.30) + 0.14, TOP + 0.5 + h * 0.52),
+             roty=-math.pi / 2, rotz=math.pi / 2, mat=M["ink"])
         for ang in (0.0, math.pi):
             pad("cap%dpad%d" % (i, int(ang)), cx + 4.5 * math.cos(ang + 0.5), cv + 4.5 * math.sin(ang + 0.5),
                 1.6, 2.4, mat=M["tin"])
