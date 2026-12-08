@@ -140,6 +140,21 @@ Honest verdict: the layout, the palette and the parts now match the reference. I
 
 Next: the remaining parts, each with a reference-versus-render comparison.
 
+## L298N rebuilt from scratch (2026-12-08, latest)
+
+The library asset was the wrong variant and could not be fixed by painting it: oversized heatsink, two terminal blocks, no chip in the silhouette. `3d/scene/l298n_hw095.py` now builds the board from nothing at real dimensions, 43 x 43 x 1.6 mm:
+
+- PCB with four mounting holes and tinned rings.
+- Heatsink: 21 x 20 mm base plate, five thin folded fins 13.5 mm tall, central clamp screw with a slot.
+- L298N in a Multiwatt15 package clamped under the heatsink, 19 x 14 mm body, metal tab, fifteen pins with feet.
+- Four KF301-style terminal blocks (2-pin and 3-pin per side), wire windows facing the board edge, brass slotted heads sunk in dark wells.
+- Eight M7 diodes in two columns flanking the heatsink, black bodies with nickel bands.
+- Two 220 uF electrolytics with generated sleeve print.
+- 6-pin programming header, six passives.
+- Silkscreen as real text geometry: ENA ENB IN1 IN2 IN3 IN4, HW-095, L298N, +12V GND +5V, MOTOR A, MOTOR B.
+
+Verdict against the user's 100% gate: much closer, still not passing. Side by side in 3d/renders/l298n-compare.png. Still wrong, in order: the fins are too tall and too deep so the heatsink reads taller than the photograph; the chip reads as a flat slab rather than a moulded package with a stepped tab; the terminal block screws sit proud of the face instead of truly sunk; the block bodies have no visible wire window from this angle; the silkscreen text collides with the second capacitor; and the whole thing is still too clean, with no solder fillets, flux or wear.
+
 ## Next
 
 1. L298N module, then the TT gear motor, the wheel, the chassis plate, the 18650 cell and holder, the MPU6050, the HC-SR04, the jumper wires. One file per component in `3d/scene/`, one `.blend` in `3d/lib/`, one render in `3d/renders/`.
