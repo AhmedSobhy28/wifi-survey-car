@@ -76,3 +76,18 @@ The switch read light grey in the assembly renders. Worked through in this order
 Fix: the switch's bezel, rocker and body now use the deck plate's own material
 (`ch_acryl`, taken from the chassis part at build time), so the two cannot drift apart
 under any lighting. The pins keep their tin. GLB 5.42 MB, still 20 nodes.
+
+## 00:05 — glints verdict, chassis comparison pair
+
+Glints by lighting: tried a tight area light at 7 / 22 / 55 / 200 W and two small bright
+cards at 120 and 10 strength. Below ~50 W it is invisible; above that it lifts the black
+plate to grey, which is a bad trade when the plate is most of the frame. Nothing committed.
+The right lever is material-side (clearcoat or anisotropy on the can, shaft and tin).
+
+Chassis comparison pair: `3d/renders/chassis-compare-2.png` (reference SparkFun Shadow
+product photo on the left, the chassis node on the right, camera matched by eye). The
+camera in `chassis_hw.py` now takes ELEV / SIDE / FRONT / DIST / LENS from the
+environment so the view can be tuned without editing the file.
+Known gaps, on the sheet: the reference shows the battery-holder clip and a power-jack
+lead that the chassis node does not carry (they are separate parts), the plate texture is
+flatter than the real bumpy acrylic, and the camera is matched by eye, not solved.

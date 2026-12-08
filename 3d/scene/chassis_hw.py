@@ -216,7 +216,12 @@ def main():
     ml.card(sc, "top",   ctr + Vector((0.0, 0.0, size * 2.4)), (size * 2.0, size * 2.0), 1.05, ctr)
     ml.card(sc, "front", ctr + Vector((0.0, -size * 2.4, size * 1.0)), (size * 1.7, size * 1.0), 0.50, ctr)
     ml.card(sc, "side",  ctr + Vector((size * 2.2, size * 0.5, size * 1.0)), (size * 1.3, size * 0.9), 0.32, ctr)
-    ml.frame(sc, ctr, size, elev=0.95, side=0.9, front=0.45, dist=2.30, lens=85, fstop=16)
+    ml.frame(sc, ctr, size,
+             elev=float(os.environ.get('ELEV', 0.95)),
+             side=float(os.environ.get('SIDE', 0.9)),
+             front=float(os.environ.get('FRONT', 0.45)),
+             dist=float(os.environ.get('DIST', 2.30)),
+             lens=float(os.environ.get('LENS', 85)), fstop=16)
     if not os.environ.get("NOKEY"):
         bpy.ops.object.light_add(type='SUN', location=(0, 0, 1))
         k = bpy.context.object; k.data.energy = 2.2; k.data.angle = math.radians(8)
