@@ -223,3 +223,9 @@ main#film .ch-in { margin-left: 0 !important; margin-right: auto !important; }
 @media (max-width: 700px) {
   .ch-hero .status { font-size: 0.88rem; margin-top: 0.9rem; }
 }
+
+/* phone: the hero copy sits below the stage, so it must not wait on the
+   scroll fade to become readable */
+@media (max-width:899px){
+  main#film .ch-hero .ch-in{opacity:1 !important;transform:none !important;transition:none !important}
+}
