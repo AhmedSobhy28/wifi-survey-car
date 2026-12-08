@@ -273,6 +273,31 @@
           part.model = outer;
           labels[part.id].innerHTML = '<b>' + part.name + '</b>';
         });
+        // the deck and the tyres are near-black on a near-black background, so
+        // raising the light does nothing; lift their own albedo just enough that
+        // the plate and the tread read as surfaces. Materials are cloned so no
+        // other part changes.
+        var liftMat = function (grp, mul, rough, glow) {
+          if (!grp) return;
+          grp.traverse(function (o) {
+            if (!o.isMesh || !o.material) return;
+            var arr = Array.isArray(o.material), list = arr ? o.material : [o.material];
+            list.forEach(function (mm, mi) {
+              var c = mm.clone();
+              if (c.color) c.color.multiplyScalar(mul);
+              if (c.roughness !== undefined) c.roughness = Math.min(c.roughness, rough);
+              if (c.metalness !== undefined) c.metalness = Math.max(c.metalness, 0.1);
+              if (glow && c.emissive) { c.emissive = new THREE.Color(glow); c.emissiveIntensity = 1; }
+              if (arr) o.material[mi] = c; else o.material = c;
+            });
+          });
+        };
+        liftMat(groups.chassis, 2.4, 0.62, 0x14161a);
+        liftMat(groups.wheels, 2.2, 0.55, 0x0c0d10);
+        PARTS.forEach(function (p) {
+          if (!p.model || !p.model.children[0]) return;
+          p.model.children[0].children.forEach(function (c) { c.userData.q0 = c.quaternion.clone(); });
+        });
         // the axle is the line through the two wheels: the drive gear leaves
         // along it, so the wheels come off sideways instead of fanning out
         var wl = root.getObjectByName('wheel_l'), wr = root.getObjectByName('wheel_r');
@@ -394,6 +419,7 @@
   /* ---------- draw one frame for a scroll position ---------- */
   var tmpV = new THREE.Vector3();
   var tmpV2 = new THREE.Vector3();
+  var qTurn = new THREE.Quaternion();
   var UP = new THREE.Vector3(0, 1, 0);
   var viewFit = 1;   // a tall phone screen needs the camera further back
   var narrow = false;  // under 640 px: numbered dots and a list, not labels
@@ -606,6 +632,17 @@
       // cannot float inside a car that is otherwise real
       if (!isModel && assemblyState === 'ready' && comp !== i) vis = 0;
 
+      // a tyre turned edge-on has no form to catch light, so each wheel turns
+      // its hub face toward the camera as it slides out
+      if (part.id === 'wheels' && e > 0.001 && part.model && part.model.children[0]) {
+        var camYawW = Math.atan2(camera.position.x - g.position.x, camera.position.z - g.position.z);
+        var axYawW = Math.atan2(AXLE.x, AXLE.z);
+        qTurn.setFromAxisAngle(UP, (camYawW - axYawW) * clamp(e, 0, 1) * 0.8);
+        part.model.children[0].children.forEach(function (c) {
+          if (!c.userData.q0) return;
+          c.quaternion.copy(c.userData.q0).premultiply(qTurn);
+        });
+      }
       g.rotation.set(rotX, rotY, 0);
 
       // a flat board lying in the plane of its own deck is edge-on from the
@@ -773,7 +810,9 @@
         if (segs[i1].a.hide) continue;
         for (var j1 = i1 + 1; j1 < segs.length; j1++) {
           if (segs[j1].a.hide) continue;
-          if (cross(segs[i1], segs[j1])) segs[j1].a.hide = true;
+          if (!cross(segs[i1], segs[j1])) continue;
+          if (segs[j1].a.id === 'chassis') { segs[i1].a.hide = true; break; }
+          segs[j1].a.hide = true;
         }
       }
     })();
@@ -786,6 +825,7 @@
       var labOn = lab.on && !lab.hide && labelFade > 0.02;
       lab.el.classList.toggle('on', labOn);
       lab.el.style.opacity = labOn ? labelFade.toFixed(3) : '0';
+      lab.el.style.transition = labOn ? '' : 'none';
     });
 
     for (var it = 0; it < 10; it++) {
