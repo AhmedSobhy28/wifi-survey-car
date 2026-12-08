@@ -61,3 +61,18 @@ in `DECR` are ignored and the GLB comes out at 10.5 MB.
 - Placement on the deck is my choice, not from the parts list: mpu6050 at (6, -58),
   switch at (-62, 0). The page says so next to the mounts caveat.
 - GLB now 20 nodes under root, 5.43 MB, no Draco.
+
+## 23:52 — switch bezel made the deck's black
+
+The switch read light grey in the assembly renders. Worked through in this order:
+1. Exported GLB: `sw_bezel` base colour 0.001 linear, roughness 0.62; the deck plate's
+   `ch_acryl` is 0.001 / 0.55. Same black, so the stored values were never the problem.
+2. Second material on the mesh: no. One slot per object, checked in the built scene.
+3. Normals / geometry: rendered the switch alone beside a plain cube using its own
+   material. Both came out black, so the boolean on the bezel and the bevel are clean.
+4. What was left: the switch's own black material has its own roughness/bump, and under
+   the assembly's big overhead card it caught the sheen and read grey next to the plate.
+
+Fix: the switch's bezel, rocker and body now use the deck plate's own material
+(`ch_acryl`, taken from the chassis part at build time), so the two cannot drift apart
+under any lighting. The pins keep their tin. GLB 5.42 MB, still 20 nodes.

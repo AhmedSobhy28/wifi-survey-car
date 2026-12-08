@@ -217,6 +217,24 @@ def build_all():
         o.data.materials.clear()
         o.data.materials.append(mm)
     group("mounts", mt, (0, 0), 0, 0)
+    # The switch bezel is the same black plastic as the deck plate. Give it the deck's
+    # own material so the two cannot drift apart in the page's lighting: a probe render
+    # showed the switch's separate black material catching the overhead card and reading
+    # grey next to the plate.
+    deck_mat = None
+    for o in ch:
+        for m in o.data.materials:
+            if m and m.name.startswith("ch_acryl"):
+                deck_mat = m
+                break
+        if deck_mat:
+            break
+    if deck_mat is not None:
+        for o in placed.get("switch", []):
+            if o.data.materials and o.data.materials[0] and \
+                    o.data.materials[0].name.split(".")[0] in ("sw_bezel", "sw_rocker", "sw_body"):
+                o.data.materials.clear()
+                o.data.materials.append(deck_mat)
     # nub caster (placeholder: ball on post)
     cx = 70.0
     cp = [cylx("caster_post", 4.0 * MM, 8 * MM, (0, 0, (P["CHASSIS_Z0"] - 3.0) * MM), "#d8d8d4", 0.3, 'Z')]
