@@ -6,11 +6,11 @@
    motor driver alone, the driver turns inside its safe yaw, each
    part takes its turn, then the car comes back together.
 
-   Everything is real 3D. The motor driver is the modelled board
-   with the photograph baked onto it (assets/l298n-board.glb).
-   The other eight parts are PLACEHOLDERS: labelled boxes at the
-   real dimensions, replaced one at a time by dropping a GLB in
-   assets/ and naming it in PARTS below.
+   Everything is real 3D. The car is one GLB with a named node per
+   part (3d/glb/assembly-parts.glb), fetched after first paint so a
+   slow connection still sees the page; until it lands, and for any
+   part the file does not contain, labelled boxes at the real
+   dimensions stand in and say so.
    ============================================================ */
 (function () {
   'use strict';
@@ -23,24 +23,26 @@
 
   /* ---------- the parts, in build order (mm, y up) ---------- */
   var PARTS = [
-    { id: 'chassis',   name: 'Chassis',        size: [150, 5, 112], pos: [0, -4, 0],      color: 0x24272b },
-    { id: 'motors',    name: 'Gear motors',    size: [64, 34, 34],  pos: [-74, 4, 0],     color: 0x3a3f45, mirror: true },
-    { id: 'power',     name: '2 x 18650',      size: [70, 22, 44],  pos: [-4, 16, 6],     color: 0x8a6a2f },
-    { id: 'esp32',     name: 'ESP32 board',    size: [51, 4, 26],   pos: [18, 32, -34],   color: 0x1d3b2a },
-    { id: 'driver',    name: 'L298N driver',   size: [43, 26, 43],  pos: [-30, 34, -30],  color: 0x8e2433, real: 'assets/l298n-board.glb' },
-    { id: 'sonar',     name: 'HC-SR04',        size: [45, 18, 20],  pos: [30, 22, 44],    color: 0x1f3f6b },
-    { id: 'imu',       name: 'IMU breakout',   size: [22, 4, 16],   pos: [18, 40, -34],   color: 0x2b2f6b },
-    { id: 'wires',     name: 'Jumper wires',   size: [40, 10, 30],  pos: [56, 30, 8],     color: 0x6b6b6b }
+    { id: 'chassis',   name: 'Chassis',        size: [161, 36, 126], pos: [0, 33, 0],      color: 0x24272b, nodes: ['chassis', 'caster'] },
+    { id: 'motors',    name: 'Gear motors',    size: [36, 29, 78],   pos: [-50, 30, 0],    color: 0x3a3f45, nodes: ['motor_l', 'motor_r'] },
+    { id: 'power',     name: '2 x 18650 + BMS', size: [78, 22, 85],  pos: [41, 29, 0],     color: 0x8a6a2f, nodes: ['battery_holder', 'cells', 'bms'] },
+    { id: 'esp32',     name: 'ESP32 board',    size: [52, 11, 25],   pos: [30, 56, 0],     color: 0x1d3b2a, nodes: ['esp32'] },
+    { id: 'driver',    name: 'L298N driver',   size: [45, 18, 45],   pos: [-20, 60, 0],    color: 0x8e2433, nodes: ['board'], hero: true },
+    { id: 'sonar',     name: 'HC-SR04',        size: [21, 20, 45],   pos: [65, 62, 0],     color: 0x1f3f6b, nodes: ['hcsr04'] },
+    { id: 'imu',       name: 'IMU breakout',   size: [22, 4, 16],    pos: [30, 68, -18],   color: 0x2b2f6b },
+    { id: 'wires',     name: 'Jumper wires',   size: [40, 10, 30],   pos: [20, 70, 26],    color: 0x6b6b6b }
   ];
 
   var NOTE_PLACEHOLDER = 'Labelled boxes are placeholders for parts still being modelled';
+  var NOTE_PARTIAL = 'Two parts are still labelled boxes: the IMU and the jumper wires';
+  var ASSEMBLY_URL = '3d/glb/assembly-parts.glb';
 
   /* ---------- renderer, scene, camera ---------- */
   var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x0b0b0c, 1);
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 1.16;
 
   var scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x0b0b0c, 900, 1900);
@@ -75,7 +77,7 @@
     pmrem.dispose();
   })();
 
-  var key = new THREE.DirectionalLight(0xfff3e2, 1.6);
+  var key = new THREE.DirectionalLight(0xfff3e2, 1.9);
   key.position.set(-180, 320, 220);
   scene.add(key);
   var fill = new THREE.DirectionalLight(0xcfe0ff, 0.45);
@@ -84,7 +86,7 @@
   var rim = new THREE.DirectionalLight(0xffffff, 0.6);
   rim.position.set(0, 90, -320);
   scene.add(rim);
-  scene.add(new THREE.HemisphereLight(0x3a424c, 0x0a0b0c, 0.75));
+  scene.add(new THREE.HemisphereLight(0x46505c, 0x0a0b0c, 0.95));
 
   /* ---------- build the objects ---------- */
   var groups = {};        // id -> THREE.Object3D
@@ -111,12 +113,7 @@
       mesh.userData.placeholder = true;
     }
     g.add(mesh);
-    if (p.mirror) {
-      var m2 = mesh.clone();
-      m2.position.x = p.size[0] * 1.18;
-      mesh.position.x = -p.size[0] * 0.09;
-      g.add(m2);
-    }
+    g.userData.placeholders = [mesh];
     g.position.set(p.pos[0], p.pos[1], p.pos[2]);
     rig.add(g);
     groups[p.id] = g;
@@ -128,62 +125,76 @@
     labels[p.id] = el;
   });
 
-  /* the real board */
-  (function loadBoard() {
+  /* the assembled car: one GLB, one named node per part */
+  var assemblyState = 'idle';
+  (function loadAssembly() {
     var loader = new THREE.GLTFLoader();
-    if (THREE.DRACOLoader) {
-      var draco = new THREE.DRACOLoader();
-      draco.setDecoderPath('vendor/draco/');
-      loader.setDRACOLoader(draco);
-    }
-    var url = 'assets/l298n-board.glb';
-    loader.load(url, function (gltf) {
-      var root = gltf.scene;
-      // the baked photo plate: build the material here and load the map as a
-      // plain image, so no loader extension or CSP path can drop it
-      var flatTex = null;
-      root.traverse(function (o) {
-        if (!o.isMesh || !o.material || o.material.name !== 'photomask') return;
-        var m = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0, side: THREE.DoubleSide });
-        o.material = m;
-        if (flatTex) { m.map = flatTex; m.needsUpdate = true; return; }
-        new THREE.TextureLoader().load('assets/board_top.jpg?v=2', function (t) {
-          t.encoding = THREE.sRGBEncoding;
-          t.flipY = false;
-          t.anisotropy = 4;
-          flatTex = t; m.map = t; m.needsUpdate = true;
-          document.body.dataset.pmap = 'tex:' + t.image.width;
-          draw(progress());
-        });
-      });
-      var box = new THREE.Box3().setFromObject(root);
-      var size = box.getSize(new THREE.Vector3());
-      var centre = box.getCenter(new THREE.Vector3());
-      var s = 43 / Math.max(size.x, size.z);
-      root.scale.setScalar(s);
-      root.updateMatrixWorld(true);
-      var b2 = new THREE.Box3().setFromObject(root);
-      root.position.sub(b2.getCenter(new THREE.Vector3()));   // centre at its own origin
-      var holder = new THREE.Group();
-      holder.add(root);
-      // the board lies flat in its own frame; stand it up so the face is
-      // towards the camera once the parts are gone
-      holder.rotation.x = 0;
-      var p = PARTS.filter(function (x) { return x.real; })[0];
-      holder.position.set(p.pos[0], p.pos[1], p.pos[2]);
-      groups[p.id].add(holder);
-      groups[p.id].userData.real = holder;
-      document.body.dataset.board = 'loaded';
-      document.body.dataset.bsize = [size.x.toFixed(2), size.y.toFixed(2), size.z.toFixed(2)].join('x');
-      ready = true;
+    var started = false;
+    function fail(why) {
+      if (assemblyState === 'ready') return;
+      assemblyState = 'failed';
+      document.body.dataset.assembly = 'failed:' + why;
+      // the labelled boxes stay, and the page keeps working
+      noteEl.textContent = NOTE_PLACEHOLDER;
       draw(progress());
-    }, undefined, function (err) {
-      console.error('board load failed:', err && (err.message || err));
-      // no asset: the labelled box stays, and it says so
-      groups.driver.children[0].visible = true;
-      document.body.dataset.board = 'failed';
-      ready = true;
-    });
+    }
+    function start() {
+      if (started) return;
+      started = true;
+      assemblyState = 'loading';
+      var timer = setTimeout(function () { fail('timeout'); }, 15000);
+      loader.load(ASSEMBLY_URL, function (gltf) {
+        clearTimeout(timer);
+        if (assemblyState === 'failed') return;
+        var root = gltf.scene;
+        root.updateMatrixWorld(true);
+        var missing = [];
+        PARTS.forEach(function (part) {
+          if (!part.nodes) return;
+          var outer = new THREE.Group();
+          var inner = new THREE.Group();
+          outer.add(inner);
+          var box = new THREE.Box3();
+          part.nodes.forEach(function (nm) {
+            var src = root.getObjectByName(nm);
+            if (!src) return;
+            var c = src.clone(true);
+            // bake the node's world transform into the clone: clone() already
+            // carries the node's own local transform, so applyMatrix4 on top of
+            // that applies it twice and throws parts out of place
+            c.matrix.copy(src.matrixWorld);
+            c.matrix.decompose(c.position, c.quaternion, c.scale);
+            inner.add(c);
+            box.expandByObject(c);
+          });
+          if (box.isEmpty()) { missing.push(part.id); return; }
+          var centre = box.getCenter(new THREE.Vector3());
+          var size = box.getSize(new THREE.Vector3());
+          // the part now sits where the model puts it, at its modelled size
+          part.pos = [centre.x * 1000, centre.y * 1000, centre.z * 1000];
+          part.size = [size.x * 1000, size.y * 1000, size.z * 1000];
+          part.display = 38 / Math.max(part.size[0], part.size[1], part.size[2]);
+          inner.position.copy(centre).multiplyScalar(-1);   // geometry centred on its own group
+          outer.scale.setScalar(1000);                      // the file is in metres
+          var g = groups[part.id];
+          (g.userData.placeholders || []).forEach(function (m) { g.remove(m); });
+          g.userData.placeholders = [];
+          g.add(outer);
+          g.position.set(part.pos[0], part.pos[1], part.pos[2]);
+          part.model = outer;
+          labels[part.id].innerHTML = '<b>' + part.name + '</b>';
+        });
+        assemblyState = 'ready';
+        document.body.dataset.assembly = 'ready';
+        document.body.dataset.missing = missing.join(',') || 'none';
+        noteEl.textContent = NOTE_PARTIAL;
+        draw(progress());
+      }, undefined, function (err) { fail((err && err.message) || 'error'); });
+    }
+    // never block the first paint on 5 MB: boxes render immediately, the car
+    // swaps in when it arrives, and a slow connection keeps the boxes
+    if ('requestIdleCallback' in window) requestIdleCallback(start, { timeout: 1200 });
+    else setTimeout(start, 600);
   })();
 
   /* ---------- timeline ---------- */
@@ -195,15 +206,15 @@
   function mix(a, b, t) { return a + (b - a) * t; }
 
   var KF = [
-    { p: 0.00, cam: [0, 250, 560], tgt: [0, 6, 0], yaw: -14 },
-    { p: 0.08, cam: [0, 235, 520], tgt: [0, 6, 0], yaw: -8 },
-    { p: 0.22, cam: [0, 380, 900], tgt: [0, 6, 0], yaw: 0 },
-    { p: 0.30, cam: [0, 190, 430], tgt: [0, 6, 0], yaw: 0 },
-    { p: 0.42, cam: [0, 120, 300], tgt: [0, 0, 0], yaw: 0 },
-    { p: 0.56, cam: [0, 74, 250], tgt: [0, 0, 0], yaw: 0 },
-    { p: 0.86, cam: [0, 86, 270], tgt: [0, 0, 0], yaw: 0 },
-    { p: 0.93, cam: [0, 280, 640], tgt: [0, 6, 0], yaw: 6 },
-    { p: 1.00, cam: [0, 310, 700], tgt: [0, 6, 0], yaw: 0 }
+    { p: 0.00, cam: [0, 180, 420], tgt: [0, 26, 0], yaw: -24 },
+    { p: 0.08, cam: [0, 172, 400], tgt: [0, 26, 0], yaw: -18 },
+    { p: 0.22, cam: [0, 350, 690], tgt: [0, 34, 0], yaw: -22 },
+    { p: 0.30, cam: [0, 165, 380], tgt: [0, 16, 0], yaw: -16 },
+    { p: 0.42, cam: [0, 120, 265], tgt: [0, 2, 0],  yaw: -12 },
+    { p: 0.56, cam: [0, 80, 215],  tgt: [0, 0, 0],  yaw: -16 },
+    { p: 0.86, cam: [0, 90, 235],  tgt: [0, 0, 0],  yaw: -16 },
+    { p: 0.93, cam: [0, 215, 480], tgt: [0, 26, 0], yaw: -10 },
+    { p: 1.00, cam: [0, 245, 525], tgt: [0, 26, 0], yaw: -22 }
   ];
 
   function sampleKF(p) {
@@ -251,6 +262,8 @@
 
   /* ---------- draw one frame for a scroll position ---------- */
   var tmpV = new THREE.Vector3();
+  var UP = new THREE.Vector3(0, 1, 0);
+  var viewFit = 1;   // a tall phone screen needs the camera further back
 
   function draw(p) {
     var k = sampleKF(p);
@@ -268,48 +281,56 @@
 
     PARTS.forEach(function (part, i) {
       var g = groups[part.id];
-      var dir = new THREE.Vector3(part.pos[0], part.pos[1] * 0.4 + 12, part.pos[2]).normalize();
-
-      if (backTogether > 0) {
-        explode = mix(explode, 0, backTogether);
-      }
-
+      var isHero = !!part.hero;
+      var isModel = !!part.model;
       var base = new THREE.Vector3(part.pos[0], part.pos[1], part.pos[2]);
-      g.position.copy(base).addScaledVector(dir, explode * 110);
+      var dir = new THREE.Vector3(part.pos[0], part.pos[1] * 0.35 + 10, part.pos[2]).normalize();
+      // the chassis is the base plate: it stays put while the rest lifts off it
+      var spread = (part.id === 'chassis') ? 0 : 190;
+
+      if (backTogether > 0) explode = mix(explode, 0, backTogether);
 
       var vis = carFade;
       var scale = 1;
+      var rotY = 0, rotX = 0;
+
+      g.position.copy(base).addScaledVector(dir, explode * spread);
 
       if (comp >= 0) {
         vis = (i === comp) ? 1 : 0;
         if (i === comp) {
-          // the part comes forward, alone, in front of the camera
           g.position.set(0, 0, 0);
-          scale = part.display;
+          scale = part.display * (isHero ? 1.9 : 1);
+          rotY = isHero ? 0.32 : 0.5;
         }
       }
 
       if (backTogether > 0) vis = mix(vis, 1, backTogether);
 
-      if (part.real) {
-        // the real board: it is what stays when the rest has gone
-        var real = g.userData.real;
-        var holdScale = comp >= 0 ? (i === comp ? part.display * 1.9 : 0) : mix(1, 1.9, smooth(0.26, 0.33, p));
-        if (real) real.scale.setScalar(holdScale || 0.0001);
-        if (i === comp || comp < 0) {
-          g.position.set(mix(base.x, 0, smooth(0.26, 0.33, p)), mix(base.y, 0, smooth(0.26, 0.33, p)), mix(base.z, 0, smooth(0.26, 0.33, p)));
-          g.rotation.y = THREE.MathUtils.degToRad(boardTurn);
-          g.rotation.x = mix(0, 0.30, smooth(0.30, 0.36, p)) * (comp < 0 ? 1 : 0);
+      if (isHero) {
+        // the board is the one part that comes forward on its own and turns
+        var rise = smooth(0.26, 0.33, p);
+        if (comp < 0) {
+          g.position.set(mix(base.x, 0, rise), mix(base.y, 0, rise), mix(base.z, 0, rise));
+          rotY = THREE.MathUtils.degToRad(boardTurn);
+          rotX = mix(0, 0.30, smooth(0.30, 0.36, p));
+          scale = mix(1, 1.9, rise);
+          vis = (smooth(0.25, 0.30, p) > 0.02 || carFade > 0.02) ? 1 : 0;
+        } else if (i === comp) {
+          vis = 1;
+        } else {
+          vis = 0;
         }
-        g.visible = comp < 0 ? smooth(0.25, 0.30, p) > 0.02 || carFade > 0.02 : i === comp;
-        if (comp >= 0 && i === comp) { g.position.set(0, 0, 0); g.rotation.set(0, 0.32, 0); }
-      } else {
-        g.visible = vis > 0.02;
-        g.scale.setScalar(scale * (0.6 + 0.4 * vis));
-        if (comp >= 0 && i === comp) { g.rotation.y = 0.5; }
-        else { g.rotation.set(0, 0, 0); }
-        if (g.visible) anyPart = true;
       }
+
+      // a part with no model yet is shown only during its own beat, so it
+      // cannot float inside a car that is otherwise real
+      if (!isModel && assemblyState === 'ready' && comp !== i) vis = 0;
+
+      g.rotation.set(rotX, rotY, 0);
+      g.visible = vis > 0.02;
+      g.scale.setScalar(scale * (0.6 + 0.4 * vis));
+      if (g.visible) anyPart = true;
 
       // labels: only while the parts are spread out, or on the part in focus
       var el = labels[part.id];
@@ -327,10 +348,14 @@
       }
     });
 
-    camera.position.set(k.cam[0], k.cam[1], k.cam[2]);
-    camera.lookAt(k.tgt[0], k.tgt[1], k.tgt[2]);
+    // yaw swings the camera around the car, so it is never seen dead-on flat
+    var tgtV = new THREE.Vector3(k.tgt[0], k.tgt[1], k.tgt[2]);
+    var offV = new THREE.Vector3(k.cam[0] - k.tgt[0], k.cam[1] - k.tgt[1], k.cam[2] - k.tgt[2]);
+    offV.applyAxisAngle(UP, THREE.MathUtils.degToRad(k.yaw));
+    camera.position.copy(tgtV).add(offV.multiplyScalar(viewFit));
+    camera.lookAt(tgtV);
 
-    noteEl.textContent = NOTE_PLACEHOLDER;
+    noteEl.textContent = (assemblyState === 'ready') ? NOTE_PARTIAL : NOTE_PLACEHOLDER;
     noteEl.classList.toggle('on', (explode > 0.2 && comp < 0) || comp >= 0);
 
     renderer.render(scene, camera);
@@ -344,6 +369,8 @@
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    // a narrow screen would crop the car, so pull the camera back on phones
+    viewFit = w / h < 1 ? clamp(1.35 / Math.max(w / h, 0.5), 1, 1.9) : 1;
     // on a phone the stage keeps the top two thirds so text has room
     camera.setViewOffset(w, h, w < 900 ? 0 : -w * 0.22, w < 900 ? h * 0.14 : 0, w, h);
     rig.position.x = 0;
