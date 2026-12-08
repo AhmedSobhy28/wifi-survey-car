@@ -59,7 +59,7 @@
     for (var i = 0; i < chEls.length; i++) {
       var r = chEls[i].getBoundingClientRect();
       var q = clamp((mid - (r.top + r.height / 2)) / vh, -1.1, 1.1);
-      var a = clamp(1 - Math.abs(q) * 1.35, 0, 1);
+      var a = clamp((0.58 - Math.abs(q)) / 0.34, 0, 1);
       var shot = shotEls[i];
 
       if (reduce) {
