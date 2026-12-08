@@ -114,6 +114,12 @@
   var rim = new THREE.DirectionalLight(0xffffff, 1.15);
   rim.position.set(0, 300, -430);
   scene.add(rim);
+  // the parts under the deck are near-black on a near-black background, so
+  // raising the light level does nothing; a low grazing light from behind
+  // separates their silhouettes instead, and comes up as they spread
+  var lowRim = new THREE.DirectionalLight(0xd6e2ff, 0.0);
+  lowRim.position.set(120, -220, 460);
+  scene.add(lowRim);
   scene.add(new THREE.HemisphereLight(0x46505c, 0x0a0b0c, 0.95));
 
   /* ---------- build the objects ---------- */
@@ -564,6 +570,7 @@
     // then pull back far enough that everything on screen sits inside the
     // stage's own box: the car never crops, and never runs into the copy
     var spreadAmt = clamp(Math.max(explode, comp >= 0 ? 1 : 0) * (1 - backTogether), 0, 1);
+    lowRim.intensity = 3.4 * spreadAmt;
     var fit = fitBox(anyPart ? sceneBox : null, offV, spreadAmt);
     camera.position.copy(fit.centre).addScaledVector(offV, fit.distance);
     camera.lookAt(fit.centre);

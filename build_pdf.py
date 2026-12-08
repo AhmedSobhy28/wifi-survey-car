@@ -1,7 +1,8 @@
 import csv, html, os
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-SRC = "/downloads/parts-list-1702e35a.csv"
+# the file that is served from the site, so the PDF cannot disagree with it
+SRC = os.path.join(ROOT, "parts.csv")
 
 def esc(s):
     return html.escape(s, quote=False)
@@ -162,7 +163,7 @@ hcsr04_row = (
     "<div class=cap>Model - HC-SR04 ultrasonic sensor</div></div>"
     "<div class=cell empty><div class=cap>No reference photograph in hand</div></div>"
     "</div><p class=note>Built at real dimensions, but no reference photograph has been checked against "
-    "it yet, and one transducer can still renders with a shading defect.</p></div>"
+    "it yet, and one transducer can still render with a shading defect.</p></div>"
 )
 
 bill_only = (
@@ -192,7 +193,7 @@ steps = [
     ("Wire the protection board and the power path", "Battery holder to the protection board (B-, BM, B+, load from P+/P-), solder the midpoint wire to the holder's series link, then the switch, then the driver's supply input. Fit the 470uF electrolytic across the motor supply at the driver, watching the polarity stripe. Leave the ESP32 unpowered until this path is checked with a meter."),
     ("Power the ESP32 from the buck module", "Pack positive after the protection board to VIN+, pack negative to VIN-, 5 V out to the ESP32's 5V pin, grounds common. The L298N's +5V terminal stays unused."),
     ("Wire the motors", "One motor per output pair, with a 100nF ceramic soldered across each motor's two terminals. Lift the car off the bench before the first powered test, so a wrong direction cannot run it off the table."),
-    ("Fit the encoder discs and sensors", "Press a 20-slot disc on each motor's rear shaft. The sensor has no bracket, clip or standoff in the parts list, so glue it to the back of the motor with the disc edge running between its two black towers. There is no bracket for this part. Check the clearance before the glue sets: the disc sits 1.1 mm above the bottom plate's top face and 2.9 mm below the top deck, with no room to shim it. Both sensors sit level at the wheel axle height, 32.6 mm above the ground, each spanning 28.1 to 37.1 mm."),
+    ("Fit the encoder discs and sensors", "Press a 20-slot disc on each motor's rear shaft. The sensor has no bracket, clip or standoff in the parts list, so glue it to the back of the motor with the disc edge running between its two black towers. Check the clearance before the glue sets: the disc sits 1.1 mm above the bottom plate's top face and 2.9 mm below the top deck, with no room to shim it. Both sensors sit level at the wheel axle height, 32.6 mm above the ground, each spanning 28.1 to 37.1 mm."),
     ("Wire the logic", "ESP32 to the driver's inputs, then the MPU6050, then the HC-SR04 if fitted. Check each connection before moving to the next."),
     ("Power up and test one thing at a time", "First that the ESP32 boots and joins Wi-Fi, then that each wheel turns the way the firmware asks, then that a scan comes back."),
     ("Fit the battery pack last", "Once the car drives and scans on the bench, mount the cells so the weight sits over the driven axle."),
@@ -210,7 +211,7 @@ body { margin:0; font-family: Helvetica, Arial, sans-serif; color:#15161a; font-
 h1 { font-size:34pt; line-height:1.05; letter-spacing:-.02em; margin:10px 0 12px; }
 h2 { font-size:15pt; letter-spacing:-.01em; margin:0 0 8px; break-after:avoid; page-break-after:avoid; }
 h2 .num { color:#0a7f8c; font-weight:700; margin-right:8px; }
-section { margin-top:20px; }
+section { margin-top:16px; }
 .lede { font-size:12.2pt; line-height:1.5; color:#2a2c33; margin:0 0 10px; }
 p { margin:0 0 8px; }
 .standfirst { border-left:3px solid #0a7f8c; padding-left:12px; margin:14px 0 0; font-size:10.6pt; color:#2a2c33; }
@@ -223,7 +224,7 @@ tr.total td { border-bottom:none; border-top:1px solid #15161a; font-weight:700;
 .conn { border-top:1px solid #dfe1e6; padding:7px 0 6px; }
 .ch { font-weight:700; font-size:10pt; }
 .cb { color:#3b3e47; font-size:9.6pt; }
-.step { display:flex; gap:10px; border-top:1px solid #dfe1e6; padding:7px 0 6px; }
+.step { display:flex; gap:10px; border-top:1px solid #dfe1e6; padding:5px 0 4px; }
 .stepwrap { break-inside:avoid; }
 .sn { font-weight:700; color:#0a7f8c; font-size:13pt; line-height:1.2; min-width:18px; }
 .sh { font-weight:700; font-size:10pt; }
@@ -241,7 +242,7 @@ img.ph { display:block; max-height:50mm; max-width:100%; width:auto; margin:0 au
 .warn { border-left:3px solid #b0472e; padding:5px 0 5px 10px; margin:10px 0 6px; font-size:9.4pt; color:#3b3e47; }
 ul { margin:0 0 8px; padding-left:16px; }
 li { margin-bottom:4px; font-size:9.4pt; color:#2a2c33; }
-.foot { margin-top:18px; border-top:1px solid #dfe1e6; padding-top:8px; font-size:8.4pt; color:#6a6d78; }
+.foot { margin-top:10px; border-top:1px solid #dfe1e6; padding-top:8px; font-size:8.4pt; color:#6a6d78; }
 .pb { page-break-before:always; }
 """
 
