@@ -152,8 +152,8 @@ chassis_row = (
     "<div class='cell wide'>" + img("3d/renders/hero-final.png") +
     "<div class=cap>The car as modelled, on the SparkFun Shadow chassis</div>"
     "</div></div>"
-    "<p class=note>The reference shows a battery-holder clip and a power-jack lead that the chassis node "
-    "does not, because those are separate parts in the assembly. The real plate is bumpy acrylic and the "
+    "<p class=note>Compared with the SparkFun product photo, the chassis node has no battery-holder "
+    "clip and no power-jack lead, because those are separate parts in the assembly. The real plate is bumpy acrylic and the "
     "render's is flatter. And the camera is matched by eye, not solved.</p></div>"
 )
 
