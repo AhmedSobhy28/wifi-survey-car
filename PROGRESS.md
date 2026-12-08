@@ -255,3 +255,10 @@ Update 20:11 - ESP32 second pass: header pins cut to 6 mm above the plastic with
 board darkened to #0b0b0e, camera moved in. `3d/renders/esp32-wip-02.png`. Still open: the pin plastic reads as
 one long bar instead of 15 separate bodies, the module shield is a plain slab with no etching, the silkscreen
 pin labels do not show.
+
+Update 20:13 - 18650 holder, first pass. `3d/scene/battery_hw.py` builds a 4-cell flat holder at real size:
+case 78 x 77.5 x 21.8 mm, 1.2 mm ABS walls, 2.2 mm floor, four bays at 19.4 mm pitch with divider ribs,
+flat + contact plate with a nipple at one end, coil spring at the other, "18650 / 3.7V / x4" moulded into the
+floor, four corner tabs. Render `3d/renders/battery-wip-01.png`.
+Open: the springs read a bit coarse, the moulded text sits in one channel instead of all four, no screw holes
+in the corner tabs, and the cells themselves are not modelled (the bay is empty).
