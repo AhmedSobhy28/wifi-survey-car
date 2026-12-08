@@ -57,7 +57,7 @@ def mk(name, hexcolor, metallic=0.0, rough=0.4, bump=0.08, scale=700, aniso=0.0,
 
 
 def init():
-    M["mask"] = mk("esp_mask_black", "#111114", 0.0, 0.42, 0.06, 620, var=0.08)
+    M["mask"] = mk("esp_mask_black", "#0b0b0e", 0.0, 0.42, 0.06, 620, var=0.08)
     M["shield"] = mk("esp_shield", "#b9bab6", 1.0, 0.24, 0.05, 1500, var=0.10)
     M["shield_edge"] = mk("esp_shield_edge", "#8f908c", 1.0, 0.38, 0.05, 1200)
     M["ant"] = mk("esp_antenna", "#14161a", 0.0, 0.55, 0.03, 900)
@@ -183,8 +183,10 @@ def build():
         y = side * (BW / 2 - 1.27 * MM)
         for i in range(15):
             x = -BL / 2 + 3.0 * MM + i * pitch
-            cube("hpin%d_%d" % (side > 0, i), (0.64 * MM, 0.64 * MM, 11.0 * MM),
-                 (x, y, TOP + 5.5 * MM - 1.5 * MM), mat=M["tin"])
+            cube("hpin%d_%d" % (side > 0, i), (0.64 * MM, 0.64 * MM, 6.0 * MM),
+                 (x, y, TOP + 2.6 * MM + 3.0 * MM), mat=M["tin"])
+            cube("hpinlo%d_%d" % (side > 0, i), (0.64 * MM, 0.64 * MM, 3.0 * MM),
+                 (x, y, TOP - 0.4 * MM), mat=M["tin"])
             cube("hbody%d_%d" % (side > 0, i), (2.54 * MM, 2.54 * MM, 2.5 * MM),
                  (x, y, TOP + 2.6 * MM), bevel=0.15 * MM, mat=M["plastic"])
         cube("hstrip%d" % (side > 0), (15 * pitch, 2.54 * MM, 2.5 * MM),
@@ -234,7 +236,7 @@ def main():
     ml.card(sc, "top",   ctr + Vector((0.0, 0.0, size * 3.0)), (size * 2.2, size * 2.2), 1.10, ctr)
     ml.card(sc, "front", ctr + Vector((0.0, -size * 2.6, size * 1.4)), (size * 1.8, size * 1.2), 0.45, ctr)
     ml.card(sc, "side",  ctr + Vector((size * 2.4, size * 0.6, size * 1.2)), (size * 1.4, size * 1.0), 0.30, ctr)
-    ml.frame(sc, ctr, size, elev=0.55, side=0.70, front=-0.80, dist=2.60, lens=85, fstop=16)
+    ml.frame(sc, ctr, size, elev=0.50, side=0.72, front=-0.78, dist=2.15, lens=85, fstop=16)
 
     sc.render.filepath = OUT
     bpy.ops.render.render(write_still=True)

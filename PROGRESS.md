@@ -250,3 +250,8 @@ the photo bake), the silkscreen does not show at this exposure, the board red is
   tall, the board reads dark grey rather than black, and the camera is further out than the reference.
 - Trap for later: `ml.bounds` reads stale object dimensions unless `bpy.context.view_layer.update()` runs
   after the build. Without it one beveled cube reports 1 m and the camera framing collapses.
+
+Update 20:11 - ESP32 second pass: header pins cut to 6 mm above the plastic with a 3 mm stub below the board,
+board darkened to #0b0b0e, camera moved in. `3d/renders/esp32-wip-02.png`. Still open: the pin plastic reads as
+one long bar instead of 15 separate bodies, the module shield is a plain slab with no etching, the silkscreen
+pin labels do not show.
