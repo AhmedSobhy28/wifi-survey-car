@@ -40,7 +40,7 @@
 
   var NOTE_PLACEHOLDER = 'Labelled boxes are placeholders for parts still being modelled';
   var NOTE_PARTIAL = 'One part is still a labelled box: the jumper wires';
-  var ASSEMBLY_URL = '3d/glb/assembly-parts.glb';
+  var ASSEMBLY_URL = '3d/glb/assembly-parts.glb?v=b3bd152';
 
   /* ---------- renderer, scene, camera ---------- */
   var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
