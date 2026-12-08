@@ -25,7 +25,7 @@ PARAMS = dict(
     AXLE_Z=32.6,              # wheel centre height = tyre radius
     MOT_Y=86.0,               # wheel centre distance from centreline
     MOT_X=-50.0,              # axle position along the car
-    TOP_Z=15.5 + 46.4,        # top face of the top deck
+    TOP_Z=15.5 + 4.2 + 30.0 + 4.2,        # top face of the top deck
     DECK_Z=15.5 + 4.2,        # top face of the bottom plate
     PLACE={                   # name: (x, y, rotZ deg)   z comes from the deck it sits on
         "l298n": (-8.0, 0.0, 0.0),

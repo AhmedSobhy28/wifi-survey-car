@@ -97,7 +97,7 @@ def cut(target, cutter):
 
 # SparkFun's stated overall 196 x 126 mm fixes the bounding box; the reference photo is in perspective
 SCX = 126.0 / 570.0
-SCY = 196.0 / 698.0
+SCY = 161.0 / 698.0   # plate length from the photo ratio (~1.28); 196 mm is the envelope with caster and mounts
 OUTLINE = [(250,150),(590,150),(700,205),(738,790),(695,848),(215,848),(175,790),(168,205)]
 # plate B (TOP deck: motor slots and hub pattern, as in the product shot) in reference px of shadow_plates_crop.png; centre (453,499)
 B_C = (453, 499)
@@ -154,17 +154,28 @@ def plate(name, z0, c, rects, slots, slants, holes):
     return ob
 
 
-STAND_H = 38.0 * MM
+STAND_H = 30.0 * MM
 
 
 def build():
     plate("plate_bottom", 0.0, A_C, A_RECT, A_SLOT, A_SLANT, A_HOLES)
     plate("plate_top", STAND_H + PT, B_C, B_RECT, B_SLOT, B_SLANT, B_HOLES)
-    # four side struts (acrylic, between the plates) at the side slits of the bottom plate
-    for py in (368, 511):
-        for sgn in (-1, 1):
-            x, y = px2m((453 + sgn * 205, py), B_C)
-            cube("strut", (22.0 * MM, PT, STAND_H), (x, y, PT + STAND_H / 2), mat=M["acryl"], bevel=0.3 * MM)
+    # side struts: upright acrylic plates between the decks with a hub-hole disc (8-hole ring + centre hole)
+    PW_half = 126.0 / 2 * MM
+    for sy in (-1, 1):
+        for (xc, ln) in ((38.0, 46.0), (-8.0, 40.0)):
+            yc = sy * (PW_half - 9.0 * MM)
+            st = cube("strut", (ln * MM, PT, STAND_H + 2 * PT * 0.0), (xc * MM, yc, PT + STAND_H / 2), mat=M["acryl"], bevel=0.5 * MM)
+            if xc > 0:
+                hz = PT + STAND_H / 2
+                for k in range(8):
+                    ang = k * math.pi / 4
+                    cut(st, cyl("sh", 1.6 * MM, PT * 4, (xc * MM + 9.5 * MM * math.cos(ang), yc, hz + 9.5 * MM * math.sin(ang)),
+                                rot=(math.pi / 2, 0, 0), verts=20))
+                cut(st, cyl("sc", 4.0 * MM, PT * 4, (xc * MM, yc, hz), rot=(math.pi / 2, 0, 0), verts=32))
+            else:
+                # motor clearance arc cut from the lower edge
+                cut(st, cyl("arc", 11.0 * MM, PT * 4, (xc * MM, yc, PT), rot=(math.pi / 2, 0, 0), verts=48))
 
 
 def main():
