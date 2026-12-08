@@ -69,6 +69,21 @@ Comparison sheet: `3d/renders/board-compare.png`, the real part above the model.
 - No silkscreen beyond three labels, no copper traces, no vias, no solder fillets on the pins. At the distances the page will show it, that is probably fine; at macro it is not.
 - The board has no underside.
 
+## Components
+
+| Component | Script | Blend | Render | State |
+| --- | --- | --- | --- | --- |
+| ESP32 DevKit board | 3d/scene/board.py | 3d/lib/esp32-board-hi.blend | 3d/renders/board-current.png | two passes in, ~60% to the gate |
+| L298N module | 3d/scene/l298n.py | 3d/lib/l298n.blend | 3d/renders/l298n-current.png | blockout, one pass |
+
+### L298N blockout - known gaps
+
+- Terminal blocks are boxes with flat brass discs. Real ones have a wire clamp behind the screw and a square window in the face.
+- The eight rectifier diodes are modelled but hidden behind the terminals from this camera; they need placing where they read.
+- The capacitors are plain cylinders; the real ones have a printed sleeve and a scored vent cross on the top.
+- Silkscreen orientation is wrong here (mirrored). The mirror on X in `label()` is right for the board's etch and wrong for this scene: check the text per scene against the camera, do not copy the flag.
+- No copper, no solder fillets, no castellations on the module, no micro-texture on the red mask.
+
 ## Next
 
 1. L298N module, then the TT gear motor, the wheel, the chassis plate, the 18650 cell and holder, the MPU6050, the HC-SR04, the jumper wires. One file per component in `3d/scene/`, one `.blend` in `3d/lib/`, one render in `3d/renders/`.
