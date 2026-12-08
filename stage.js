@@ -144,7 +144,9 @@
       var centre = box.getCenter(new THREE.Vector3());
       var s = 43 / Math.max(size.x, size.z);
       root.scale.setScalar(s);
-      root.position.copy(centre).multiplyScalar(-s);   // centre after scaling
+      root.updateMatrixWorld(true);
+      var b2 = new THREE.Box3().setFromObject(root);
+      root.position.sub(b2.getCenter(new THREE.Vector3()));   // centre at its own origin
       var holder = new THREE.Group();
       holder.add(root);
       // the board lies flat in its own frame; stand it up so the face is
@@ -239,7 +241,7 @@
     // how far the parts are scattered, and how much of the car is left
     var explode = smooth(PH.apart[0], PH.apart[0] + (PH.apart[1] - PH.apart[0]) * 0.75, p);
     var carFade = 1 - smooth(PH.board[0], PH.board[0] + 0.05, p);
-    var backTogether = smooth(PH.end[0], PH.end[1] - 0.02, p);
+    var backTogether = smooth(PH.comp[1] - 0.02, PH.comp[1] + 0.05, p);
     var comp = componentIndex(p);
 
     // the board's own turn: inside the safe range, -12 to +12
