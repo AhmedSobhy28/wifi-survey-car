@@ -231,6 +231,8 @@
           // the part now sits where the model puts it, at its modelled size
           part.pos = [centre.x * 1000, centre.y * 1000, centre.z * 1000];
           part.size = [size.x * 1000, size.y * 1000, size.z * 1000];
+          // a board is flat: much thinner than it is wide or deep
+          part.flat = part.size[1] < 0.55 * Math.max(part.size[0], part.size[2]);
           part.display = 38 / Math.max(part.size[0], part.size[1], part.size[2]);
           inner.position.copy(centre).multiplyScalar(-1);   // geometry centred on its own group
           outer.scale.setScalar(1000);                      // the file is in metres
@@ -342,6 +344,7 @@
 
   /* ---------- draw one frame for a scroll position ---------- */
   var tmpV = new THREE.Vector3();
+  var tmpV2 = new THREE.Vector3();
   var UP = new THREE.Vector3(0, 1, 0);
   var viewFit = 1;   // a tall phone screen needs the camera further back
   var narrow = false;  // under 640 px: numbered dots and a list, not labels
@@ -490,6 +493,22 @@
       if (!isModel && assemblyState === 'ready' && comp !== i) vis = 0;
 
       g.rotation.set(rotX, rotY, 0);
+
+      // a flat board lying in the plane of its own deck is edge-on from the
+      // explode camera, so the label names something the eye cannot read as a
+      // board. While the parts are spread, tilt each flat part toward the
+      // camera until its face is legible again.
+      if (part.flat && part.id !== 'chassis' && comp < 0 && explode > 0.02) {
+        tmpV2.subVectors(camera.position, g.position).normalize();
+        var upN = new THREE.Vector3(0, 1, 0);
+        var axisN = new THREE.Vector3().crossVectors(upN, tmpV2);
+        if (axisN.lengthSq() > 1e-6) {
+          axisN.normalize();
+          var angN = Math.acos(clamp(upN.dot(tmpV2), -1, 1));
+          var tiltN = Math.min(angN, 1.15) * clamp(explode * 1.5, 0, 1);
+          g.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axisN, tiltN));
+        }
+      }
       g.visible = vis > 0.02;
       g.scale.setScalar(scale * (0.6 + 0.4 * vis));
       if (g.visible) { anyPart = true; sceneBox.expandByObject(g); }
