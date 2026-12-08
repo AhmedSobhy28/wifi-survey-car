@@ -549,6 +549,10 @@ def main():
         for (mx, mv) in ((2.6, 2.6), (40.4, 2.6), (2.6, 40.4), (40.4, 40.4)):
             bpy.ops.mesh.primitive_uv_sphere_add(radius=0.5 * MM, location=P(mx, mv, TOP + 0.4))
             bpy.context.object.data.materials.append(em)
+    if os.environ.get("PARTS"):
+        for o in list(bpy.data.objects):
+            if o.type == 'MESH' and o.name == "PCB":
+                bpy.data.objects.remove(o, do_unlink=True)
     if os.environ.get("FLAT"):
         for o in list(bpy.data.objects):
             if o.type == 'MESH' and o.name != "PCB":
@@ -562,6 +566,9 @@ def main():
     bg = nt.nodes["Background"]
     bg.inputs[0].default_value = (0.006, 0.006, 0.008, 1)
     bg.inputs[1].default_value = 1.0
+    if os.environ.get("PARTS"):
+        # silhouette pass: white background so the parts read as dark shapes
+        bg.inputs[0].default_value = (1, 1, 1, 1)
 
     ctr = Vector(P(21.5, 21.5, 3.0))
 
@@ -602,7 +609,7 @@ def main():
     cam.rotation_euler = Rb.to_euler()
 
     # ---------------- photo projection register test (PROJ=<photo path>)
-    ph = os.environ.get("PROJ")
+    ph = os.environ.get("TEX") or os.environ.get("PROJ")
     if ph:
         img = bpy.data.images.load(ph)
         pm = bpy.data.materials.new("photomask")
@@ -629,10 +636,22 @@ def main():
         Cc = Mw.translation
         half_w = 0.5 * cd.sensor_width / cd.lens
         half_h = half_w * (float(sc.render.resolution_y) / float(sc.render.resolution_x))
+        planar = bool(os.environ.get("TEX"))
+        if planar:
+            # baked texture carries the surface detail, so the flat print and
+            # the copper strips come off to avoid doubling it
+            keep = {M["print"], M["cop"]}
+            for o in list(bpy.data.objects):
+                if o.type == 'MESH' and o is not pcb and set(o.data.materials) and set(o.data.materials) <= keep:
+                    o.hide_render = True
+        bb = BOARD * MM
         for poly in me.polygons:
             for li in poly.loop_indices:
                 vi = me.loops[li].vertex_index
                 pw = pcb.matrix_world @ me.vertices[vi].co
+                if planar:
+                    uv[li].uv = (pw.x / bb, 1.0 - (bb - pw.y) / bb)
+                    continue
                 d = Rc.transposed() @ (pw - Cc)
                 if d.z >= -1e-6:
                     uv[li].uv = (0.0, 0.0)
