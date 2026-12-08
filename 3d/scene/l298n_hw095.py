@@ -58,7 +58,7 @@ def srgb(h):
     return ml.srgb(h)
 
 
-def mk(name, hexcolor, metallic=0.0, rough=0.4, bump=0.06, scale=700, var=0.0, spec=0.5):
+def mk(name, hexcolor, metallic=0.0, rough=0.4, bump=0.06, scale=700, var=0.0, spec=0.5, coat=0.0):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     nt = m.node_tree
@@ -73,6 +73,12 @@ def mk(name, hexcolor, metallic=0.0, rough=0.4, bump=0.06, scale=700, var=0.0, s
     if metallic > 0.5:
         try:
             b.inputs["Anisotropic"].default_value = 0.3
+        except Exception:
+            pass
+    if coat:
+        try:
+            b.inputs["Coat Weight"].default_value = coat
+            b.inputs["Coat Roughness"].default_value = 0.16
         except Exception:
             pass
     n = nt.nodes.new("ShaderNodeTexNoise")
@@ -100,11 +106,12 @@ def init():
     # solder mask over copper: deep red, slight satin, uneven
     M["mask"] = mk("mask_red", "#8e1a28", 0.0, 0.50, 0.05, 340, var=0.09, spec=0.22)
     M["mask2"] = mk("mask_over_copper", "#9c2130", 0.0, 0.44, 0.04, 420, var=0.06, spec=0.24)
+    M["cop"] = mk("copper_under_mask", "#7d1a27", 0.0, 0.62, 0.02, 520, var=0.04, spec=0.10)
     M["ink"] = mk("silk_ink", "#e9e7e1", 0.0, 0.5, 0.02, 1200)
     M["inkworn"] = mk("silk_ink_worn", "#cfcac2", 0.0, 0.55, 0.02, 1200)
-    M["anod"] = mk("anodised_black", "#22242c", 0.55, 0.34, 0.05, 900, var=0.08)
-    M["anod_d"] = mk("anodised_dark", "#16181e", 0.45, 0.40, 0.05, 900)
-    M["blue"] = mk("nylon_blue", "#123f7a", 0.0, 0.44, 0.05, 620, var=0.06, spec=0.32)
+    M["anod"] = mk("anodised_black", "#24262e", 0.60, 0.29, 0.05, 900, var=0.10, coat=0.45)
+    M["anod_d"] = mk("anodised_dark", "#191b21", 0.50, 0.34, 0.05, 900, coat=0.35)
+    M["blue"] = mk("nylon_blue", "#0f3468", 0.0, 0.46, 0.05, 620, var=0.06, spec=0.30, coat=0.18)
     M["steel"] = mk("steel_screw", "#8a8c8e", 1.0, 0.36, 0.03, 1400, var=0.10)
     M["tin"] = mk("solder_tin", "#b6b7b4", 1.0, 0.30, 0.05, 1600)
     M["tin_d"] = mk("tin_dull", "#9a9b98", 1.0, 0.42, 0.05, 1600)
@@ -120,7 +127,7 @@ def init():
     M["tab"] = mk("tab_metal", "#d9dad5", 0.35, 0.26, 0.02, 1300)
     M["scuff"] = mk("mask_scuff", "#b05460", 0.0, 0.30, 0.03, 900)
     M["dust"] = mk("dust", "#2b2721", 0.0, 0.72, 0.05, 1400)
-    M["steel_d"] = mk("steel_dark", "#5c5e60", 1.0, 0.42, 0.03, 1400, var=0.10)
+    M["steel_d"] = mk("steel_dark", "#7a7d80", 0.92, 0.33, 0.03, 1400, var=0.12)
     M["green"] = mk("smd_green", "#3f6b3a", 0.0, 0.45, 0.04, 900)
 
 
@@ -258,25 +265,35 @@ def build():
 
     # ------------------------------------------------ copper under the mask
     traces = [
-        # (x0, v0, x1, v1, width)
-        (10.0, 18.6, 10.0, 22.6, 2.2),
-        (16.4, 18.6, 16.4, 21.2, 2.6),
-        (19.4, 27.6, 19.4, 31.4, 3.4),
-        (23.2, 18.6, 23.2, 21.4, 2.4),
-        (26.6, 18.6, 26.6, 21.4, 2.0),
-        (31.6, 18.6, 31.6, 21.4, 1.6),
-        (33.0, 26.6, 33.0, 31.0, 2.4),
-        (33.4, 31.0, 38.6, 31.0, 2.0),
-        (21.0, 34.6, 21.0, 38.2, 3.0),
-        (12.6, 34.6, 12.6, 35.6, 3.0),
-        (6.9, 34.4, 6.9, 35.6, 2.6),
-        (2.0, 34.4, 2.0, 36.0, 3.4),
-        (39.0, 35.0, 39.0, 38.4, 2.6),
-        (14.9, 29.2, 14.9, 31.2, 2.2),
-        (24.0, 26.8, 24.0, 30.6, 1.6),
+        # fan-out from the fifteen legs down to the blocks
+        (12.3, 17.2, 12.3, 22.2, 0.6), (14.9, 17.2, 14.9, 21.0, 0.6),
+        (17.5, 17.2, 17.5, 21.4, 0.6), (20.1, 17.2, 20.1, 21.2, 0.6),
+        (22.7, 17.2, 22.7, 21.0, 0.6), (25.3, 17.2, 25.3, 21.4, 0.6),
+        (27.9, 17.2, 27.9, 21.0, 0.6), (30.5, 17.2, 30.5, 21.4, 0.6),
+        # power rails down the flanks
+        (9.0, 18.0, 9.0, 24.2, 2.6), (34.2, 18.0, 34.2, 25.2, 2.6),
+        (9.0, 24.2, 5.6, 24.2, 2.6), (34.2, 25.2, 38.4, 25.2, 2.4),
+        # caps and regulator
+        (19.6, 27.8, 19.6, 31.4, 3.2), (23.0, 25.2, 23.0, 28.2, 1.2),
+        (30.6, 26.8, 30.6, 31.0, 1.6), (33.4, 31.0, 38.8, 31.0, 2.0),
+        (38.6, 31.0, 38.6, 34.4, 1.4),
+        # lower half
+        (21.0, 34.0, 21.0, 38.0, 3.0), (12.6, 34.2, 12.6, 35.2, 3.0),
+        (6.9, 34.0, 6.9, 35.2, 2.6), (2.2, 34.2, 2.2, 35.8, 3.4),
+        (39.0, 34.6, 39.0, 38.0, 2.6), (2.2, 35.8, 6.4, 35.8, 2.4),
+        # diode columns and a few signals
+        (4.1, 19.6, 4.1, 21.4, 1.4), (38.9, 19.6, 38.9, 22.0, 1.4),
+        (10.4, 20.4, 17.2, 20.4, 0.5), (24.0, 20.2, 30.2, 20.2, 0.5),
+        (17.6, 29.6, 24.0, 29.6, 0.5), (11.4, 28.4, 16.6, 28.4, 0.5),
+        (35.0, 35.6, 40.4, 35.6, 0.5), (7.2, 21.8, 7.2, 22.4, 1.2),
     ]
     for i, (x0, v0, x1, v1, w) in enumerate(traces):
-        line("trace%d" % i, x0, v0, x1, v1, w, TOP + 0.008, M["mask2"], thick=0.03)
+        dx, dv = (x1 - x0), (v1 - v0)
+        ln = math.hypot(dx, dv) * MM
+        ang = math.atan2(-dv, dx)
+        cube("trace%d" % i, (ln, w * MM, 0.05 * MM),
+             P((x0 + x1) / 2, (v0 + v1) / 2, TOP + 0.012), rotz=ang,
+             bevel=0.025 * MM, mat=M["cop"])
 
     # vias: dark barrels with a bright rim
     vias = [(7.6, 12.7), (7.9, 13.6), (7.5, 21.6), (8.2, 19.6), (10.6, 20.4), (17.9, 19.4),
@@ -288,7 +305,13 @@ def build():
             (3.4, 37.0), (5.0, 34.8), (2.2, 32.6), (40.6, 37.2), (37.4, 37.4),
             (35.6, 36.2), (30.6, 37.6), (27.4, 37.2), (33.0, 33.4), (25.0, 29.6)]
     for i, (x, v) in enumerate(vias):
-        cyl("via%d" % i, 0.26 * MM, 0.06 * MM, P(x, v, TOP + 0.01), verts=16, mat=M["hole"])
+        bpy.ops.mesh.primitive_torus_add(major_radius=0.46 * MM, minor_radius=0.15 * MM,
+                                         location=P(x, v, TOP + 0.014), major_segments=18, minor_segments=6)
+        ring = bpy.context.object
+        ring.name = "viaring%d" % i
+        ring.scale = (1, 1, 0.30)
+        ring.data.materials.append(M["cop"])
+        cyl("via%d" % i, 0.27 * MM, 0.06 * MM, P(x, v, TOP + 0.016), verts=16, mat=M["hole"])
 
     # ------------------------------------------------ heatsink: finned extrusion
     HSX0, HSX1 = 5.5, 36.0
@@ -299,7 +322,7 @@ def build():
     for i in range(7):
         x = 6.35 + i * 4.70
         cube("hs_fin%d" % i, (1.00 * MM, (5.0 - HSV0) * MM, (HS_TOP - 3.2) * MM),
-             P(x, (HSV0 + 5.0) / 2, 3.2 + (HS_TOP - 3.2) / 2), bevel=0.09 * MM, mat=M["anod"])
+             P(x, (HSV0 + 5.0) / 2, 3.2 + (HS_TOP - 3.2) / 2), bevel=0.34 * MM, seg=3, mat=M["anod"])
     # the two outer walls run forward past the fins, the chip sits between them
     for x0, x1 in ((HSX0, 6.9), (34.6, HSX1)):
         cube("hs_wall", ((x1 - x0) * MM, (13.4 - HSV0) * MM, (HS_TOP - 1.6) * MM),
