@@ -371,11 +371,13 @@
 
       if (isHero) {
         // the board is the one part that comes forward on its own and turns
-        var rise = smooth(0.26, 0.33, p);
+        // up for the board's own beat, then home again as the car reassembles
+        var rise = smooth(PH.board[0] - 0.04, PH.board[0] + 0.03, p)
+                 * (1 - smooth(PH.comp[1] - 0.02, PH.comp[1] + 0.06, p));
         if (comp < 0) {
           g.position.set(mix(base.x, 0, rise), mix(base.y, 0, rise), mix(base.z, 0, rise));
           rotY = THREE.MathUtils.degToRad(boardTurn);
-          rotX = mix(0, 0.30, smooth(0.30, 0.36, p));
+          rotX = mix(0, 0.30, smooth(PH.board[0], PH.board[0] + 0.06, p)) * rise;
           scale = mix(1, 1.9, rise);
           vis = (smooth(0.25, 0.30, p) > 0.02 || carFade > 0.02) ? 1 : 0;
         } else if (i === comp) {
