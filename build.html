@@ -77,9 +77,9 @@
         <li><b>Scan</b> The ESP32 is the radio. It leaves its own network, sweeps the 2.4 GHz channels and writes down every access point it hears: the name, the channel and the signal strength at that point.</li>
         <li><b>Report</b> Results come back over Wi-Fi to a dashboard, which lays them over the route. A weak corner stops being a number in a log and becomes a colour on the map.</li>
         <li><b>Why a car</b> A laptop surveys where a person can stand. The car goes under the desks, down the aisle and around the back of the rack, and the same route can be driven again by hand so two passes can be put side by side.</li>
+        <li><b>Power</b> Two 18650 cells sit behind a 2S protection board, through a switch, into the L298N's supply input. A fixed 5 V 3 A buck module feeds the ESP32 from the same pack. The L298N's own +5V terminal is not used at all: its regulator needs about 7 V in to hold 5 V, and a two-cell pack falls to about 6 V when flat, so the board would brown out mid-run.</li>
         <li><b>What is real</b> The parts, their dimensions and the bill of materials are real. The firmware that scans, the dashboard that draws the map and the car itself are not built yet.</li>
       </ul>
-      <p class="ch-fine">Power is the one part of this design still unvalidated. The cells in the list are not confirmed to be protected, and the ESP32 is shown running from the L298N module's own 5 V output, which can brown out when the motors pull current and reset the board. Do not build the power side from this page yet.</p>
     </div>
   </section>
 
@@ -101,12 +101,12 @@
     <div class="ch-in">
       <p class="ch-k">06 &middot; Take it apart yourself</p>
       <h2>The parts list and the build.</h2>
-      <p class="ch-l">Thirteen parts, a wiring diagram and the order they go on. The build PDF walks the blocks, the connections and the order they go on, and says plainly what is not built.</p>
+      <p class="ch-l">Seventeen parts, a wiring diagram and the order they go on. The build PDF walks the blocks, the connections and the order they go on, and says plainly what is not built.</p>
       <p class="ch-links">
         <a class="btn" href="parts.csv" download>Parts list &middot; CSV</a>
-        <a class="btn" href="assets/build.pdf" download>Build PDF &middot; 5 pages</a>
+        <a class="btn" href="assets/build.pdf" download>Build PDF &middot; 6 pages</a>
       </p>
-      <p class="ch-fine">The car is a design and a parts list. It is not built yet. Prices were checked on 8 December across three stores, so the total is a landed figure: the parts plus three courier charges, 1,554.50 EGP. The body in the 3D model is the SparkFun RedBot shape; the chassis he would actually buy is a different two-deck plate chassis, and its material and colour are unknown until it arrives.</p>
+      <p class="ch-fine">The car is a design and a parts list. It is not built yet. Prices were checked on 8 December across three stores, so the total is a landed figure: the parts plus three courier charges, 1,648.25 EGP. The body in the 3D model is the SparkFun RedBot shape; the chassis he would actually buy is a different two-deck plate chassis, and its material and colour are unknown until it arrives.</p>
     </div>
   </section>
 

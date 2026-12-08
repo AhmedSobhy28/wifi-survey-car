@@ -1,7 +1,7 @@
 import csv, html, os
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-SRC = "/downloads/parts-list-fa1c8f9c.csv"
+SRC = "/downloads/parts-list-1702e35a.csv"
 
 def esc(s):
     return html.escape(s, quote=False)
@@ -19,10 +19,14 @@ short = {
     "Drive motor (encoder build)": "DC geared motor 1:48 dual axis, the yellow TT gearbox with a second shaft out the back for the encoder disc",
     "Encoder disc (encoder build)": "Encoder wheel, 20 slots, 26 mm, pushes onto the rear shaft",
     "Encoder sensor (encoder build)": "IR photoelectric encoder sensor, 4 pin, pulses each time a slot passes it",
+    "5V supply for the ESP32": "DC-DC buck step-down module, 6-24 V in, fixed 5.1-5.2 V out, 3 A",
     "Gyro / accelerometer": "GY-521 MPU6050 6-axis module",
     "Ultrasonic sensor (optional)": "HC-SR04 distance sensor (optional)",
     "Battery cells": "EVE ICR18650 3.6 V 2550 mAh 14.3 A, sold new",
     "Battery holder": "18650 holder, 2 slot, with wire leads",
+    "Battery protection (2S BMS)": "Lithium protection board, 2S 8A 7.4 V, with nickel strip",
+    "Motor noise suppression (ceramic)": "100nF 50 V ceramic capacitor, one across each motor's terminals",
+    "Motor supply reservoir (electrolytic)": "470uF 35 V electrolytic capacitor across the motor supply",
     "Power switch": "KCD1-11 on/off rocker switch, 2 pin",
     "Jumper wires": "20 cm male-to-female jumper wire",
     "18650 charger": "HD-0688 charger for 18650, 2 cell",
@@ -76,6 +80,20 @@ notes = [
     "listing's own text says the chassis components are made of wood, while the product photo shows black "
     "plates, so treat the colour and the material as unknown until the box arrives. The RedBot row is "
     "listed so the render and the shopping list can be compared; it is not in the total.",
+    "The cells are bare. The EVE cell is an industrial cell with no protection circuit of its own, so a 2S 8A "
+    "protection board goes in with them: B- to the negative end cell, BM to the midpoint, B+ to the positive "
+    "end cell, load from P+ and P-. It covers over-discharge, over-current and short circuit. Charging is "
+    "unchanged, because the cells still come out and go in the cradle charger, which has its own cutoff, so "
+    "the board sits outside the charging path. The one soldered joint in the power section is the midpoint "
+    "wire on the holder's series link.",
+    "The L298N's own 5 V rail is not used. Its 78M05 regulator needs about 7 V in to hold 5 V, and a two-cell "
+    "pack runs 8.4 V full down to about 6.0 V flat, so the rail works on a fresh pack and browns out as the "
+    "pack drains, which is the worst way to fail mid-run. A fixed 5 V 3 A buck module replaces it. Fixed "
+    "rather than adjustable on purpose: an adjustable module with no meter is a board killer for a beginner.",
+    "Two 100nF ceramics sit across the motor terminals and one 470uF electrolytic across the motor supply at "
+    "the L298N, watching the polarity stripe. The brushes arc as a motor turns and the ceramics shunt that "
+    "noise before it reaches the ESP32; the electrolytic absorbs the current spike when the motors start, "
+    "which is the moment the ESP32 would otherwise reset.",
     "The cells are EVE, not Samsung 30Q. 2,550 mAh and 14.3 A is more than two TT motors and an ESP32 "
     "will ever pull, so the 30Q's high-drain rating buys nothing here, and the swap saves 210 EGP.",
     "The charger is in the total on purpose. The cells are the only consumable item in the bill, and "
@@ -146,7 +164,8 @@ bill_only = (
 )
 
 connections = [
-    ("Battery pack &rarr; switch &rarr; motor driver", "Two 18650 cells in the holder feed the L298N module's supply input through the rocker switch, so the switch cuts the whole car."),
+    ("Battery pack &rarr; protection board &rarr; switch &rarr; motor driver", "Two 18650 cells sit in the holder with a 2S 8A protection board across them: B- to the negative end cell, BM to the midpoint, B+ to the positive end cell, load taken from P+ and P-. The rocker switch then feeds the L298N's supply input, so it cuts the whole car."),
+    ("Pack &rarr; 5 V buck &rarr; ESP32", "A fixed 5 V 3 A buck module takes the pack voltage after the protection board and feeds the ESP32's 5V pin, with grounds common. The L298N's own +5V terminal is not used at all."),
     ("Motor driver &rarr; the two gear motors", "Each motor takes its two wires to one output pair on the L298N. The driver reverses a motor by swapping which side of its output pair is driven."),
     ("ESP32 &rarr; motor driver, logic side", "Four logic lines run from the ESP32 to the driver's four input pins, two per motor. The ESP32 never drives a motor directly; it only tells the driver which way to turn."),
     ("Encoder discs &rarr; ESP32", "Each motor's rear shaft carries a 20-slot disc read by an IR sensor, one channel per wheel. The ESP32 counts pulses, so distance is pulses times the wheel circumference over 20. The sensor does not sense direction, so direction comes from what the ESP32 commanded."),
@@ -162,8 +181,9 @@ conn_html = "".join(
 steps = [
     ("Fit the motors to the chassis", "Mount both gear motors in the chassis brackets and press the wheels on. Nothing electrical yet."),
     ("Mount the driver and the ESP32", "Fix the L298N and the ESP32 to the chassis deck so their pin rows stay reachable and no header touches metal."),
-    ("Wire the power path", "Battery holder to switch to the driver's supply input. Leave the ESP32 unpowered until this path is checked with a meter."),
-    ("Wire the motors", "One motor per output pair. Lift the car off the bench before the first powered test, so a wrong direction cannot run it off the table."),
+    ("Wire the protection board and the power path", "Battery holder to the protection board (B-, BM, B+, load from P+/P-), solder the midpoint wire to the holder's series link, then the switch, then the driver's supply input. Fit the 470uF electrolytic across the motor supply at the driver, watching the polarity stripe. Leave the ESP32 unpowered until this path is checked with a meter."),
+    ("Power the ESP32 from the buck module", "Pack positive after the protection board to VIN+, pack negative to VIN-, 5 V out to the ESP32's 5V pin, grounds common. The L298N's +5V terminal stays unused."),
+    ("Wire the motors", "One motor per output pair, with a 100nF ceramic soldered across each motor's two terminals. Lift the car off the bench before the first powered test, so a wrong direction cannot run it off the table."),
     ("Fit the encoder discs and sensors", "Press a 20-slot disc on each motor's rear shaft and fix the IR sensor to read it. There is no ready-made mount, so the sensor needs a small bracket or a dab of glue, and the gap has to stay small enough to count cleanly."),
     ("Wire the logic", "ESP32 to the driver's inputs, then the MPU6050, then the HC-SR04 if fitted. Check each connection before moving to the next."),
     ("Power up and test one thing at a time", "First that the ESP32 boots and joins Wi-Fi, then that each wheel turns the way the firmware asks, then that a scan comes back."),
@@ -248,14 +268,10 @@ s1 = (
 
 s2 = (
     "<section><h2><span class=num>2</span>Blocks and connections</h2>"
-    "<p>Six blocks and seven connections, wired in a fixed shape: power, drive, radio, sensing. The exact pin assignment is set "
+    "<p>Six blocks and eight connections, wired in a fixed shape: power, drive, radio, sensing. The exact pin assignment is set "
     "in the firmware he writes, so this document names the signals that pass between blocks and leaves the "
     "pin numbers to the code.</p>"
     + conn_html +
-    "<p class=warn>Power is unvalidated. The cells in this list are not confirmed to be protected, and the "
-    "ESP32 is shown running from the L298N module's own 5 V output, a small regulator that can brown out "
-    "when the motors pull current and reset the board. Do not build the power side from this document until "
-    "both are settled.</p>"
     "<p class=note>Two of these blocks are optional. The gyro gives heading, which makes a turn "
     "measurable; the ultrasonic sensor gives distance to whatever is in front. The car works without "
     "either, and the map is looser without the gyro.</p></section>"
@@ -263,7 +279,7 @@ s2 = (
 
 s3 = (
     "<section><h2><span class=num>3</span>Parts</h2>"
-    "<p>Thirteen parts across three Cairo shops, plus one reference row for a part bought abroad. Prices in "
+    "<p>Seventeen parts across three Cairo shops, plus one reference row for a part bought abroad. Prices in "
     "EGP, checked on 8 December. The three shops are Circuits, ElectroHub and Makers.</p>"
     "<table><thead><tr><th>Part</th><th>What to buy</th><th class=n>Qty</th><th class=n>Unit</th>"
     "<th class=n>Line</th><th>Store</th><th>Stock</th></tr></thead><tbody>"
@@ -271,7 +287,7 @@ s3 = (
     "<h2 style='margin-top:16px;font-size:12pt'>What it comes to</h2>"
     "<table><thead><tr><th>Line</th><th>What it is</th><th class=n>EGP</th></tr></thead><tbody>"
     + table2 + "</tbody></table>"
-    "<div class=notesblk><p class=note style='margin-top:10px'>Read the list with these four things in mind:</p>"
+    "<div class=notesblk><p class=note style='margin-top:10px'>Read the list with these things in mind:</p>"
     "<ul>" + notes_html + "</ul>"
     + note_row_html + "</div></section>"
 )
