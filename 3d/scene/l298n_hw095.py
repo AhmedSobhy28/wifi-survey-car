@@ -670,6 +670,19 @@ def main():
     sc.camera = cam
 
     if os.environ.get("GLB"):
+        # anything hidden for the bake render (the flat print and the copper
+        # strips) must not ship: in WebGL it lands on the same surface as the
+        # photo face and the two fight for the same pixels
+        gone = 0
+        for o in list(bpy.data.objects):
+            if o.type != 'MESH' or o.name == 'PCB':
+                continue
+            zmax = max((o.matrix_world @ Vector(c)).z for c in o.bound_box)
+            if zmax > 0.0025:
+                continue          # anything standing 2.5 mm up is a solid
+            bpy.data.objects.remove(o, do_unlink=True)
+            gone += 1
+        print("flat surface detail removed:", gone)
         dq = float(os.environ.get("DECIM", "1") or 1.0)
         if dq < 1.0:
             for o in bpy.data.objects:
