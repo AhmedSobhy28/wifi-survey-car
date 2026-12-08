@@ -291,7 +291,7 @@ def build_encoder(x1):
         verts=48, mat=M["disc_d"], bevel=0.4 * MM)
     # sensor board: 12 wide along the axle, 30 long, tipped 16 deg down so the board's
     # outer edge lands flat on the gearbox back face and clears the can.
-    ang = math.radians(16.0)
+    ang = math.radians(0.0)   # level: the board clears the can in y, so no tilt is needed
     R = 13.0 * MM                      # the board starts at the disc rim
     ca, sa = math.cos(ang), math.sin(ang)
 
@@ -305,8 +305,11 @@ def build_encoder(x1):
     cube("enc_pcb", (12.0 * MM, 30.0 * MM, 1.6 * MM), bpos(15.0 * MM, 0, 0),
          rot=(ang, 0, 0), bevel=0.3 * MM, mat=M["pcb"])
     for sx in (-1, 1):
+        # towers straddle the board symmetrically in height: the disc enters the gap
+        # between them in x, so this keeps the module identical whichever way round it
+        # is glued to the motor, and both sides of the car read the same
         cube("enc_tower%d" % (sx + 1), (3.8 * MM, 6.5 * MM, 9.0 * MM),
-             bpos(3.25 * MM, sx * 4.0 * MM, 5.3 * MM), rot=(ang, 0, 0),
+             bpos(3.25 * MM, sx * 4.0 * MM, 0.0), rot=(ang, 0, 0),
              bevel=0.35 * MM, mat=M["black"])
     cube("enc_ic", (3.0 * MM, 4.0 * MM, 1.2 * MM), bpos(13.0 * MM, -2.6 * MM, 1.4 * MM),
          rot=(ang, 0, 0), mat=M["black"])

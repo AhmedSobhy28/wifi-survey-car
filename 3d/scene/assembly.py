@@ -32,8 +32,8 @@ PARAMS = dict(
         "esp32": (30.0, 0.0, 0.0),
         "hcsr04": (50.0, 0.0, "stand"),
         "battery_holder": (40.0, 0.0, 0.0),
-        "buck": (-52.0, 46.0, 0.0),
-        "bms": (-52.0, -46.0, 0.0),
+        "buck": (-45.0, 40.0, 0.0),
+        "bms": (-45.0, -40.0, 0.0),
     },
 )
 
@@ -101,7 +101,11 @@ def build_all():
         body = [o for o in mo if o not in disc and o not in sens]
         group("motor_" + side, body, loc, rz, P["AXLE_Z"], rotx=rx)
         group("encoder_disc_" + side, disc, loc, rz, P["AXLE_Z"], rotx=rx)
-        group("encoder_sensor_" + side, sens, loc, rz, P["AXLE_Z"], rotx=rx)
+        # the board is level and sits on the axle line, so the 180 deg body flip on the
+        # right leaves both sensors at exactly the same height
+        srx = rx
+        group("encoder_sensor_" + side, sens, loc, rz, P["AXLE_Z"], rotx=srx)
+    placed = {}
     for key, fn in (("board", "l298n_hw095.py"), ("esp32", "esp32_hw.py"), ("hcsr04", "hcsr04_hw.py"),
                     ("battery_holder", "battery_hw.py")):
         objs = al.load_part(fn)
@@ -117,6 +121,7 @@ def build_all():
                 o.location -= Vector((c.x, c.y, 0))
                 o.location.z -= mn.z * 0 
         group(key, objs, (x, y), rz, z)
+        placed[key] = objs
     # cells in the holder (2S pack): wrapped cylinders, positive end proud, in series
     bx, by, _ = P["PLACE"]["battery_holder"]
     cells = []
@@ -137,6 +142,7 @@ def build_all():
           cylx("buck_cap2", 3.2 * MM, 8 * MM, (8 * MM, -5 * MM, (z0 + 5.6) * MM), "#1d1d22", 0.4, 'Z'),
           box("buck_usb", (14 * MM, 13 * MM, 6 * MM), (17 * MM, 0, (z0 + 4.6) * MM), "#c8c8c4", 0.3)]
     group("buck", bk, (x, y), 0, 0)
+    placed["buck"] = bk
     # 2S BMS: PCB + two MOSFETs + IC + nickel strips
     x, y, _ = P["PLACE"]["bms"]
     bm = [box("bms_pcb", (50 * MM, 20 * MM, 1.6 * MM), (0, 0, (z0 + 0.8) * MM), "#0d6b3c", 0.5),
@@ -145,8 +151,10 @@ def build_all():
           box("bms_fet2", (6 * MM, 5 * MM, 2 * MM), (14 * MM, 4 * MM, (z0 + 2.6) * MM), "#111111", 0.5),
           box("bms_strip", (14 * MM, 4 * MM, 0.3 * MM), (-19 * MM, -6 * MM, (z0 + 1.8) * MM), "#b8b8b0", 0.3)]
     group("bms", bm, (x, y), 0, 0)
+    placed["bms"] = bm
     # snap-on mounts: black acrylic clips that rise from the top deck and hook over the
-    # board edges (the RedBot G mainboard mount idea, in the same black as the plates)
+    # board edges (the RedBot G mainboard mount idea, in the same black as the plates).
+    # Clips are placed from each board's real footprint, so moving a board moves its clips.
     MOUNT = "#111114"
     mm = bpy.data.materials.new("mount_acrylic")
     mm.use_nodes = True
@@ -154,35 +162,55 @@ def build_all():
     _mb.inputs["Base Color"].default_value = (*ml.srgb(MOUNT), 1)
     _mb.inputs["Roughness"].default_value = 0.42
 
-    def clips(tag, x0, x1, y0, y1, z0, ztop, along="x"):
+    def rect_of(objs):
+        mn, mx = al.bounds(objs)
+        return (mn.x / MM, mx.x / MM, mn.y / MM, mx.y / MM)
+
+    def clips(tag, rect, z0, ztop, along="x"):
+        x0, x1, y0, y1 = rect
         out = []
-        h = (ztop - z0) + 6.5
+        h = (ztop - z0) + 5.5
         if along == "x":
-            for s, yy in (("a", y0), ("b", y1)):
+            for s_, yy in (("a", y0), ("b", y1)):
                 sgn = 1.0 if yy == y1 else -1.0
                 cx = (x0 + x1) / 2
-                out.append(box("mount_%s_%s_p" % (tag, s), (11 * MM, 2.5 * MM, h * MM),
-                               (cx * MM, (yy + sgn * 1.25) * MM, (z0 + h / 2) * MM), MOUNT, 0.42))
-                out.append(box("mount_%s_%s_l" % (tag, s), (11 * MM, 4.5 * MM, 2.5 * MM),
-                               (cx * MM, (yy - sgn * 2.25) * MM, (z0 + h - 2.5) * MM), MOUNT, 0.42))
-                out.append(box("mount_%s_%s_f" % (tag, s), (13 * MM, 7 * MM, 2.0 * MM),
-                               (cx * MM, (yy + sgn * 1.5) * MM, (z0 + 1.0) * MM), MOUNT, 0.42))
+                out.append(box("mount_%s_%s_p" % (tag, s_), (9 * MM, 2.0 * MM, h * MM),
+                               (cx * MM, (yy + sgn * 1.0) * MM, (z0 + h / 2) * MM), MOUNT, 0.42))
+                out.append(box("mount_%s_%s_l" % (tag, s_), (9 * MM, 3.6 * MM, 2.0 * MM),
+                               (cx * MM, (yy - sgn * 1.8) * MM, (z0 + h - 2.0) * MM), MOUNT, 0.42))
+                out.append(box("mount_%s_%s_f" % (tag, s_), (11 * MM, 6 * MM, 1.8 * MM),
+                               (cx * MM, (yy + sgn * 1.2) * MM, (z0 + 0.9) * MM), MOUNT, 0.42))
         else:
-            for s, xx in (("a", x0), ("b", x1)):
+            for s_, xx in (("a", x0), ("b", x1)):
                 sgn = 1.0 if xx == x1 else -1.0
                 cy = (y0 + y1) / 2
-                out.append(box("mount_%s_%s_p" % (tag, s), (2.5 * MM, 11 * MM, h * MM),
-                               ((xx + sgn * 1.25) * MM, cy * MM, (z0 + h / 2) * MM), MOUNT, 0.42))
-                out.append(box("mount_%s_%s_l" % (tag, s), (4.5 * MM, 11 * MM, 2.5 * MM),
-                               ((xx - sgn * 2.25) * MM, cy * MM, (z0 + h - 2.5) * MM), MOUNT, 0.42))
-                out.append(box("mount_%s_%s_f" % (tag, s), (7 * MM, 13 * MM, 2.0 * MM),
-                               ((xx + sgn * 1.5) * MM, cy * MM, (z0 + 1.0) * MM), MOUNT, 0.42))
+                out.append(box("mount_%s_%s_p" % (tag, s_), (2.0 * MM, 9 * MM, h * MM),
+                               ((xx + sgn * 1.0) * MM, cy * MM, (z0 + h / 2) * MM), MOUNT, 0.42))
+                out.append(box("mount_%s_%s_l" % (tag, s_), (3.6 * MM, 9 * MM, 2.0 * MM),
+                               ((xx - sgn * 1.8) * MM, cy * MM, (z0 + h - 2.0) * MM), MOUNT, 0.42))
+                out.append(box("mount_%s_%s_f" % (tag, s_), (6 * MM, 11 * MM, 1.8 * MM),
+                               ((xx + sgn * 1.2) * MM, cy * MM, (z0 + 0.9) * MM), MOUNT, 0.42))
         return out
+
     mt = []
-    mt += clips("board", -42.3, 2.3, -22.4, 22.4, P["TOP_Z"], P["TOP_Z"] + 1.8, "x")
-    mt += clips("esp32", 3.9, 56.1, -12.7, 12.7, P["TOP_Z"], P["TOP_Z"] + 1.6, "x")
-    mt += clips("buck", -73.5, -28.0, 35.5, 56.5, P["TOP_Z"], P["TOP_Z"] + 1.6, "y")
-    mt += clips("bms", -78.0, -27.0, -56.0, -36.0, P["TOP_Z"], P["TOP_Z"] + 1.6, "y")
+    for tag, along in (("board", "x"), ("esp32", "x"), ("buck", "y"), ("bms", "y")):
+        if tag in placed:
+            mt += clips(tag, rect_of(placed[tag]), P["TOP_Z"], P["TOP_Z"] + 1.6, along)
+    # HC-SR04 two-part bracket: a cheek each side of the module, screwed through the
+    # module's own mounting holes, so it reads as clipped to the front rather than loose.
+    if "hcsr04" in placed:
+        hx0, hx1, hy0, hy1 = rect_of(placed["hcsr04"])
+        for s_ in (-1, 1):
+            yy = (hy1 + 1.5) * s_ if s_ > 0 else (hy0 - 1.5)
+            sgn = 1.0 if s_ > 0 else -1.0
+            mt.append(box("bracket_%d_p" % (s_ + 2), (3 * MM, 3 * MM, 13 * MM),
+                          ((hx0 + 3.0) * MM, yy * MM, (P["TOP_Z"] + 6.5) * MM), MOUNT, 0.42))
+            mt.append(box("bracket_%d_a" % (s_ + 2), (12 * MM, 3 * MM, 3 * MM),
+                          ((hx0 + 7.0) * MM, yy * MM, (P["TOP_Z"] + 11.5) * MM), MOUNT, 0.42))
+            mt.append(box("bracket_%d_f" % (s_ + 2), (14 * MM, 9 * MM, 2.0 * MM),
+                          ((hx0 + 5.0) * MM, (yy + sgn * 1.5) * MM, (P["TOP_Z"] + 1.0) * MM), MOUNT, 0.42))
+            mt.append(box("bracket_%d_t" % (s_ + 2), (2.0 * MM, 4.0 * MM, 6 * MM),
+                          ((hx0 + 0.6) * MM, (yy - sgn * 2.0) * MM, (P["TOP_Z"] + 11.0) * MM), MOUNT, 0.42))
     for o in mt:
         o.data.materials.clear()
         o.data.materials.append(mm)
