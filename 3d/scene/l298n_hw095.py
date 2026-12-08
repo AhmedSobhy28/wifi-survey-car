@@ -1,58 +1,93 @@
-"""L298N HW-095, built from scratch at real dimensions, second pass.
+"""L298N HW-095, third pass: photo parity against 3d/refs/l298n-reference.png.
 
-Changes from the first pass, all against the reference photograph:
-  - heatsink low and wide across the chip, six short fins (was tall and chunky)
-  - Multiwatt15 with a stepped tab and a moulded edge
-  - booleans for the screw wells and the wire windows, so they are real holes
-  - smaller terminal blocks, footprint checked against the 43 mm board
-  - silkscreen repositioned clear of the capacitors
-  - mounting holes as white rings
-  - deeper, slightly uneven red mask
-  - solder fillets at the pin bases and wear on the brass
+Everything here is measured off the photograph rather than a generic board:
+
+  - the camera is solved from the photo's four board corners (homography ->
+    intrinsics and extrinsics), so the render is the same view, same lens,
+    same framing, not an eyeballed three-quarter
+  - the layout was read off a rectified top-down warp of the photo and is
+    written below in board millimetres (x right, v down from the top edge)
+  - the heatsink is the extrusion the photo shows: a finned block along the
+    back edge with the chip's tab bolted to its front face and the body
+    hanging forward on fifteen legs
+  - caps are bare aluminium cans with the value printed on the can top
+  - eight SMA diodes with cathode bands, M7 print and silk brackets
+  - solder fillets on every pad, vias, copper under the mask, worn edge
 
   blender -b -P l298n_hw095.py -- <out.png> <width> <samples>
 """
-import bpy, sys, math, importlib.util
-from mathutils import Vector
+import bpy, sys, math, os, importlib.util
+from mathutils import Vector, Matrix
 
-spec = importlib.util.spec_from_file_location("matlib", "/downloads/blender/matlib.py")
+HERE = os.path.dirname(os.path.abspath(__file__))
+ML = os.path.join(HERE, "matlib.py")
+if not os.path.exists(ML):
+    ML = "/downloads/blender/matlib.py"
+spec = importlib.util.spec_from_file_location("matlib", ML)
 ml = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ml)
 
-a = sys.argv[sys.argv.index("--")+1:]
+a = sys.argv[sys.argv.index("--") + 1:]
 OUT, W, S = a[0], int(a[1]), int(a[2])
 
 MM = 0.001
-BOARD = 43 * MM
-T = 1.6 * MM
+BOARD = 43.0
+T = 1.6
 TOP = T
+FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf"
+
+# camera, solved from the photo (see docstring). Blender frame: x right,
+# y = 43 - v (up the photo), z out of the board.
+CAM_C = Vector((24.8322, 43.0 - 27.0463, 71.0771)) * MM
+CAM_R = Matrix(((0.99540992, 0.08734420, -0.03911629),
+                (0.08629821, -0.99588481, -0.02767796),
+                (-0.04137283, 0.02417525, -0.99885126)))
+CAM_LENS = 54.166
+RES_Y = 1100
+
+
+def P(x, v, z=0.0):
+    """board millimetres (x right, v down the photo, z up) -> blender metres"""
+    return (x * MM, (BOARD - v) * MM, z * MM)
+
+
 M = {}
 
 
-def mk(name, hexcolor, metallic=0.0, rough=0.4, bump=0.08, scale=700, aniso=0.0, var=0.0):
+def srgb(h):
+    return ml.srgb(h)
+
+
+def mk(name, hexcolor, metallic=0.0, rough=0.4, bump=0.06, scale=700, var=0.0, spec=0.5):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
-    b = m.node_tree.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (*ml.srgb(hexcolor), 1)
+    nt = m.node_tree
+    b = nt.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*srgb(hexcolor), 1)
     b.inputs["Metallic"].default_value = metallic
     b.inputs["Roughness"].default_value = rough
+    try:
+        b.inputs["Specular IOR Level"].default_value = spec
+    except Exception:
+        pass
     if metallic > 0.5:
-        b.inputs["Anisotropic"].default_value = aniso or 0.35
-    nt = m.node_tree
+        try:
+            b.inputs["Anisotropic"].default_value = 0.3
+        except Exception:
+            pass
     n = nt.nodes.new("ShaderNodeTexNoise")
     n.inputs["Scale"].default_value = scale
-    n.inputs["Detail"].default_value = 9.0
-    n.inputs["Roughness"].default_value = 0.6
+    n.inputs["Detail"].default_value = 8.0
+    n.inputs["Roughness"].default_value = 0.62
     bp = nt.nodes.new("ShaderNodeBump")
     bp.inputs["Strength"].default_value = bump
-    bp.inputs["Distance"].default_value = 0.00015
+    bp.inputs["Distance"].default_value = 0.00008
     nt.links.new(n.outputs["Fac"], bp.inputs["Height"])
     nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
     if var:
-        # roughness and colour break-up so nothing is perfectly uniform
         n2 = nt.nodes.new("ShaderNodeTexNoise")
-        n2.inputs["Scale"].default_value = scale * 0.12
-        n2.inputs["Detail"].default_value = 4.0
+        n2.inputs["Scale"].default_value = scale * 0.1
+        n2.inputs["Detail"].default_value = 5.0
         rng = nt.nodes.new("ShaderNodeMapRange")
         rng.inputs["To Min"].default_value = max(0.02, rough - var)
         rng.inputs["To Max"].default_value = rough + var
@@ -62,30 +97,30 @@ def mk(name, hexcolor, metallic=0.0, rough=0.4, bump=0.08, scale=700, aniso=0.0,
 
 
 def init():
-    M["mask"] = mk("mask_red", "#660d13", 0.0, 0.50, 0.10, 520, var=0.10)
-    M["ink"] = mk("silk_ink", "#e8e6df", 0.0, 0.55, 0.02, 900)
-    M["black"] = mk("anodised_black", "#141417", 1.0, 0.55, 0.05, 950, 0.2, var=0.08)
-    M["blue"] = mk("nylon_blue", "#0d3358", 0.0, 0.46, 0.08, 640, var=0.06)
-    M["brass"] = mk("brass", "#a87a30", 1.0, 0.30, 0.03, 1100, var=0.12)
-    M["nickel"] = mk("nickel", "#a4a4a1", 1.0, 0.28, 0.04, 1200, var=0.08)
-    M["epoxy"] = mk("epoxy_black", "#050507", 0.0, 0.64, 0.02, 900)
-    M["alu"] = mk("alu_matte", "#9c9c98", 1.0, 0.52, 0.04, 1100, var=0.10)
-    M["tin"] = mk("solder_tin", "#b0b0ad", 1.0, 0.34, 0.07, 1500)
-    M["tan"] = mk("ceramic_tan", "#8a6a4a", 0.0, 0.5, 0.05, 900)
-    M["hole"] = mk("hole_dark", "#040404", 0.0, 0.75, 0.0)
+    # solder mask over copper: deep red, slight satin, uneven
+    M["mask"] = mk("mask_red", "#8e1a28", 0.0, 0.50, 0.05, 340, var=0.09, spec=0.22)
+    M["mask2"] = mk("mask_over_copper", "#9c2130", 0.0, 0.44, 0.04, 420, var=0.06, spec=0.24)
+    M["ink"] = mk("silk_ink", "#e9e7e1", 0.0, 0.5, 0.02, 1200)
+    M["inkworn"] = mk("silk_ink_worn", "#cfcac2", 0.0, 0.55, 0.02, 1200)
+    M["anod"] = mk("anodised_black", "#22242c", 0.55, 0.34, 0.05, 900, var=0.08)
+    M["anod_d"] = mk("anodised_dark", "#16181e", 0.45, 0.40, 0.05, 900)
+    M["blue"] = mk("nylon_blue", "#0e2a58", 0.0, 0.42, 0.05, 620, var=0.06, spec=0.35)
+    M["steel"] = mk("steel_screw", "#9fa0a2", 1.0, 0.26, 0.03, 1400, var=0.08)
+    M["tin"] = mk("solder_tin", "#b6b7b4", 1.0, 0.30, 0.05, 1600)
+    M["alu"] = mk("alu_bright", "#9fa09b", 1.0, 0.44, 0.05, 900, var=0.10)
+    M["alu_top"] = mk("alu_can_top", "#a8a9a4", 1.0, 0.42, 0.06, 700, var=0.08)
+    M["epoxy"] = mk("epoxy_black", "#0c0c10", 0.0, 0.52, 0.02, 900, spec=0.32)
+    M["epoxy2"] = mk("epoxy_dark", "#14141a", 0.0, 0.48, 0.03, 900, spec=0.35)
+    M["print"] = mk("print_dark", "#3a3a3c", 0.0, 0.6, 0.02, 1200)
+    M["printgrey"] = mk("print_grey", "#7d7f80", 0.0, 0.6, 0.02, 1200)
+    M["fr4"] = mk("fr4_edge", "#b9a184", 0.0, 0.55, 0.05, 800)
+    M["hole"] = mk("hole_dark", "#050506", 0.0, 0.8, 0.0)
+    M["tan"] = mk("ceramic_tan", "#8d6b4a", 0.0, 0.5, 0.04, 900)
+    M["green"] = mk("smd_green", "#3f6b3a", 0.0, 0.45, 0.04, 900)
 
 
-def tame(mat, spec):
-    try:
-        b = mat.node_tree.nodes["Principled BSDF"]
-        b.inputs["Specular IOR Level"].default_value = spec
-    except Exception:
-        pass
-    return mat
-
-
-def cube(name, size, loc, rot=(0, 0, 0), bevel=0.0, mat=None, seg=2):
-    bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=rot)
+def cube(name, size, loc, rotz=0.0, bevel=0.0, mat=None, seg=2):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=(0, 0, rotz))
     ob = bpy.context.object
     ob.name = name
     ob.scale = size
@@ -95,12 +130,14 @@ def cube(name, size, loc, rot=(0, 0, 0), bevel=0.0, mat=None, seg=2):
         md.width = bevel
         md.segments = seg
         md.limit_method = 'ANGLE'
+        bpy.context.view_layer.objects.active = ob
+        bpy.ops.object.modifier_apply(modifier=md.name)
     if mat:
         ob.data.materials.append(mat)
     return ob
 
 
-def cyl(name, r, d, loc, rot=(0, 0, 0), verts=64, mat=None, bevel=0.0):
+def cyl(name, r, d, loc, rot=(0, 0, 0), verts=48, mat=None, bevel=0.0):
     bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=d, location=loc, rotation=rot, vertices=verts)
     ob = bpy.context.object
     ob.name = name
@@ -114,181 +151,317 @@ def cyl(name, r, d, loc, rot=(0, 0, 0), verts=64, mat=None, bevel=0.0):
 
 
 def cut(target, cutter):
-    """Boolean difference, applied, cutter removed."""
     md = target.modifiers.new("cut", 'BOOLEAN')
     md.operation = 'DIFFERENCE'
-    md.object = cutter
     md.solver = 'EXACT'
+    md.object = cutter
     bpy.context.view_layer.objects.active = target
     bpy.ops.object.modifier_apply(modifier=md.name)
     bpy.data.objects.remove(cutter, do_unlink=True)
 
 
-def text(body, size_mm, loc, rot=(0, 0, 0), mat=None):
-    bpy.ops.object.text_add(location=loc, rotation=rot)
-    ob = bpy.context.object
-    ob.data.body = body
-    ob.data.size = size_mm * MM
-    ob.data.extrude = 0.000015
-    ob.data.align_x = 'CENTER'
-    ob.data.align_y = 'CENTER'
+_font = None
+
+
+def font():
+    global _font
+    if _font is None:
+        try:
+            _font = bpy.data.fonts.load(FONT)
+        except Exception:
+            _font = None
+    return _font
+
+
+def text(body, cap_mm, loc, rotz=0.0, mat=None, track=1.0):
+    """raised silk: cap_mm is the cap height, not the em size"""
+    cu = bpy.data.curves.new(name="txt", type='FONT')
+    cu.body = body
+    cu.size = (cap_mm / 0.70) * MM
+    cu.extrude = 0.000012
+    cu.align_x = 'CENTER'
+    cu.align_y = 'CENTER'
+    cu.space_character = track
+    f = font()
+    if f:
+        cu.font = f
+    ob = bpy.data.objects.new("silk_" + body[:12], cu)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.location = loc
+    ob.rotation_euler = (0, 0, rotz)
     if mat:
         ob.data.materials.append(mat)
     return ob
 
 
-def fillet(name, r, d, loc, mat):
+def fillet(name, r, d, loc, mat, rot=(0, 0, 0), scale=(1, 1, 1)):
     bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=d, location=loc,
-                                     major_segments=20, minor_segments=8)
+                                     rotation=rot, major_segments=24, minor_segments=8)
     ob = bpy.context.object
     ob.name = name
+    ob.scale = scale
     ob.data.materials.append(mat)
     return ob
 
 
-def terminal(prefix, pins, cx, cy):
-    """KF301-style block, 8 x 9 mm per pin group, real holes cut with booleans."""
-    pitch, depth, h = 5.08 * MM, 7.2 * MM, 7.2 * MM
-    length = pins * pitch
-    body = cube(prefix + "_body", (depth, length, h), (cx, cy, TOP + h / 2), bevel=0.0004, mat=M["blue"])
-    outward = 1 if cx > 0 else -1
-    for i in range(pins):
-        off = (i - (pins - 1) / 2) * pitch
-        # screw well: real cylindrical hole from the top face, 4 mm deep
-        w = cyl(prefix + "_cut%d" % i, 0.0019, 0.0042, (cx, cy + off, TOP + h - 0.0021), verts=32)
-        cut(body, w)
-        # wire window: real rectangular hole through the outward face
-        win = cube(prefix + "_win%d" % i, (0.0090, 0.0034, 0.0034),
-                   (cx + outward * 0.0028, cy + off, TOP + 0.0034))
-        cut(body, win)
-    # screw heads sit inside the wells, a slot across each
-    for i in range(pins):
-        off = (i - (pins - 1) / 2) * pitch
-        cyl(prefix + "_head%d" % i, 0.0016, 0.0018, (cx, cy + off, TOP + h - 0.0026), verts=32, mat=M["brass"])
-        cube(prefix + "_slot%d" % i, (0.0028, 0.0006, 0.0008), (cx, cy + off, TOP + h - 0.0018), mat=M["hole"])
-    for i in range(pins):
-        off = (i - (pins - 1) / 2) * pitch
-        cube(prefix + "_winfill%d" % i, (0.0012, 0.0032, 0.0032),
-             (cx + outward * 0.0016, cy + off, TOP + 0.0034), mat=M["hole"])
-    # the wire clamp inside the window
-    cube(prefix + "_clamp%d" % 0, (0.0020, length * 0.8, 0.0022),
-         (cx - outward * 0.0005, cy, TOP + 0.0038), mat=M["nickel"])
+def line(name, x0, v0, x1, v1, w, z, mat, thick=0.02):
+    """silk line on the board between two points in board mm"""
+    dx, dy = (x1 - x0), (v1 - v0)
+    ln = math.hypot(dx, dy) * MM
+    ang = math.atan2(-dy, dx)
+    cx, cv = (x0 + x1) / 2, (v0 + v1) / 2
+    return cube(name, (ln, w * MM, thick * MM), P(cx, cv, z), rotz=ang, mat=mat)
 
 
-def diode(prefix, x, y, rotz=0.0):
-    cube(prefix, (0.0052, 0.0030, 0.0026), (x, y, TOP + 0.0013), rot=(0, 0, rotz), bevel=0.0002, mat=M["epoxy"])
-    cube(prefix + "_band", (0.0014, 0.0031, 0.0027),
-         (x + 0.0019 * math.cos(rotz), y + 0.0019 * math.sin(rotz), TOP + 0.0013), rot=(0, 0, rotz), mat=M["tin"])
-    cube(prefix + "_lead", (0.0014, 0.0020, 0.0005),
-         (x - 0.0030 * math.cos(rotz), y - 0.0030 * math.sin(rotz), TOP + 0.00025), rot=(0, 0, rotz), mat=M["tin"])
+def rect(name, x0, v0, x1, v1, w, z, mat, thick=0.02):
+    line(name + "_n", x0, v0, x1, v0, w, z, mat, thick)
+    line(name + "_s", x0, v1, x1, v1, w, z, mat, thick)
+    line(name + "_w", x0, v0, x0, v1, w, z, mat, thick)
+    line(name + "_e", x1, v0, x1, v1, w, z, mat, thick)
+
+
+def pad(name, x, v, sx, sv, z=TOP, mat=None, fil=0.0):
+    """SMD pad: bright tin plate with a slight raised fillet on the edges"""
+    p = cube(name, (sx * MM, sv * MM, 0.05 * MM), P(x, v, z + 0.025), mat=mat or M["tin"], bevel=0.01 * MM)
+    if fil:
+        cube(name + "_f", ((sx + fil) * MM, (sv + fil) * MM, 0.02 * MM), P(x, v, z + 0.008), mat=mat or M["tin"])
+    return p
 
 
 def build():
     init()
-    tame(M["epoxy"], 0.22)
-    tame(M["black"], 0.30)
 
-    # ---------------- board
-    pcb = cube("PCB", (BOARD, BOARD, T), (0, 0, T / 2), bevel=0.0004, mat=M["mask"])
+    # ------------------------------------------------ board
+    pcb = cube("PCB", (BOARD * MM, BOARD * MM, T * MM), P(21.5, 21.5, T / 2), bevel=0.10 * MM, seg=3, mat=M["mask"])
+    pcb.data.materials.append(M["fr4"])          # sides show the cut FR4
+    pcb.data.materials[1] = M["fr4"]
+    # assign side faces (normal not +Z / -Z) to the FR4 material
+    for poly in pcb.data.polygons:
+        if abs(poly.normal.z) < 0.5:
+            poly.material_index = 1
+
     for sx in (-1, 1):
-        for sy in (-1, 1):
-            hx, hy = sx * 0.0175, sy * 0.0175
-            cut(pcb, cyl("mh_cut_%d%d" % (sx, sy), 0.0016, T * 3, (hx, hy, T / 2), verts=40))
-            # white ring around the hole, as in the photograph
-            bpy.ops.mesh.primitive_torus_add(major_radius=0.00205, minor_radius=0.00045,
-                                             location=(hx, hy, TOP + 0.00002), major_segments=48, minor_segments=10)
+        for sv in (-1, 1):
+            hx, hv = 21.5 + sx * 18.9, 21.5 + sv * 18.9
+            cut(pcb, cyl("mh_cut", 1.30 * MM, T * 3, P(hx, hv, T / 2), verts=40))
+            bpy.ops.mesh.primitive_torus_add(major_radius=1.62 * MM, minor_radius=0.32 * MM,
+                                             location=P(hx, hv, TOP + 0.012), major_segments=48, minor_segments=10)
             ring = bpy.context.object
-            ring.name = "mh_ring_%d%d" % (sx, sy)
-            ring.scale = (1, 1, 0.18)
+            ring.name = "mh_ring"
+            ring.scale = (1, 1, 0.22)
             ring.data.materials.append(M["ink"])
 
-    # ---------------- heatsink: finned block standing at the back edge
-    HS_Y0, HS_Y1 = 0.0130, 0.0210                   # front face / back edge
-    hs_cy = (HS_Y0 + HS_Y1) / 2
-    hs_d  = HS_Y1 - HS_Y0
-    cube("hs_base", (0.0320, hs_d, 0.0028), (0.0, hs_cy, TOP + 0.0014), bevel=0.0003, mat=M["black"])
-    for i in range(11):
-        x = -0.0152 + i * 0.00304
-        cube("hs_fin%d" % i, (0.0010, hs_d - 0.0008, 0.0165), (x, hs_cy, TOP + 0.0028 + 0.00825),
-             bevel=0.0002, mat=M["black"])
+    # ------------------------------------------------ copper under the mask
+    traces = [
+        # (x0, v0, x1, v1, width)
+        (10.0, 18.6, 10.0, 22.6, 2.2),
+        (16.4, 18.6, 16.4, 21.2, 2.6),
+        (19.4, 27.6, 19.4, 31.4, 3.4),
+        (23.2, 18.6, 23.2, 21.4, 2.4),
+        (26.6, 18.6, 26.6, 21.4, 2.0),
+        (31.6, 18.6, 31.6, 21.4, 1.6),
+        (33.0, 26.6, 33.0, 31.0, 2.4),
+        (33.4, 31.0, 38.6, 31.0, 2.0),
+        (21.0, 34.6, 21.0, 38.2, 3.0),
+        (12.6, 34.6, 12.6, 35.6, 3.0),
+        (6.9, 34.4, 6.9, 35.6, 2.6),
+        (2.0, 34.4, 2.0, 36.0, 3.4),
+        (39.0, 35.0, 39.0, 38.4, 2.6),
+        (14.9, 29.2, 14.9, 31.2, 2.2),
+        (24.0, 26.8, 24.0, 30.6, 1.6),
+    ]
+    for i, (x0, v0, x1, v1, w) in enumerate(traces):
+        line("trace%d" % i, x0, v0, x1, v1, w, TOP + 0.008, M["mask2"], thick=0.03)
 
-    # ---------------- Multiwatt15 bolted to the front face of the heatsink
-    body_h = 0.0115
-    body_y = HS_Y0 - 0.00225                        # body back face touches the heatsink
-    body_z0 = TOP + 0.0045                          # stands 4.5 mm off the board on its legs
-    cube("chip_body", (0.0195, 0.0045, body_h), (0.0, body_y, body_z0 + body_h / 2),
-         bevel=0.0006, mat=M["epoxy"])
-    # the tab is the bright metal edge of the package, clamped flat against the heatsink
-    cube("chip_tab", (0.0148, 0.0009, 0.0009),
-         (0.0, HS_Y0 - 0.0004, body_z0 + body_h - 0.0004), bevel=0.0001, mat=M["alu"])
-    cyl("hs_screw", 0.0022, 0.0016, (0.0, HS_Y0 - 0.0014, body_z0 + body_h / 2 + 0.0008),
-        rot=(math.pi / 2, 0, 0), verts=32, mat=M["nickel"])
-    cube("hs_screw_slot", (0.0034, 0.0006, 0.0007), (0.0, HS_Y0 - 0.0022, body_z0 + body_h / 2 + 0.0008),
-         mat=M["hole"])
+    # vias: dark barrels with a bright rim
+    vias = [(7.6, 12.7), (7.9, 13.6), (7.5, 21.6), (8.2, 19.6), (10.6, 20.4), (17.9, 19.4),
+            (20.6, 19.9), (24.2, 19.4), (28.0, 19.6), (31.8, 20.0), (33.4, 20.4),
+            (36.2, 20.2), (39.6, 19.4), (41.2, 20.6), (33.9, 22.0), (34.4, 24.6),
+            (22.6, 27.4), (22.4, 29.4), (20.9, 30.2), (18.0, 29.6), (17.4, 27.4),
+            (10.2, 31.2), (9.4, 32.4), (13.4, 29.8), (15.6, 30.2), (19.0, 29.4),
+            (21.8, 35.6), (23.4, 36.2), (19.2, 37.4), (16.0, 37.2), (11.0, 37.0),
+            (3.4, 37.0), (5.0, 34.8), (2.2, 32.6), (40.6, 37.2), (37.4, 37.4),
+            (35.6, 36.2), (30.6, 37.6), (27.4, 37.2), (33.0, 33.4), (25.0, 29.6)]
+    for i, (x, v) in enumerate(vias):
+        cyl("via%d" % i, 0.26 * MM, 0.06 * MM, P(x, v, TOP + 0.01), verts=16, mat=M["hole"])
+
+    # ------------------------------------------------ heatsink: finned extrusion
+    HSX0, HSX1 = 5.5, 36.0
+    HSV0, HSV1 = -1.3, 6.4
+    HS_TOP = 14.5
+    cube("hs_base", ((HSX1 - HSX0) * MM, (5.0 - HSV0) * MM, 1.6 * MM),
+         P((HSX0 + HSX1) / 2, (HSV0 + 5.0) / 2, TOP + 0.8), bevel=0.10 * MM, mat=M["anod"])
+    for i in range(7):
+        x = 6.35 + i * 4.70
+        cube("hs_fin%d" % i, (1.35 * MM, (5.0 - HSV0) * MM, (HS_TOP - 3.2) * MM),
+             P(x, (HSV0 + 5.0) / 2, 3.2 + (HS_TOP - 3.2) / 2), bevel=0.09 * MM, mat=M["anod"])
+    # the two outer walls run forward past the fins, the chip sits between them
+    for x0, x1 in ((HSX0, 8.6), (32.6, HSX1)):
+        cube("hs_wall", ((x1 - x0) * MM, (13.4 - HSV1) * MM, (HS_TOP - 1.6) * MM),
+             P((x0 + x1) / 2, (HSV1 + 13.4) / 2, 1.6 + (HS_TOP - 1.6) / 2), bevel=0.14 * MM, mat=M["anod"])
+
+    # ------------------------------------------------ Multiwatt15 bolted to the front face
+    body_v0, body_v1 = 6.6, 12.2
+    cube("chip_body", (21.2 * MM, (body_v1 - body_v0) * MM, 4.8 * MM),
+         P(20.5, (body_v0 + body_v1) / 2, 4.4 + 2.4), bevel=0.10 * MM, mat=M["epoxy"])
+    # moulded step along the top edge of the package
+    cube("chip_step", (21.0 * MM, 0.9 * MM, 0.7 * MM),
+         P(20.5, body_v0 + 0.45, 4.4 + 4.8 - 0.35), bevel=0.08 * MM, mat=M["epoxy2"])
+    # bright tab, clamped under a screw
+    cube("chip_tab", (15.1 * MM, 1.55 * MM, 0.8 * MM), P(21.45, 5.80, 5.0), bevel=0.06 * MM, mat=M["alu"])
+    cyl("tab_screw", 1.05 * MM, 0.55 * MM, P(21.45, 5.80, 5.55), verts=40, mat=M["steel"], bevel=0.03 * MM)
+    for ang in (0.0, math.pi / 2):
+        cube("tab_slot", (1.55 * MM, 0.30 * MM, 0.28 * MM), P(21.45, 5.80, 5.83), rotz=ang, mat=M["hole"])
+    cyl("tab_washer", 1.45 * MM, 0.10 * MM, P(21.45, 5.80, 5.30), verts=40, mat=M["steel"])
+
+    # fifteen legs from the package front edge down to their pads
     for i in range(15):
-        x = -0.0090 + i * (0.018 / 14)
-        cube("chip_pin%d" % i, (0.00042, 0.00035, 0.0043),
-             (x, body_y - 0.00245, TOP + 0.00235), mat=M["tin"])
-        cube("chip_foot%d" % i, (0.00042, 0.0014, 0.00030),
-             (x, body_y - 0.0039, TOP + 0.0002), mat=M["tin"])
-        fillet("chip_fillet%d" % i, 0.00030, 0.00009, (x, body_y - 0.0034, TOP + 0.00030), M["tin"])
+        x = 12.3 + i * 1.28
+        # horizontal run out of the package
+        cube("pin%d" % i, (0.62 * MM, 3.9 * MM, 0.30 * MM), P(x, 13.6, 4.55), mat=M["tin"])
+        # the bend and the drop to the board
+        cube("pind%d" % i, (0.62 * MM, 0.30 * MM, 2.9 * MM), P(x, 15.55, 3.10), mat=M["tin"])
+        pad("pinpad%d" % i, x, 16.85, 1.05, 1.35, mat=M["tin"], fil=0.25)
+        fillet("pinfil%d" % i, 0.34 * MM, 0.10 * MM, P(x, 16.0, TOP + 0.10), M["tin"], scale=(1, 1.4, 1))
 
-    # ---------------- capacitors with sleeve print, read vertically as on the real sleeve
-    for i, (cx, cy) in enumerate(((-0.0092, -0.0042), (0.0062, -0.0118))):
-        cyl("cap%d" % i, 0.0040, 0.0112, (cx, cy, TOP + 0.0056), verts=48, mat=M["epoxy"], bevel=0.0003)
-        cyl("cap%d_top" % i, 0.0039, 0.0005, (cx, cy, TOP + 0.0115), verts=48, mat=M["alu"])
-        cube("cap%d_vent" % i, (0.0050, 0.0005, 0.0002), (cx, cy, TOP + 0.0118), mat=M["hole"])
-        cube("cap%d_vent2" % i, (0.0005, 0.0050, 0.0002), (cx, cy, TOP + 0.0118), mat=M["hole"])
-        for k, s2 in enumerate(("220", "35V", "VT")):
-            text(s2, 1.0, (cx - 0.0012 + k * 0.0013, cy - 0.00425, TOP + 0.0066),
-                 rot=(math.pi / 2, 0, math.pi / 2), mat=M["ink"])
+    # ------------------------------------------------ silk around the chip
+    line("chip_silk_n", 9.9, 12.55, 31.1, 12.55, 0.16, TOP + 0.02, M["inkworn"])
+    line("chip_silk_w", 9.7, 6.5, 9.7, 12.6, 0.16, TOP + 0.02, M["inkworn"])
+    line("chip_silk_e", 31.3, 6.5, 31.3, 12.6, 0.16, TOP + 0.02, M["inkworn"])
 
-    # ---------------- four terminal blocks, mid and low on the edges
-    terminal("TB_L2", 2, -0.0170, 0.0025)
-    terminal("TB_L3", 3, -0.0170, -0.0105)
-    terminal("TB_R2", 2, 0.0170, 0.0025)
-    terminal("TB_R3", 3, 0.0170, -0.0105)
+    # ------------------------------------------------ electrolytic capacitors
+    for i, (cx, cv, tilt) in enumerate(((14.9, 25.3, (0.10, -0.05)), (27.6, 33.5, (-0.09, -0.06)))):
+        r, h = 3.50, 10.4
+        cyl("cap%d_base" % i, 4.05 * MM, 0.5 * MM, P(cx, cv, TOP + 0.25), verts=56, mat=M["epoxy"])
+        body = cyl("cap%d_can" % i, r * MM, h * MM, P(cx, cv, TOP + 0.5 + h / 2), verts=64, mat=M["alu"], bevel=0.12 * MM)
+        # the black sleeve covers the can sides, the aluminium top stays bare
+        sl = cyl("cap%d_sleeve" % i, (r + 0.06) * MM, (h - 1.5) * MM, P(cx, cv, TOP + 0.5 + (h - 1.5) / 2),
+                 verts=64, mat=M["epoxy2"])
+        cut(sl, cyl("slcut", (r - 0.12) * MM, (h) * MM, P(cx, cv, TOP + 0.5 + (h - 1.5) / 2), verts=64))
+        cyl("cap%d_top" % i, (r - 0.10) * MM, 0.22 * MM, P(cx, cv, TOP + 0.5 + h - 0.11), verts=64, mat=M["alu_top"])
+        # vent score across the can top
+        cube("cap%d_vent" % i, (1.9 * MM, 0.13 * MM, 0.03 * MM), P(cx, cv, TOP + 0.5 + h), mat=M["print"])
+        cube("cap%d_vent2" % i, (0.13 * MM, 1.9 * MM, 0.03 * MM), P(cx, cv, TOP + 0.5 + h), mat=M["print"])
+        # value printed on the can top, rotated as in the photo
+        for k, s2 in enumerate(("VT", "35V", "220")):
+            text(s2, 1.25, P(cx + 1.05 - k * 1.05, cv, TOP + 0.5 + h + 0.012),
+                 rotz=math.pi / 2, mat=M["print"])
+        # tilt the can a touch, as the photo shows
+        for ob in [o for o in bpy.data.objects if o.name.startswith("cap%d_" % i)]:
+            ob.rotation_euler = (tilt[1], tilt[0], 0)
+        # pads and fillets
+        for ang in (0.0, math.pi):
+            pad("cap%dpad%d" % (i, int(ang)), cx + 4.6 * math.cos(ang + 0.5), cv + 4.6 * math.sin(ang + 0.5),
+                1.6, 2.4, mat=M["tin"])
+        fillet("cap%d_fil" % i, 3.7 * MM, 0.16 * MM, P(cx, cv, TOP + 0.06), M["tin"], scale=(1, 1, 0.5))
+        # silk ring
+        fillet("cap%d_silk" % i, 4.15 * MM, 0.09 * MM, P(cx, cv, TOP + 0.012), M["ink"], scale=(1, 1, 0.22))
 
-    # ---------------- eight M7 diodes, two columns above the blocks
+    # ------------------------------------------------ eight SMA diodes
     for i in range(4):
-        y = 0.0182 - i * 0.0064
-        diode("D_L%d" % i, -0.0134, y, rotz=math.pi / 2)
-        diode("D_R%d" % i, 0.0134, y, rotz=math.pi / 2)
+        v = 8.4 + i * 3.0
+        for side, x, band in ((-1, 4.1, -1), (1, 38.9, 1)):
+            tag = "D%d%s" % (i, "L" if side < 0 else "R")
+            cube(tag + "_body", (4.25 * MM, 2.25 * MM, 2.15 * MM), P(x, v, TOP + 1.08),
+                 bevel=0.12 * MM, mat=M["epoxy"])
+            cube(tag + "_band", (0.62 * MM, 2.28 * MM, 2.18 * MM),
+                 P(x + band * 1.62, v, TOP + 1.09), bevel=0.06 * MM, mat=M["steel"])
+            for e in (-1, 1):
+                pad(tag + "_pad%d" % e, x + e * 2.5, v, 1.15, 1.9, mat=M["tin"], fil=0.2)
+                fillet(tag + "_fil%d" % e, 0.30 * MM, 0.09 * MM, P(x + e * 1.85, v, TOP + 0.06), M["tin"],
+                       scale=(1, 2.4, 1))
+            if side > 0:
+                text("M7", 0.78, P(x - band * 0.35, v, TOP + 2.18), rotz=math.pi / 2, mat=M["printgrey"])
+            # silk bracket
+            line(tag + "_s1", x - 2.9, v - 1.55, x + 2.9, v - 1.55, 0.14, TOP + 0.02, M["inkworn"])
+            line(tag + "_s2", x - 2.9, v + 1.55, x + 2.9, v + 1.55, 0.14, TOP + 0.02, M["inkworn"])
+            line(tag + "_s3", x + 2.9, v - 1.55, x + 2.9, v + 1.55, 0.14, TOP + 0.02, M["inkworn"])
 
-    # ---------------- 6-pin programming header
-    for i in range(6):
-        x = -0.00635 + i * 0.00254
-        cube("hdr_pin%d" % i, (0.00064, 0.00064, 0.0030), (x, -0.0192, TOP + 0.0015), mat=M["tin"])
-    cube("hdr_body", (0.0154, 0.0026, 0.0024), (0.0, -0.0192, TOP + 0.0012), bevel=0.0002, mat=M["epoxy"])
+    # ------------------------------------------------ terminal blocks
+    def terminal(name, x0, x1, v0, v1, wells, wires, dividers, h=5.7):
+        w, d = (x1 - x0), (v1 - v0)
+        body = cube(name + "_body", (w * MM, d * MM, h * MM), P((x0 + x1) / 2, (v0 + v1) / 2, TOP + h / 2),
+                    bevel=0.45 * MM, seg=3, mat=M["blue"])
+        # a slight step in the top face, as the moulded part has
+        cube(name + "_step", (w * MM, (d * 0.22) * MM, 0.35 * MM),
+             P((x0 + x1) / 2, v0 + d * 0.11, TOP + h - 0.1), bevel=0.1 * MM, mat=M["blue"])
+        for (wx, wv) in wells:
+            cut(body, cyl(name + "_well", 2.28 * MM, 4.6 * MM, P(wx, wv, TOP + h - 2.3), verts=40))
+            # the screw head sits sunk in the well
+            cyl(name + "_head", 1.62 * MM, 1.35 * MM, P(wx, wv, TOP + h - 3.85), verts=40, mat=M["steel"],
+                bevel=0.06 * MM)
+            for ang in (0.0, math.pi / 2):
+                cube(name + "_slot", (1.45 * MM, 0.30 * MM, 0.26 * MM), P(wx, wv, TOP + h - 3.30), rotz=ang,
+                     mat=M["hole"])
+            cyl(name + "_csk", 1.72 * MM, 0.35 * MM, P(wx, wv, TOP + h - 4.35), verts=40, mat=M["hole"])
+        for (wx, wv) in wires:
+            cut(body, cyl(name + "_wire", 0.72 * MM, 3.2 * MM, P(wx, wv, TOP + h - 1.2), verts=28))
+            cyl(name + "_wirein", 0.70 * MM, 0.2 * MM, P(wx, wv, TOP + h - 2.9), verts=28, mat=M["hole"])
+        for dx in dividers:
+            cut(body, cube(name + "_div", (0.55 * MM, d * 0.72 * MM, 2.4 * MM), P(dx, (v0 + v1) / 2, TOP + h - 0.6)))
+        rect(name + "_silk", x0 - 0.35, v0 - 0.35, x1 + 0.35, v1 + 0.35, 0.14, TOP + 0.02, M["inkworn"])
 
-    # ---------------- second L298N package mid-board, as on the real module
-    cube("ic2_body", (0.0052, 0.0092, 0.0016), (0.0012, -0.0088, TOP + 0.0008), bevel=0.0002, mat=M["epoxy"])
-    for i in range(4):
-        yy = -0.0124 + i * 0.0024
-        for sx in (-1, 1):
-            cube("ic2_lead%d_%d" % (i, sx), (0.0014, 0.0006, 0.0004),
-                 (0.0012 + sx * 0.0031, yy, TOP + 0.0003), mat=M["tin"])
-    cube("ic2_band", (0.0012, 0.0012, 0.0004), (0.0012 - 0.0019, -0.0088, TOP + 0.0017), mat=M["ink"])
-    # small 2-pin header, bottom left
-    cube("hdr2_body", (0.0054, 0.0026, 0.0022), (-0.0112, -0.0138, TOP + 0.0011), bevel=0.0002, mat=M["epoxy"])
-    for i in range(2):
-        cube("hdr2_pin%d" % i, (0.0006, 0.0006, 0.0032),
-             (-0.0125 + i * 0.0026, -0.0138, TOP + 0.0016), mat=M["tin"])
+    terminal("TB_L", 0.4, 7.6, 22.6, 34.2, [(2.9, 25.0), (2.9, 31.4)], [(5.7, 25.0), (5.7, 31.4)], [])
+    terminal("TB_R", 35.4, 42.6, 23.0, 34.2, [(40.2, 25.1), (40.2, 31.4)], [(37.4, 25.1), (37.4, 31.4)], [])
+    terminal("TB_B", 4.5, 21.0, 35.7, 43.0, [(6.9, 39.9), (12.5, 39.9), (18.1, 39.9)],
+             [(7.0, 36.9), (12.6, 36.9), (18.2, 36.9)], [9.7, 15.3])
 
-    # ---------------- passives
-    for i, (x, y) in enumerate(((-0.0110, -0.0170), (-0.0070, -0.0170), (0.0105, -0.0170),
-                                (0.0125, -0.0045), (-0.0125, -0.0045), (0.0015, -0.0178))):
-        cube("res%d" % i, (0.0016, 0.0008, 0.0005), (x, y, TOP + 0.00025), mat=M["tan"])
-        cube("res%d_a" % i, (0.0003, 0.0008, 0.0005), (x - 0.0009, y, TOP + 0.00025), mat=M["tin"])
-        cube("res%d_b" % i, (0.0003, 0.0008, 0.0005), (x + 0.0009, y, TOP + 0.00025), mat=M["tin"])
+    # ------------------------------------------------ 78M05 in TO-252
+    cube("reg_body", (6.6 * MM, 5.0 * MM, 2.3 * MM), P(28.1, 23.9, TOP + 1.15), bevel=0.14 * MM, mat=M["epoxy2"])
+    cube("reg_tab", (2.6 * MM, 4.2 * MM, 0.35 * MM), P(32.6, 23.95, TOP + 0.18), bevel=0.05 * MM, mat=M["tin"])
+    pad("reg_tabpad", 32.9, 23.95, 3.0, 4.6, mat=M["tin"], fil=0.3)
+    for k in range(3):
+        v = 22.4 + k * 1.6
+        cube("reg_lead%d" % k, (1.5 * MM, 0.55 * MM, 0.22 * MM), P(23.9, v, TOP + 0.16), mat=M["tin"])
+        pad("reg_pad%d" % k, 23.5, v, 1.0, 0.9, mat=M["tin"])
+    text("78M05", 0.95, P(28.0, 23.9, TOP + 2.32), rotz=math.pi / 2, mat=M["printgrey"])
+    text("GK1C", 0.80, P(29.6, 23.9, TOP + 2.32), rotz=math.pi / 2, mat=M["printgrey"])
+    cyl("reg_dot", 0.42 * MM, 0.06 * MM, P(30.4, 22.4, TOP + 2.31), verts=24, mat=M["print"])
+    line("reg_silk", 23.9, 21.0, 33.4, 21.0, 0.14, TOP + 0.02, M["inkworn"])
 
-    # ---------------- silkscreen, placed clear of the capacitors
-    text("ENA ENB IN1 IN2 IN3 IN4", 1.1, (0.0, -0.0166, TOP + 0.00002), mat=M["ink"])
-    text("HW-095", 1.4, (0.0118, -0.0142, TOP + 0.00002), mat=M["ink"])
-    text("L298N", 1.3, (-0.0038, -0.0062, TOP + 0.00002), mat=M["ink"])
-    text("+12V GND +5V", 1.2, (-0.0130, -0.0175, TOP + 0.00002), rot=(0, 0, math.pi / 2), mat=M["ink"])
-    text("MOTOR A", 1.2, (-0.0130, 0.0175, TOP + 0.00002), rot=(0, 0, math.pi / 2), mat=M["ink"])
-    text("MOTOR B", 1.2, (0.0130, 0.0175, TOP + 0.00002), rot=(0, 0, -math.pi / 2), mat=M["ink"])
+    # ------------------------------------------------ 6-pin programming header
+    cube("hdr_body", (13.6 * MM, 1.8 * MM, 1.1 * MM), P(28.2, 41.2, TOP + 0.55), bevel=0.08 * MM, mat=M["epoxy"])
+    for k in range(6):
+        x = 21.9 + k * 2.54
+        cube("hdr_pin%d" % k, (0.68 * MM, 0.68 * MM, 0.45 * MM), P(x, 41.2, TOP + 1.25), mat=M["tin"])
+    for x in (20.9, 35.5):
+        cube("hdr_post%d" % int(x), (1.25 * MM, 3.7 * MM, 2.3 * MM), P(x, 40.4, TOP + 1.15), bevel=0.1 * MM,
+             mat=M["epoxy2"])
+        pad("hdr_postpad%d" % int(x), x, 39.4, 0.7, 0.7, z=TOP + 2.3, mat=M["tin"])
+
+    # ------------------------------------------------ jumper, resistor, small parts
+    cube("jmp_body", (5.6 * MM, 2.4 * MM, 2.4 * MM), P(9.5, 32.4, TOP + 1.2), bevel=0.1 * MM, mat=M["epoxy"])
+    cube("jmp_clip", (2.6 * MM, 1.2 * MM, 0.5 * MM), P(9.5, 32.4, TOP + 2.45), mat=M["tin"])
+    for k in (-1, 1):
+        cube("jmp_pin%d" % k, (0.6 * MM, 0.6 * MM, 0.5 * MM), P(9.5 + k * 1.27, 32.4, TOP + 2.3), mat=M["tin"])
+        pad("jmp_pad%d" % k, 9.5 + k * 1.27, 33.9, 1.2, 1.0, mat=M["tin"])
+    rect("jmp_silk", 6.4, 30.6, 12.6, 34.4, 0.14, TOP + 0.02, M["inkworn"])
+
+    cube("r102_body", (3.2 * MM, 1.7 * MM, 0.55 * MM), P(15.5, 32.3, TOP + 0.28), mat=M["epoxy"])
+    for k in (-1, 1):
+        cube("r102_cap%d" % k, (0.7 * MM, 1.7 * MM, 0.55 * MM), P(15.5 + k * 1.9, 32.3, TOP + 0.28), mat=M["tin"])
+    text("102", 0.65, P(15.5, 32.3, TOP + 0.58), mat=M["printgrey"])
+    rect("r102_silk", 13.5, 31.3, 17.5, 33.3, 0.13, TOP + 0.02, M["inkworn"])
+
+    cube("led_body", (1.4 * MM, 2.6 * MM, 0.8 * MM), P(19.1, 32.6, TOP + 0.4), mat=M["green"])
+    for k in (-1, 1):
+        cube("led_end%d" % k, (1.45 * MM, 0.6 * MM, 0.82 * MM), P(19.1, 32.6 + k * 1.35, TOP + 0.41), mat=M["tin"])
+    rect("led_silk", 18.2, 30.9, 20.0, 34.3, 0.13, TOP + 0.02, M["inkworn"])
+
+    # scattered passives around the regulator and the caps, as on the board
+    for i, (x, v, rot) in enumerate(((22.9, 22.1, 0.0), (22.9, 25.4, 0.0), (22.1, 23.8, math.pi / 2),
+                                     (31.6, 28.6, 0.0), (24.4, 27.6, math.pi / 2), (26.6, 28.4, 0.0),
+                                     (33.8, 33.0, math.pi / 2), (20.6, 27.0, math.pi / 2))):
+        cube("smp%d_b" % i, (1.6 * MM, 0.85 * MM, 0.45 * MM), P(x, v, TOP + 0.23), rotz=rot, mat=M["tan"])
+        for k in (-1, 1):
+            dx = k * 0.95 * math.cos(rot)
+            dv = -k * 0.95 * math.sin(rot)
+            cube("smp%d_e%d" % (i, k), (0.5 * MM, 0.9 * MM, 0.46 * MM), P(x + dx, v + dv, TOP + 0.24),
+                 rotz=rot, mat=M["tin"])
+
+    # ------------------------------------------------ silkscreen text
+    text("HW-095", 1.55, P(36.6, 35.35, TOP + 0.02), mat=M["ink"])
+    text("ENA ENB IN1 IN2 IN3 IN4", 0.90, P(28.2, 42.55, TOP + 0.02), rotz=math.pi, mat=M["ink"])
 
 
 def main():
@@ -298,24 +471,85 @@ def main():
     sc.cycles.device = 'CPU'
     sc.cycles.samples = S
     sc.cycles.use_denoising = True
+    sc.cycles.max_bounces = 6
+    sc.cycles.diffuse_bounces = 3
+    sc.cycles.glossy_bounces = 3
+    sc.cycles.transmission_bounces = 2
     sc.render.resolution_x = W
-    sc.render.resolution_y = int(W * 0.68)
-    sc.view_settings.view_transform = 'Filmic'
-    sc.view_settings.look = 'Medium High Contrast'
-    sc.view_settings.exposure = -0.55
+    sc.render.resolution_y = int(round(W * RES_Y / 803.0))
+    sc.render.resolution_percentage = 100
+    sc.render.film_transparent = False
+    sc.view_settings.view_transform = 'Standard'
+    sc.view_settings.look = 'None'
+    sc.view_settings.exposure = 0.0
 
     build()
-    objs = [o for o in sc.objects if o.type == 'MESH']
-    mn, mx = ml.bounds(objs)
-    ctr = (mn + mx) / 2
-    size = max(mx - mn)
+    if os.environ.get("CALIB"):
+        for o in list(bpy.data.objects):
+            if o.type == 'MESH' and o.name != "PCB":
+                bpy.data.objects.remove(o, do_unlink=True)
+        em = bpy.data.materials.new("em")
+        em.use_nodes = True
+        nt = em.node_tree
+        nt.nodes.clear()
+        o1 = nt.nodes.new("ShaderNodeOutputMaterial")
+        e1 = nt.nodes.new("ShaderNodeEmission")
+        e1.inputs[0].default_value = (1, 1, 1, 1)
+        e1.inputs[1].default_value = 6.0
+        nt.links.new(e1.outputs[0], o1.inputs[0])
+        for (mx, mv) in ((2.6, 2.6), (40.4, 2.6), (2.6, 40.4), (40.4, 40.4)):
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.5 * MM, location=P(mx, mv, TOP + 0.4))
+            bpy.context.object.data.materials.append(em)
+    if os.environ.get("FLAT"):
+        for o in list(bpy.data.objects):
+            if o.type == 'MESH' and o.name != "PCB":
+                bpy.data.objects.remove(o, do_unlink=True)
 
-    ml.setup_world(sc, 0.20)
-    ml.ground(sc, ctr, size, mn.z - size * 0.003)
-    ml.card(sc, "key",  ctr + Vector((-size*1.2, -size*1.6, size*1.7)), (size*1.2, size*0.8), 1.3, ctr)
-    ml.card(sc, "fill", ctr + Vector(( size*1.9, -size*1.0, size*0.7)), (size*1.6, size*1.1), 0.45, ctr)
-    ml.card(sc, "rim",  ctr + Vector(( size*0.6,  size*1.8, size*1.2)), (size*1.2, size*0.8), 0.7, ctr)
-    ml.frame(sc, ctr, size, elev=1.42, side=0.10, front=-0.30, dist=3.25, lens=85, fstop=22)
+    # black studio, as the photo's background
+    w = bpy.data.worlds.new("w")
+    sc.world = w
+    w.use_nodes = True
+    nt = w.node_tree
+    bg = nt.nodes["Background"]
+    bg.inputs[0].default_value = (0.006, 0.006, 0.008, 1)
+    bg.inputs[1].default_value = 1.0
+
+    ctr = Vector(P(21.5, 21.5, 3.0))
+
+    def area(name, loc, size, power, aim=None):
+        ld = bpy.data.lights.new(name, 'AREA')
+        ld.shape = 'SQUARE'
+        ld.size = size * MM
+        ld.energy = power
+        o = bpy.data.objects.new(name, ld)
+        o.location = P(*loc)
+        sc.collection.objects.link(o)
+        o.rotation_euler = (Vector(P(*(aim or (21.5, 21.5, 3.0)))) - o.location).to_track_quat('-Z', 'Y').to_euler()
+        return o
+
+    LM = float(os.environ.get("LIGHTMUL", "0.07"))
+    area("key", (6.0, -6.0, 95.0), 90.0, 0.85 * LM)
+    area("fill", (46.0, 34.0, 70.0), 70.0, 0.30 * LM)
+    area("rim", (30.0, 60.0, 80.0), 80.0, 0.26 * LM)
+    area("low", (40.0, 4.0, 26.0), 60.0, 0.10 * LM)
+
+    cd = bpy.data.cameras.new("cam")
+    cd.lens = CAM_LENS
+    cd.sensor_fit = 'HORIZONTAL'
+    cd.sensor_width = 36.0
+    cd.clip_start = 0.001
+    cd.clip_end = 10.0
+    cd.dof.use_dof = False
+    cam = bpy.data.objects.new("cam", cd)
+    sc.collection.objects.link(cam)
+    cam.location = CAM_C
+    Rb = Matrix((
+        (CAM_R[0][0], -CAM_R[1][0], -CAM_R[2][0]),
+        (CAM_R[0][1], -CAM_R[1][1], -CAM_R[2][1]),
+        (CAM_R[0][2], -CAM_R[1][2], -CAM_R[2][2]),
+    ))
+    cam.rotation_euler = Rb.to_euler()
+    sc.camera = cam
 
     sc.render.filepath = OUT
     bpy.ops.wm.save_as_mainfile(filepath="/downloads/blender/lib/l298n-hw095.blend")
