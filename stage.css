@@ -242,3 +242,50 @@ main#film .ch-in { margin-left: 0 !important; margin-right: auto !important; }
 @media (max-width:899px){
   main#film .ch-hero .ch-in{opacity:1 !important;transform:none !important;transition:none !important}
 }
+
+/* ---------- narrow screens: numbered dots and a numbered list ----------
+   twelve floating labels cannot fit around the car at 390 px, so under
+   640 px each part carries its number and the list under the stage does
+   the naming: it cannot overflow and it cannot collide */
+body.narrow .lab { display: none; }
+
+.dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 600 10px/1 "Space Grotesk", system-ui, sans-serif;
+  color: #fff;
+  background: rgba(11, 11, 12, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  opacity: 0;
+  transition: opacity 0.2s linear;
+  will-change: transform, opacity;
+}
+
+.lablist {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  top: 55svh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 500 10.5px/1.42 "Space Grotesk", system-ui, sans-serif;
+  color: #c3c8ce;
+  opacity: 0;
+  transition: opacity 0.2s linear;
+  pointer-events: none;
+}
+.lablist li { display: flex; gap: 5px; white-space: nowrap; overflow: hidden; }
+.lablist b { color: #fff; font-weight: 600; min-width: 1.05em; }
+.lablist li.cur { color: #fff; }
+.lablist li.cur b { color: #d8b26a; }

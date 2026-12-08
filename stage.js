@@ -153,6 +153,33 @@
     labels[p.id] = el;
   });
 
+  /* a phone cannot hold twelve floating labels around the car at 390 px, so
+     below 640 px the parts carry a numbered dot and one numbered line per
+     part sits under the stage: nothing can overflow or collide there */
+  var dots = {};
+  var labW = {};   // measured label widths, so the stagger spaces by real size
+  function measureLabW() {
+    for (var lid in labels) {
+      labW[lid] = labels[lid].offsetWidth || Math.round(labels[lid].textContent.length * 7.2 + 18);
+    }
+  }
+  var listEl = document.createElement('ol');
+  listEl.className = 'lablist';
+  listEl.setAttribute('aria-hidden', 'true');
+  PARTS.forEach(function (p, i) {
+    var d = document.createElement('div');
+    d.className = 'dot';
+    d.textContent = String(i + 1);
+    labelHost.appendChild(d);
+    dots[p.id] = d;
+    var li = document.createElement('li');
+    li.innerHTML = '<b>' + (i + 1) + '</b><span>' + p.name + '</span>';
+    listEl.appendChild(li);
+  });
+  document.getElementById('stage').appendChild(listEl);
+  var listItems = [].slice.call(listEl.children);
+  var listCur = -2;
+
   /* the assembled car: one GLB, one named node per part */
   var assemblyState = 'idle';
   (function loadAssembly() {
@@ -216,6 +243,7 @@
         document.body.dataset.assembly = 'ready';
         document.body.dataset.missing = missing.join(',') || 'none';
         noteEl.textContent = NOTE_PARTIAL;
+        measureLabW();
         draw(progress());
       }, undefined, function (err) { fail((err && err.message) || 'error'); });
     }
@@ -313,21 +341,29 @@
   var tmpV = new THREE.Vector3();
   var UP = new THREE.Vector3(0, 1, 0);
   var viewFit = 1;   // a tall phone screen needs the camera further back
+  var narrow = false;  // under 640 px: numbered dots and a list, not labels
   var sceneBox = new THREE.Box3();
   var fitCentre = new THREE.Vector3();
 
   // distance at which a box fills the part of the frame the stage may use
   // the box the car has to live in: on a wide screen the left half carries
   // the chapter copy, on a phone the car keeps the top two thirds
-  function stageBoxPx() {
+  function stageBoxPx(spread) {
     var w = window.innerWidth, h = window.innerHeight;
-    if (w < 900) return { x0: w * 0.07, x1: w * 0.93, y0: h * 0.05, y1: h * 0.60 };
+    if (w < 900) {
+      // a phone: the whole car is wide and short, so it can sit low, close to
+      // the copy under it; once the parts spread they need the top of the
+      // screen and a clear run down to the numbered list
+      var s = clamp(spread || 0, 0, 1);
+      return { x0: w * 0.04, x1: w * 0.96,
+               y0: h * (0.18 - 0.08 * s), y1: h * (0.66 - 0.08 * s) };
+    }
     return { x0: w * 0.44, x1: w * 0.96, y0: h * 0.12, y1: h * 0.88 };
   }
 
-  function fitBox(box, dir) {
+  function fitBox(box, dir, spread) {
     var w = window.innerWidth, h = window.innerHeight;
-    var sb = stageBoxPx();
+    var sb = stageBoxPx(spread);
     var tgt = box && !box.isEmpty() ? box.getCenter(fitCentre).clone() : new THREE.Vector3(0, 26, 0);
     if (!box || box.isEmpty()) return { centre: tgt, distance: 460 };
 
@@ -337,7 +373,12 @@
     var distance = (radius * focal) / Math.min(sb.x1 - sb.x0, sb.y1 - sb.y0) * 1.2;
 
     var cx = (sb.x0 + sb.x1) * 0.5, cy = (sb.y0 + sb.y1) * 0.5;
-    var boxW = (sb.x1 - sb.x0) * 0.5, boxH = (sb.y1 - sb.y0) * 0.5;
+    // a phone has the height for a bigger car: let it fill more of its box
+    // instead of leaving a band of empty stage under it
+    // the extra fill is only for the whole car: a single part on its own beat
+    // is scaled to the stage already and would be cropped if it grew too
+    var fill = w < 900 ? 1 + 0.12 * (1 - clamp(spread || 0, 0, 1)) : 1;
+    var boxW = (sb.x1 - sb.x0) * 0.5 * fill, boxH = (sb.y1 - sb.y0) * 0.5 * fill;
     var right = new THREE.Vector3(), up = new THREE.Vector3();
     var v = new THREE.Vector3();
 
@@ -381,6 +422,10 @@
     var carFade = 1 - smooth(PH.board[0], PH.board[0] + 0.05, p);
     var backTogether = smooth(PH.comp[1] - 0.02, PH.comp[1] + 0.05, p);
     var comp = componentIndex(p);
+
+    // the come-together beat is about the assembly, not the naming: the labels
+    // and the list fade out as the parts start to converge
+    var labelFade = 1 - smooth(PH.comp[1] - 0.07, PH.comp[1] - 0.015, p);
 
     // the board's own turn: inside the safe range, -12 to +12
     var boardTurn = smooth(PH.board[0] + 0.06, PH.board[1] - 0.02, p) * 24 - 12;
@@ -446,23 +491,33 @@
 
       // labels: only while the parts are spread out, or on the part in focus
       var el = labels[part.id];
-      var showLabel = g.visible && (explode > 0.25 || i === comp);
+      var dot = dots[part.id];
+      var showLabel = g.visible && (explode > 0.25 || i === comp) && labelFade > 0.02;
       if (showLabel) {
         g.getWorldPosition(tmpV);
         tmpV.project(camera);
         var x = (tmpV.x * 0.5 + 0.5) * window.innerWidth;
         var y = (-tmpV.y * 0.5 + 0.5) * window.innerHeight;
         var onScreen = tmpV.z < 1 && x > 20 && x < window.innerWidth - 20 && y > 20 && y < window.innerHeight - 20;
-        // the label sits clear of its part, and the whole set is placed once
-        // every part has been measured so neighbours can be staggered
-        var cx = window.innerWidth * 0.72, cy = window.innerHeight * 0.46;
-        var vx = x - cx, vy = y - cy;
-        var len = Math.sqrt(vx * vx + vy * vy) || 1;
-        var out = 46;
-        pending.push({ el: el, id: part.id, x: x, y: y,
-                       lx: x + (vx / len) * out, ly: y + (vy / len) * out, on: onScreen });
+        if (narrow) {
+          dot.style.transform = 'translate(-50%,-50%) translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+          dot.style.opacity = labelFade.toFixed(3);
+          dot.classList.toggle('on', onScreen);
+        } else {
+          // the label sits clear of its part, and the whole set is placed once
+          // every part has been measured so neighbours can be staggered
+          var cx = window.innerWidth * 0.72, cy = window.innerHeight * 0.46;
+          var vx = x - cx, vy = y - cy;
+          var len = Math.sqrt(vx * vx + vy * vy) || 1;
+          var out = 46;
+          pending.push({ el: el, id: part.id, x: x, y: y, w: labW[part.id] || 130,
+                         lx: x + (vx / len) * out, ly: y + (vy / len) * out, on: onScreen });
+        }
       } else {
         el.classList.remove('on');
+        el.style.opacity = '0';   // a part that is not on screen keeps no ghost label
+        dot.classList.remove('on');
+        dot.style.opacity = '0';
       }
     });
 
@@ -475,7 +530,8 @@
         moved = false;
         for (var lj = 0; lj < li; lj++) {
           var b1 = pending[lj];
-          if (Math.abs(a1.lx - b1.lx) < 104 && Math.abs(a1.ly - b1.ly) < 27) {
+          var needW = Math.max((a1.w + b1.w) * 0.5 + 10, 190);
+          if (Math.abs(a1.lx - b1.lx) < needW && Math.abs(a1.ly - b1.ly) < 26) {
             a1.ly = b1.ly + 28;
             moved = true;
           }
@@ -488,8 +544,19 @@
       lab.el.style.transform = 'translate(-50%,-50%) translate(' + lab.lx.toFixed(1) + 'px,' + lab.ly.toFixed(1) + 'px)';
       lab.el.style.setProperty('--llen', reach.toFixed(1) + 'px');
       lab.el.style.setProperty('--lang', Math.atan2(dy, dx).toFixed(3) + 'rad');
-      lab.el.classList.toggle('on', lab.on);
+      var labOn = lab.on && labelFade > 0.02;
+      lab.el.classList.toggle('on', labOn);
+      lab.el.style.opacity = labOn ? labelFade.toFixed(3) : '0';
     });
+
+    var listOn = narrow && labelFade > 0.02 && (explode > 0.25 || comp >= 0);
+    listEl.classList.toggle('on', listOn);
+    listEl.style.opacity = listOn ? labelFade.toFixed(3) : '0';
+    if (listCur !== comp) {
+      if (listCur >= 0 && listCur < listItems.length) listItems[listCur].classList.remove('cur');
+      if (comp >= 0 && comp < listItems.length) listItems[comp].classList.add('cur');
+      listCur = comp;
+    }
 
     // yaw swings the camera around the car, so it is never seen dead-on flat
     var tgtV = new THREE.Vector3(k.tgt[0], k.tgt[1], k.tgt[2]);
@@ -499,7 +566,8 @@
 
     // then pull back far enough that everything on screen sits inside the
     // stage's own box: the car never crops, and never runs into the copy
-    var fit = fitBox(anyPart ? sceneBox : null, offV);
+    var spreadAmt = clamp(Math.max(explode, comp >= 0 ? 1 : 0) * (1 - backTogether), 0, 1);
+    var fit = fitBox(anyPart ? sceneBox : null, offV, spreadAmt);
     camera.position.copy(fit.centre).addScaledVector(offV, fit.distance);
     camera.lookAt(fit.centre);
 
@@ -520,6 +588,13 @@
     camera.aspect = w / h;
     // a narrow screen would crop the car, so pull the camera back on phones
     viewFit = w / h < 1 ? clamp(1.35 / Math.max(w / h, 0.5), 1, 1.9) : 1;
+    measureLabW();
+    narrow = w < 640;
+    document.body.classList.toggle('narrow', narrow);
+    if (!narrow) {
+      for (var did in dots) dots[did].classList.remove('on');
+      listEl.classList.remove('on');
+    }
     // on a phone the stage keeps the top two thirds so text has room
     camera.setViewOffset(w, h, w < 900 ? 0 : -w * 0.22, w < 900 ? h * 0.14 : 0, w, h);
     rig.position.x = 0;
