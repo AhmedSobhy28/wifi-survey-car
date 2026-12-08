@@ -73,7 +73,7 @@
       <p class="ch-k">04 &middot; How it works</p>
       <h2>The radio goes to the signal.</h2>
       <ul class="ch-list">
-        <li><b>Drive</b> The L298N takes the ESP32's logic pins and switches the two motors. The car drives the route the operator steers it along, and every reading is tagged with where along that route it was taken. Position comes from the route, not from the wheels: there are no encoders on this build, so the car has no way to know where it is by itself.</li>
+        <li><b>Drive</b> The L298N takes the ESP32's logic pins and switches the two motors. The car drives the route the operator steers it along, and every reading is tagged with where along that route it was taken. It also counts its own travel: a 20-slot disc on each motor's rear shaft, read by an IR sensor, so distance is pulses times the wheel circumference over 20. One channel per wheel counts but does not sense direction, so direction comes from what the ESP32 commanded. That anchors the map to the route and refines it by the wheel count. It does not make the car know exactly where it is, because dead reckoning drifts.</li>
         <li><b>Scan</b> The ESP32 is the radio. It leaves its own network, sweeps the 2.4 GHz channels and writes down every access point it hears: the name, the channel and the signal strength at that point.</li>
         <li><b>Report</b> Results come back over Wi-Fi to a dashboard, which lays them over the route. A weak corner stops being a number in a log and becomes a colour on the map.</li>
         <li><b>Why a car</b> A laptop surveys where a person can stand. The car goes under the desks, down the aisle and around the back of the rack, and the same route can be driven again by hand so two passes can be put side by side.</li>
@@ -100,12 +100,12 @@
     <div class="ch-in">
       <p class="ch-k">06 &middot; Take it apart yourself</p>
       <h2>The parts list and the build.</h2>
-      <p class="ch-l">Ten parts, a wiring diagram and the order they go on. The build PDF walks the blocks, the connections and the order they go on, and says plainly what is not built.</p>
+      <p class="ch-l">Thirteen parts, a wiring diagram and the order they go on. The build PDF walks the blocks, the connections and the order they go on, and says plainly what is not built.</p>
       <p class="ch-links">
         <a class="btn" href="parts.csv" download>Parts list &middot; CSV</a>
         <a class="btn" href="assets/build.pdf" download>Build PDF &middot; 5 pages</a>
       </p>
-      <p class="ch-fine">The car is a design and a parts list. It is not built yet. Prices were checked on 8 December across three stores, so the total is a landed figure: the parts plus three courier charges, 1,404.50 EGP.</p>
+      <p class="ch-fine">The car is a design and a parts list. It is not built yet. Prices were checked on 8 December across three stores, so the total is a landed figure: the parts plus three courier charges, 1,554.50 EGP. The body in the 3D model is the SparkFun RedBot shape; the chassis he would actually buy is a different two-deck plate chassis, and its material and colour are unknown until it arrives.</p>
     </div>
   </section>
 

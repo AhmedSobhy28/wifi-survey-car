@@ -1,7 +1,7 @@
 import csv, html, os
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-SRC = "/downloads/parts-list-c695e283.csv"
+SRC = "/downloads/parts-list-bcc22499.csv"
 
 def esc(s):
     return html.escape(s, quote=False)
@@ -13,9 +13,12 @@ with open(SRC, newline="", encoding="utf-8") as f:
 short = {
     "ESP32 board": "ESP32 38-pin dev board, Wi-Fi + Bluetooth, CP2102 USB",
     "Motor driver": "L298N dual H-bridge motor driver module",
-    "Chassis": "Circuits \"2 WD Robot (2Layer)\": black two-deck plate chassis, 2 gear motors, 2x 65 mm wheels, caster",
+    "Chassis": "Circuits \"2 WD Robot (2Layer)\": two-deck plate chassis, 2 gear motors, 2x 65 mm wheels, caster",
     "Chassis the page renders (reference only, not the Egypt buy)":
         "SparkFun RedBot Shadow Chassis ROB-13301, 196x126x44 mm, plates and mounts only, no motors or wheels",
+    "Drive motor (encoder build)": "DC geared motor 1:48 dual axis, the yellow TT gearbox with a second shaft out the back for the encoder disc",
+    "Encoder disc (encoder build)": "Encoder wheel, 20 slots, 26 mm, pushes onto the rear shaft",
+    "Encoder sensor (encoder build)": "IR photoelectric encoder sensor, 4 pin, pulses each time a slot passes it",
     "Gyro / accelerometer": "GY-521 MPU6050 6-axis module",
     "Ultrasonic sensor (optional)": "HC-SR04 distance sensor (optional)",
     "Battery cells": "EVE ICR18650 3.6 V 2550 mAh 14.3 A, sold new",
@@ -69,14 +72,22 @@ table2 = "".join(
 notes = [
     "The chassis is not the SparkFun RedBot the page renders. The Circuits plates are plain rectangles "
     "with a rounded front; the RedBot is 196 x 126 x 44 mm with clipped corners. Close to the render, "
-    "not the same part, and it will not match the model exactly. The RedBot row is listed so the render "
-    "and the shopping list can be compared; it is not in the total.",
+    "not the same part, and it will not match the model exactly. The material is also uncertain: the "
+    "listing's own text says the chassis components are made of wood, while the product photo shows black "
+    "plates, so treat the colour and the material as unknown until the box arrives. The RedBot row is "
+    "listed so the render and the shopping list can be compared; it is not in the total.",
     "The cells are EVE, not Samsung 30Q. 2,550 mAh and 14.3 A is more than two TT motors and an ESP32 "
     "will ever pull, so the 30Q's high-drain rating buys nothing here, and the swap saves 210 EGP.",
     "The charger is in the total on purpose. The cells are the only consumable item in the bill, and "
     "without a charger the car runs once and cannot be recharged.",
     "Three shops means three orders and three deliveries. The Makers courier rate was read on a "
     "cells-only cart of 190.00, so the small parts on that order may move it a little; confirm at checkout.",
+    "The encoder kit is 150 EGP on the Makers order that is already going there, so it adds no courier: "
+    "two dual-axis motors at 60, two 20-slot discs at 10 and two IR sensors at 80. The two motors may be "
+    "unnecessary: the chassis already includes a pair of plain TT motors, and if those turn out to have a "
+    "rear shaft when the box arrives, the kit drops from 150 to 90. That is 60 kept for the price of one look.",
+    "The encoder sensor has no ready-made mount. It is fixed with a small bracket or a dab of glue, and the "
+    "gap between sensor and disc has to stay small enough to count cleanly.",
 ]
 notes_html = "".join("<li>" + esc(n) + "</li>" for n in notes)
 
@@ -138,6 +149,7 @@ connections = [
     ("Battery pack &rarr; switch &rarr; motor driver", "Two 18650 cells in the holder feed the L298N module's supply input through the rocker switch, so the switch cuts the whole car."),
     ("Motor driver &rarr; the two gear motors", "Each motor takes its two wires to one output pair on the L298N. The driver reverses a motor by swapping which side of its output pair is driven."),
     ("ESP32 &rarr; motor driver, logic side", "Four logic lines run from the ESP32 to the driver's four input pins, two per motor. The ESP32 never drives a motor directly; it only tells the driver which way to turn."),
+    ("Encoder discs &rarr; ESP32", "Each motor's rear shaft carries a 20-slot disc read by an IR sensor, one channel per wheel. The ESP32 counts pulses, so distance is pulses times the wheel circumference over 20. The sensor does not sense direction, so direction comes from what the ESP32 commanded."),
     ("ESP32 &rarr; MPU6050", "Two signal lines (I2C clock and data) plus power and ground. The gyro gives the car's heading so a turn can be measured rather than guessed."),
     ("ESP32 &rarr; HC-SR04 (optional)", "Trigger and echo lines plus power and ground, if the distance sensor is fitted."),
     ("ESP32 &rarr; the network", "Nothing physical. The ESP32 joins a Wi-Fi network and sends each scan result to the dashboard over it."),
@@ -152,6 +164,7 @@ steps = [
     ("Mount the driver and the ESP32", "Fix the L298N and the ESP32 to the chassis deck so their pin rows stay reachable and no header touches metal."),
     ("Wire the power path", "Battery holder to switch to the driver's supply input. Leave the ESP32 unpowered until this path is checked with a meter."),
     ("Wire the motors", "One motor per output pair. Lift the car off the bench before the first powered test, so a wrong direction cannot run it off the table."),
+    ("Fit the encoder discs and sensors", "Press a 20-slot disc on each motor's rear shaft and fix the IR sensor to read it. There is no ready-made mount, so the sensor needs a small bracket or a dab of glue, and the gap has to stay small enough to count cleanly."),
     ("Wire the logic", "ESP32 to the driver's inputs, then the MPU6050, then the HC-SR04 if fitted. Check each connection before moving to the next."),
     ("Power up and test one thing at a time", "First that the ESP32 boots and joins Wi-Fi, then that each wheel turns the way the firmware asks, then that a scan comes back."),
     ("Fit the battery pack last", "Once the car drives and scans on the bench, mount the cells so the weight sits over the driven axle."),
@@ -223,13 +236,18 @@ s1 = (
     "<p>The car does not drive itself. The operator steers it along the route they want covered, and each "
     "reading is tagged with where along that route it was taken. That is what makes the map repeatable: "
     "the route is driven the same way again, not computed by the car.</p>"
+    "<p>The car also counts its own travel. A 20-slot disc sits on each motor's rear shaft and an IR sensor "
+    "reads it, so distance is pulses times the wheel circumference over 20. One channel per wheel counts but "
+    "does not sense direction, so direction comes from what the ESP32 commanded. That anchors the map to the "
+    "route and refines it by the wheel count. It does not make the car know exactly where it is, because dead "
+    "reckoning drifts.</p>"
     "<p>Everything in this document describes the design as it stands. Every price was checked on "
     "8 December, and the stock column says what was found.</p></section>"
 )
 
 s2 = (
     "<section><h2><span class=num>2</span>Blocks and connections</h2>"
-    "<p>Six blocks, wired in a fixed shape: power, drive, radio, sensing. The exact pin assignment is set "
+    "<p>Six blocks and seven connections, wired in a fixed shape: power, drive, radio, sensing. The exact pin assignment is set "
     "in the firmware he writes, so this document names the signals that pass between blocks and leaves the "
     "pin numbers to the code.</p>"
     + conn_html +
@@ -239,8 +257,8 @@ s2 = (
 )
 
 s3 = (
-    "<section class=pb><h2><span class=num>3</span>Parts</h2>"
-    "<p>Ten parts across three Cairo shops, plus one reference row for a part bought abroad. Prices in "
+    "<section><h2><span class=num>3</span>Parts</h2>"
+    "<p>Thirteen parts across three Cairo shops, plus one reference row for a part bought abroad. Prices in "
     "EGP, checked on 8 December. The three shops are Circuits, ElectroHub and Makers.</p>"
     "<table><thead><tr><th>Part</th><th>What to buy</th><th class=n>Qty</th><th class=n>Unit</th>"
     "<th class=n>Line</th><th>Store</th><th>Stock</th></tr></thead><tbody>"
@@ -274,8 +292,9 @@ s6 = (
     "<li>The firmware does not exist. It will set the pin assignment, the scan interval and how each "
     "reading is tagged with its position.</li>"
     "<li>The dashboard does not exist. Nothing draws the map yet.</li>"
-    "<li>Position along the route is recorded by the operator, not measured by the car. There are no "
-    "wheel encoders in this parts list, so the car cannot know how far it has travelled on its own.</li>"
+    "<li>The wheel count is the only thing the car measures about itself, and it drifts. Nothing on this "
+    "list measures heading over a long run, so two passes over the same route will not line up to the "
+    "centimetre.</li>"
     "<li>The models on the project page are models. The board was checked against a photograph and "
     "corrected; the rest are still waiting for theirs.</li>"
     "</ul>"
