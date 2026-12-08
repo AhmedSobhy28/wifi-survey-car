@@ -176,16 +176,16 @@ def diode(prefix, x, y, rotz=0.0):
 def build():
     init()
     tame(M["epoxy"], 0.25)
-    M["mesh"] = mk("mesh_black", "#070707", 0.15, 0.80, 1.4, 2600)
-    M["mask"] = mk("mask_red", "#7c0f17", 0.0, 0.44, 0.10, 520, var=0.10)
-    M["can"] = mk("turned_alu", "#b6b6b2", 1.0, 0.34, 0.05, 1400, var=0.10)
+    M["mesh"] = mk("mesh_black", "#0a0a0a", 0.0, 0.85, 0.40, 3400)
+    M["mask"] = mk("mask_red", "#9c0d15", 0.0, 0.44, 0.10, 520, var=0.10)
+    M["can"] = mk("turned_alu", "#cfcfca", 0.0, 0.85, 0.08, 1500, var=0.10)
     # ---------------- PCB 45 x 20 x 1.6
     cube("pcb", (0.045, 0.020, T), (0.0, 0.0, T / 2), bevel=0.0004, mat=M["mask"])
     # ---------------- two transducers, 16 mm cans, 12 mm tall
     for i, cx in enumerate((-0.0110, 0.0110)):
-        cyl("tr%d_can" % i, 0.0080, 0.0120, (cx, 0.0010, TOP + 0.0060), verts=64, mat=M["can"], bevel=0.0003)
-        fillet("tr%d_rim" % i, 0.0076, 0.0006, (cx, 0.0010, TOP + 0.0121), M["can"])
-        cyl("tr%d_mesh" % i, 0.0073, 0.0005, (cx, 0.0010, TOP + 0.0120), verts=64, mat=M["mesh"])
+        cyl("tr%d_can" % i, 0.0080, 0.0116, (cx, 0.0010, TOP + 0.0058), verts=96, mat=M["can"])
+        cyl("tr%d_mesh" % i, 0.0070, 0.0003, (cx, 0.0010, TOP + 0.0119), verts=96, mat=M["mesh"])
+        fillet("tr%d_rim" % i, 0.0077, 0.00045, (cx, 0.0010, TOP + 0.0117), M["can"])
     # ---------------- 4-pin header on the near edge
     for i in range(4):
         x = -0.00381 + i * 0.00254
@@ -211,22 +211,33 @@ def main():
     sc.cycles.samples = S
     sc.cycles.use_denoising = True
     sc.render.resolution_x = W
-    sc.render.resolution_y = int(W * 0.82)
+    sc.render.resolution_y = W
     sc.view_settings.view_transform = 'Filmic'
     sc.view_settings.look = 'Medium High Contrast'
-    sc.view_settings.exposure = -0.75
+    sc.view_settings.exposure = -0.70
 
     build()
+    # recalc normals outward on the transducer cylinders (suspected inverted faces)
+    import bmesh
+    for nm in ("tr0_can", "tr1_can", "tr0_mesh", "tr1_mesh", "tr0_rim", "tr1_rim"):
+        ob = bpy.data.objects.get(nm)
+        if not ob:
+            continue
+        bm = bmesh.new(); bm.from_mesh(ob.data)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+        bm.to_mesh(ob.data); bm.free()
+        ob.data.update()
     objs = [o for o in sc.objects if o.type == 'MESH']
     mn, mx = ml.bounds(objs)
     ctr = (mn + mx) / 2
     size = max(mx - mn)
-    ml.setup_world(sc, 0.32)
+    ml.setup_world(sc, 0.60)
     ml.ground(sc, ctr, size, mn.z - size * 0.02)
-    ml.card(sc, "key",  ctr + Vector((-size*1.3, -size*1.5, size*1.8)), (size*1.3, size*0.9), 1.2, ctr)
-    ml.card(sc, "fill", ctr + Vector(( size*1.8, -size*1.2, size*0.9)), (size*1.5, size*1.0), 0.5, ctr)
-    ml.card(sc, "rim",  ctr + Vector(( size*0.5,  size*1.7, size*1.2)), (size*1.2, size*0.8), 0.6, ctr)
-    ml.frame(sc, ctr, size, elev=0.70, side=-0.52, front=-0.74, dist=2.55, lens=85, fstop=18)
+    ml.card(sc, "top",   ctr + Vector(( 0.0,       0.0,       size*3.0)), (size*2.2, size*2.2), 1.10, ctr)
+    ml.card(sc, "front", ctr + Vector(( 0.0,      -size*2.6,  size*1.4)), (size*1.8, size*1.2), 0.45, ctr)
+    ml.card(sc, "side",  ctr + Vector(( size*2.4,  size*0.6,  size*1.2)), (size*1.4, size*1.0), 0.30, ctr)
+    ml.card(sc, "fill2", ctr + Vector((-size*1.6,  size*0.2,  size*3.4)), (size*1.8, size*1.8), 1.30, ctr)
+    ml.frame(sc, ctr, size, elev=0.095, side=0.62, front=-0.70, dist=2.70, lens=85, fstop=16)
 
     sc.render.filepath = OUT
     bpy.ops.wm.save_as_mainfile(filepath="/downloads/blender/lib/hcsr04.blend")

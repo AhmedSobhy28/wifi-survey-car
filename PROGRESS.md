@@ -190,3 +190,18 @@ Verdict against the user's 100% gate: much closer, still not passing. Side by si
 - Built from scratch at 45 x 20 x 1.6 mm with two 16 mm cans, 4-pin header, crystal, IC, prints.
 - First render is poor: the cans read white instead of turned aluminium, the mesh face is a flat grey disc,
   the mask is too pale, and the camera sits too far and from the wrong side. Fix those before judging.
+
+## HC-SR04 ultrasonic module - in progress (not passing)
+- `3d/scene/hcsr04_hw.py`: rebuilt from scratch at datasheet dimensions - PCB 45 x 20 x 1.6 mm,
+  two 16 mm transducers 11.6 mm tall with a 14 mm dark mesh face and a rim ring, 4-pin header,
+  crystal, small IC, silkscreen (HC-SR04, T, R, VCC GND, trig echo). Square 420/900 px output.
+- Camera solved for the reference framing (elev 0.095, side 0.62, front -0.70, lens 85).
+- OPEN DEFECT: the near transducer renders a large flat black panel over part of its front face.
+  Narrowed down by experiment, not fixed yet:
+    * not the mesh disc or the rim ring (both removed, defect identical)
+    * not a shadow: identical with all area cards off and a uniform world at 1.6
+    * not the material: a pure emission can renders flat and clean, so the surface is there
+    * the mesh is closed (0 boundary edges), one material, no modifiers, normals recalculated
+    * a material-ID pass confirms the black pixel belongs to `turned_alu` (the can itself)
+  Next: rebuild the can as an explicit closed cylinder (from_pydata) instead of the primitive.
+- `3d/renders/hcsr04-wip-01.png`: the current state, defect visible on the right transducer.
