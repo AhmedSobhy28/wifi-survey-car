@@ -262,3 +262,9 @@ flat + contact plate with a nipple at one end, coil spring at the other, "18650 
 floor, four corner tabs. Render `3d/renders/battery-wip-01.png`.
 Open: the springs read a bit coarse, the moulded text sits in one channel instead of all four, no screw holes
 in the corner tabs, and the cells themselves are not modelled (the bay is empty).
+
+Update 20:14 - TT motor + wheel second pass. `3d/renders/motor-02.png` supersedes motor-01: the five curved
+slots in the yellow rim are now cut as arcs (three overlapping bores per slot) instead of round holes, and the
+tyre tread blocks are chunkier and stand proud of the carcass so the silhouette reads as a rubber tyre on a
+yellow rim rather than a disc. Still open: the gearbox is a plain box with one rib (real ones are stepped and
+ribbed), the tread is straight blocks rather than chevron.
