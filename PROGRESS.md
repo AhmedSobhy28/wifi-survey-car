@@ -168,3 +168,15 @@ Verdict against the user's 100% gate: much closer, still not passing. Side by si
 - No invented materials: FR4, gold, steel, rubber, plastic, copper.
 - Report per component as it lands, with a render.
 - The photograph audit of the old page is moot now; the old eight photographs stay in `photos/` only as reference for proportion and colour.
+
+## L298N pass 2 (HW-095) - geometry restructured, still short of the photo
+- Heatsink rebuilt as a finned block standing at the back edge (32 x 8 mm, 11 fins 16.5 mm tall) with the
+  chip bolted to its front face, as on the real module.
+- Multiwatt15: body stands 4.5 mm off the board on 15 legs with bent feet and solder fillets; bright metal
+  tab reduced to the thin edge that shows above the body.
+- Terminal blocks smaller (7.2 mm per group), screw wells and wire windows cut with booleans.
+- Mask darkened to #660d13, roughness raised; black plastic specular tamed so the chip and caps read black.
+- Capacitors: matte aluminium tops with a vent cross, sleeve print stacked and rotated to read vertically.
+- Remaining gap: part density. The reference board carries two rows of SMD diodes, a mid-board L298N chip,
+  a 2-pin header, SMD resistors and several prints that are not modelled yet; the heatsink base plate and
+  the terminal screw recesses still read flatter than the photo.
