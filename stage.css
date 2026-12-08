@@ -104,6 +104,10 @@ main#film .ch-in {
   transform: translateY(18px);
   will-change: opacity, transform;
 }
+main#film .ch-in h1, main#film .ch-in h2 {
+  hyphens: none;
+  -webkit-hyphens: none;
+}
 main#film .ch-in h1 {
   font-size: clamp(2.2rem, 7vw, 3.6rem);
   line-height: 1.02;
@@ -165,6 +169,9 @@ main#film .ch-fine { margin-top: 1.6em; font-size: 0.82rem; color: #74797f; }
 
 @media (max-width: 899px) {
   main#film .ch { align-items: flex-end; padding-bottom: 16svh; }
+  /* the car comes first on a phone, the words follow it: the hero is normal
+     flow, starting below the stage rather than sitting on top of the object */
+  main#film .ch-hero { display: block; padding-top: 64svh; padding-bottom: 9svh; }
   main#film .ch-in { max-width: none; }
   .lab { font-size: 10px; padding: 4px 7px; }
 }
