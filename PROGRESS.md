@@ -208,6 +208,7 @@ Verdict against the user's 100% gate: much closer, still not passing. Side by si
   (from_pydata with triangle-fan caps: identical), the Nishita sky world (replaced with a plain
   even studio world: identical), the material (diffuse white: identical), all area cards off
   (identical). A material-ID pass at the same framing confirms the black pixels are turned_alu.
+  SOLVED at 20:04 - see the note below.
   PARKED on instruction (19:50) so the eight-part critical path keeps moving; TT motor and wheel next.
   `3d/renders/hcsr04-wip-02.png` is the state at parking.
 - `3d/renders/hcsr04-wip-01.png`: the current state, defect visible on the right transducer.
@@ -222,3 +223,15 @@ Verdict against the user's 100% gate: much closer, still not passing. Side by si
   the real tyre is a chunky chevron tread with a smooth sidewall, this is finer rectangular blocks;
   the gearbox needs its cast ribs and case screws reading, and its face is hidden behind the wheel at
   this camera. This part has no clean product shot, so the detail is inferred - a compromise, not parity.
+
+### HC-SR04 render defect: solved, it was the camera
+The black wedge was never geometry. A clean .blend with two plain cylinders and the same rig reproduced it
+exactly, so the part's mesh was never the problem. Cause: at 5 degrees of elevation the camera looks straight
+into the 6 mm slot between two 11.6 mm tall cans. That slot is a genuine light trap - every ray reaching it
+grazes, so Cycles renders it at zero, while EEVEE's ambient approximation fills it. Rendering in EEVEE made
+the black vanish, which is what pointed at the renderer rather than the mesh.
+Fix: camera raised to 24 degrees of elevation, which is also how the reference product shot is framed.
+Near-black pixels in the frame: 0. `3d/renders/hcsr04-gate-03.png` is the comparison.
+Remaining gaps on this part, honestly: the transducer mesh face should read as a big dark circle and currently
+reads as chrome; the silkscreen text is modelled but not showing at this exposure; the board red is a touch
+bright against the photo.

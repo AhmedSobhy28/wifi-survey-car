@@ -210,16 +210,23 @@ def diode(prefix, x, y, rotz=0.0):
 def build():
     init()
     tame(M["epoxy"], 0.25)
-    M["mesh"] = mk("mesh_black", "#0a0a0a", 0.0, 0.85, 0.40, 3400)
+    M["mesh"] = mk("mesh_black", "#080808", 0.0, 0.62, 0.85, 2200)
     M["mask"] = mk("mask_red", "#9c0d15", 0.0, 0.44, 0.10, 520, var=0.10)
-    M["can"] = mk("turned_alu", "#cfcfca", 0.0, 0.85, 0.08, 1500, var=0.10)
+    M["can"] = mk("turned_alu", "#d9d9d6", 1.0, 0.11, 0.03, 1600, var=0.05)
     # ---------------- PCB 45 x 20 x 1.6
-    cube("pcb", (0.045, 0.020, T), (0.0, 0.0, T / 2), bevel=0.0004, mat=M["mask"])
+    pcb = cube("pcb", (0.045, 0.020, T), (0.0, 0.0, T / 2), bevel=0.0004, mat=M["mask"])
     # ---------------- two transducers, 16 mm cans, 12 mm tall
     for i, cx in enumerate((-0.0110, 0.0110)):
         can_mesh("tr%d_can" % i, 0.0080, 0.0116, (cx, 0.0010, TOP + 0.0058), M["can"])
         cyl("tr%d_mesh" % i, 0.0070, 0.0003, (cx, 0.0010, TOP + 0.0119), verts=96, mat=M["mesh"])
         fillet("tr%d_rim" % i, 0.0077, 0.00045, (cx, 0.0010, TOP + 0.0117), M["can"])
+    # ---------------- corner mounting holes
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            h = cyl("mhole%d%d" % (sx > 0, sy > 0), 1.1 * MM, 6.0 * MM,
+                    (sx * 20.5 * MM, sy * 8.0 * MM, TOP), verts=32, mat=M["hole"])
+            cut(pcb, h)
+
     # ---------------- 4-pin header on the near edge
     for i in range(4):
         x = -0.00381 + i * 0.00254
@@ -278,11 +285,13 @@ def main():
     _bg.inputs[1].default_value = 0.85
     nt.links.new(_bg.outputs[0], _out.inputs[0])
     ml.ground(sc, ctr, size, mn.z - size * 0.02)
-    ml.card(sc, "top",   ctr + Vector(( 0.0,       0.0,       size*3.0)), (size*2.2, size*2.2), 1.10, ctr)
+    ml.card(sc, "top",   ctr + Vector(( 0.0,       0.0,       size*3.0)), (size*1.0, size*1.0), 1.60, ctr)
     ml.card(sc, "front", ctr + Vector(( 0.0,      -size*2.6,  size*1.4)), (size*1.8, size*1.2), 0.45, ctr)
     ml.card(sc, "side",  ctr + Vector(( size*2.4,  size*0.6,  size*1.2)), (size*1.4, size*1.0), 0.30, ctr)
-    ml.card(sc, "fill2", ctr + Vector((-size*1.6,  size*0.2,  size*3.4)), (size*1.8, size*1.8), 1.30, ctr)
-    ml.frame(sc, ctr, size, elev=0.095, side=0.62, front=-0.70, dist=2.70, lens=85, fstop=16)
+    ml.card(sc, "fill2", ctr + Vector((-size*1.6,  size*0.2,  size*3.4)), (size*1.8, size*1.8), 0.90, ctr)
+    # white bounce card under the board: the gap between the cans needs fill from below
+    ml.card(sc, "bounce", ctr + Vector((0.0, -size*0.2, -size*1.1)), (size*1.6, size*1.6), 1.20, ctr)
+    ml.frame(sc, ctr, size, elev=0.42, side=0.55, front=-0.75, dist=2.60, lens=85, fstop=16)
 
     sc.render.filepath = OUT
     bpy.ops.wm.save_as_mainfile(filepath="/downloads/blender/lib/hcsr04.blend")

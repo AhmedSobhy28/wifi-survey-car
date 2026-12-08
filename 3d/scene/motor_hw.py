@@ -145,7 +145,7 @@ def build():
         ang = 2 * math.pi * i / 24
         x = 8 * MM + 31.6 * MM * math.cos(ang)
         z = 31.6 * MM * math.sin(ang)
-        b = cube("tread%d" % i, (2.4 * MM, 21 * MM, 2.6 * MM), (x, WY, z),
+        b = cube("tread%d" % i, (2.9 * MM, 21 * MM, 3.0 * MM), (x, WY, z),
                  rot=(0, -ang, 0), bevel=0.4 * MM, mat=M["rubber"])
     # rim: disc D57 with 5 curved spokes
     rim = cyl("rim", 28.5 * MM, 22.0 * MM, (8 * MM, WY, 0), rot=(math.radians(90), 0, 0),
@@ -160,9 +160,14 @@ def build():
         cx = 8 * MM + 18.0 * MM * math.cos(ang)
         cz = 18.0 * MM * math.sin(ang)
         # teardrop window: round at the hub end, tapering outward
-        w = cyl("win%d" % i, 7.2 * MM, 30.0 * MM, (cx, WY, cz), rot=(math.radians(90), 0, 0),
-                verts=48, mat=None)
-        cut(rim, w)
+        # curved slot: three overlapping bores along an arc, not a round hole
+        for j in (-1, 0, 1):
+            aj = ang + j * 0.235
+            cxj = 8 * MM + 18.0 * MM * math.cos(aj)
+            czj = 18.0 * MM * math.sin(aj)
+            w = cyl("win%d_%d" % (i, j), 6.0 * MM, 30.0 * MM, (cxj, WY, czj),
+                    rot=(math.radians(90), 0, 0), verts=40, mat=None)
+            cut(rim, w)
 
     # gearbox detail: side ribs and four case screws
     for sz in (-1, 1):
