@@ -214,7 +214,7 @@ def build():
     _mb = M["mesh"].node_tree.nodes["Principled BSDF"]
     if "Specular IOR Level" in _mb.inputs:
         _mb.inputs["Specular IOR Level"].default_value = 0.06
-    M["mask"] = mk("mask_red", "#9c0d15", 0.0, 0.44, 0.10, 520, var=0.10)
+    M["mask"] = mk("mask_blue", "#12406e", 0.0, 0.42, 0.08, 620, var=0.10)
     M["can"] = mk("turned_alu", "#d9d9d6", 1.0, 0.11, 0.03, 1600, var=0.05)
     # ---------------- PCB 45 x 20 x 1.6
     pcb = cube("pcb", (0.045, 0.020, T), (0.0, 0.0, T / 2), bevel=0.0004, mat=M["mask"])

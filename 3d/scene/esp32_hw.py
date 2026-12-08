@@ -57,7 +57,7 @@ def mk(name, hexcolor, metallic=0.0, rough=0.4, bump=0.08, scale=700, aniso=0.0,
 
 
 def init():
-    M["mask"] = mk("esp_mask_black", "#0b0b0e", 0.0, 0.42, 0.06, 620, var=0.08)
+    M["mask"] = mk("esp_mask_black", "#22242a", 0.0, 0.30, 0.04, 620, var=0.08)
     M["shield"] = mk("esp_shield", "#b9bab6", 1.0, 0.24, 0.05, 1500, var=0.10)
     M["shield_edge"] = mk("esp_shield_edge", "#8f908c", 1.0, 0.38, 0.05, 1200)
     M["ant"] = mk("esp_antenna", "#14161a", 0.0, 0.55, 0.03, 900)

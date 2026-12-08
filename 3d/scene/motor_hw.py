@@ -290,27 +290,32 @@ def build_encoder(x1):
     cyl("encoder_hub", 4.4 * MM, 4.4 * MM, (DISC_X, 0, 0), rot=(0, math.pi / 2, 0),
         verts=48, mat=M["disc_d"], bevel=0.4 * MM)
     # sensor board: 12 wide along the axle, 30 long, tipped 16 deg down so the board's
-    # edge lands flat on the gearbox back face and clears the can.
+    # outer edge lands flat on the gearbox back face and clears the can.
     ang = math.radians(16.0)
     R = 13.0 * MM                      # the board starts at the disc rim
-    board = cube("enc_pcb", (12.0 * MM, 30.0 * MM, 1.6 * MM),
-                 (0, -15.0 * MM, 0), bevel=0.3 * MM, mat=M["pcb"])
+    ca, sa = math.cos(ang), math.sin(ang)
+
+    def bpos(u, v, w):
+        """board coords -> part coords: u along the length from the rim, v across the
+        width, w through the thickness."""
+        return (DISC_X + v,
+                -R * ca - u * ca - w * sa,
+                -R * sa - u * sa + w * ca)
+
+    cube("enc_pcb", (12.0 * MM, 30.0 * MM, 1.6 * MM), bpos(15.0 * MM, 0, 0),
+         rot=(ang, 0, 0), bevel=0.3 * MM, mat=M["pcb"])
     for sx in (-1, 1):
         cube("enc_tower%d" % (sx + 1), (3.8 * MM, 6.5 * MM, 9.0 * MM),
-             (sx * 4.0 * MM, -3.25 * MM, 5.3 * MM), bevel=0.35 * MM, mat=M["black"])
-    cube("enc_ic", (3.0 * MM, 4.0 * MM, 1.2 * MM), (-2.6 * MM, -13.0 * MM, 1.4 * MM), mat=M["black"])
-    for i, sy in enumerate((-9.5, -17.0)):
+             bpos(3.25 * MM, sx * 4.0 * MM, 5.3 * MM), rot=(ang, 0, 0),
+             bevel=0.35 * MM, mat=M["black"])
+    cube("enc_ic", (3.0 * MM, 4.0 * MM, 1.2 * MM), bpos(13.0 * MM, -2.6 * MM, 1.4 * MM),
+         rot=(ang, 0, 0), mat=M["black"])
+    for i, uu in enumerate((9.5, 17.0)):
         cube("enc_res%d" % i, (1.6 * MM, 2.0 * MM, 0.6 * MM),
-             (3.4 * MM, sy * MM, 1.1 * MM), mat=M["black"])
+             bpos(uu * MM, 3.4 * MM, 1.1 * MM), rot=(ang, 0, 0), mat=M["black"])
     for i in range(4):
         cube("enc_pin%d" % i, (0.64 * MM, 5.5 * MM, 0.64 * MM),
-             ((-2.1 + i * 1.4) * MM, -27.6 * MM, -0.5 * MM), mat=M["tin"])
-    bpy.context.view_layer.update()
-    M4 = (Matrix.Translation((DISC_X, -R * math.cos(ang), -R * math.sin(ang)))
-          @ Matrix.Rotation(ang, 4, 'X'))
-    for o in [o for o in bpy.data.objects if o.name.startswith("enc_")]:
-        o.matrix_world = M4 @ o.matrix_world
-    bpy.context.view_layer.update()
+             bpos(27.6 * MM, (-2.1 + i * 1.4) * MM, -0.5 * MM), rot=(ang, 0, 0), mat=M["tin"])
 
 
 def build():

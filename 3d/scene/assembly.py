@@ -30,7 +30,7 @@ PARAMS = dict(
     PLACE={                   # name: (x, y, rotZ deg)   z comes from the deck it sits on
         "board": (-20.0, 0.0, 0.0),
         "esp32": (30.0, 0.0, 0.0),
-        "hcsr04": (62.0, 0.0, "stand"),
+        "hcsr04": (50.0, 0.0, "stand"),
         "battery_holder": (40.0, 0.0, 0.0),
         "buck": (-52.0, 46.0, 0.0),
         "bms": (-52.0, -46.0, 0.0),
@@ -95,7 +95,13 @@ def build_all():
         mo = al.load_part("motor_hw.py", ("build_motor",))
         # the can sits perpendicular to the axle, so the right motor is the same part
         # turned 180 deg about its own axle to keep both cans pointing forward
-        group("motor_" + side, mo, loc, rz, P["AXLE_Z"], rotx=(180.0 if side == "r" else 0.0))
+        rx = 180.0 if side == "r" else 0.0
+        disc = [o for o in mo if o.name.startswith("encoder_")]
+        sens = [o for o in mo if o.name.startswith("enc_")]
+        body = [o for o in mo if o not in disc and o not in sens]
+        group("motor_" + side, body, loc, rz, P["AXLE_Z"], rotx=rx)
+        group("encoder_disc_" + side, disc, loc, rz, P["AXLE_Z"], rotx=rx)
+        group("encoder_sensor_" + side, sens, loc, rz, P["AXLE_Z"], rotx=rx)
     for key, fn in (("board", "l298n_hw095.py"), ("esp32", "esp32_hw.py"), ("hcsr04", "hcsr04_hw.py"),
                     ("battery_holder", "battery_hw.py")):
         objs = al.load_part(fn)
@@ -139,6 +145,48 @@ def build_all():
           box("bms_fet2", (6 * MM, 5 * MM, 2 * MM), (14 * MM, 4 * MM, (z0 + 2.6) * MM), "#111111", 0.5),
           box("bms_strip", (14 * MM, 4 * MM, 0.3 * MM), (-19 * MM, -6 * MM, (z0 + 1.8) * MM), "#b8b8b0", 0.3)]
     group("bms", bm, (x, y), 0, 0)
+    # snap-on mounts: black acrylic clips that rise from the top deck and hook over the
+    # board edges (the RedBot G mainboard mount idea, in the same black as the plates)
+    MOUNT = "#111114"
+    mm = bpy.data.materials.new("mount_acrylic")
+    mm.use_nodes = True
+    _mb = mm.node_tree.nodes["Principled BSDF"]
+    _mb.inputs["Base Color"].default_value = (*ml.srgb(MOUNT), 1)
+    _mb.inputs["Roughness"].default_value = 0.42
+
+    def clips(tag, x0, x1, y0, y1, z0, ztop, along="x"):
+        out = []
+        h = (ztop - z0) + 6.5
+        if along == "x":
+            for s, yy in (("a", y0), ("b", y1)):
+                sgn = 1.0 if yy == y1 else -1.0
+                cx = (x0 + x1) / 2
+                out.append(box("mount_%s_%s_p" % (tag, s), (11 * MM, 2.5 * MM, h * MM),
+                               (cx * MM, (yy + sgn * 1.25) * MM, (z0 + h / 2) * MM), MOUNT, 0.42))
+                out.append(box("mount_%s_%s_l" % (tag, s), (11 * MM, 4.5 * MM, 2.5 * MM),
+                               (cx * MM, (yy - sgn * 2.25) * MM, (z0 + h - 2.5) * MM), MOUNT, 0.42))
+                out.append(box("mount_%s_%s_f" % (tag, s), (13 * MM, 7 * MM, 2.0 * MM),
+                               (cx * MM, (yy + sgn * 1.5) * MM, (z0 + 1.0) * MM), MOUNT, 0.42))
+        else:
+            for s, xx in (("a", x0), ("b", x1)):
+                sgn = 1.0 if xx == x1 else -1.0
+                cy = (y0 + y1) / 2
+                out.append(box("mount_%s_%s_p" % (tag, s), (2.5 * MM, 11 * MM, h * MM),
+                               ((xx + sgn * 1.25) * MM, cy * MM, (z0 + h / 2) * MM), MOUNT, 0.42))
+                out.append(box("mount_%s_%s_l" % (tag, s), (4.5 * MM, 11 * MM, 2.5 * MM),
+                               ((xx - sgn * 2.25) * MM, cy * MM, (z0 + h - 2.5) * MM), MOUNT, 0.42))
+                out.append(box("mount_%s_%s_f" % (tag, s), (7 * MM, 13 * MM, 2.0 * MM),
+                               ((xx + sgn * 1.5) * MM, cy * MM, (z0 + 1.0) * MM), MOUNT, 0.42))
+        return out
+    mt = []
+    mt += clips("board", -42.3, 2.3, -22.4, 22.4, P["TOP_Z"], P["TOP_Z"] + 1.8, "x")
+    mt += clips("esp32", 3.9, 56.1, -12.7, 12.7, P["TOP_Z"], P["TOP_Z"] + 1.6, "x")
+    mt += clips("buck", -73.5, -28.0, 35.5, 56.5, P["TOP_Z"], P["TOP_Z"] + 1.6, "y")
+    mt += clips("bms", -78.0, -27.0, -56.0, -36.0, P["TOP_Z"], P["TOP_Z"] + 1.6, "y")
+    for o in mt:
+        o.data.materials.clear()
+        o.data.materials.append(mm)
+    group("mounts", mt, (0, 0), 0, 0)
     # nub caster (placeholder: ball on post)
     cx = 70.0
     cp = [cylx("caster_post", 4.0 * MM, 8 * MM, (0, 0, (P["CHASSIS_Z0"] - 3.0) * MM), "#d8d8d4", 0.3, 'Z')]
