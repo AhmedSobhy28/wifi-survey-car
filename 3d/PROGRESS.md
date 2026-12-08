@@ -91,3 +91,14 @@ environment so the view can be tuned without editing the file.
 Known gaps, on the sheet: the reference shows the battery-holder clip and a power-jack
 lead that the chassis node does not carry (they are separate parts), the plate texture is
 flatter than the real bumpy acrylic, and the camera is matched by eye, not solved.
+
+## 00:16 — material pass: clearcoat on the can/tin/shaft, speckled plate
+
+Clearcoat (KHR_materials_clearcoat) on wh_can 0.55/0.06, wh_tin 0.45/0.10, wh_shaft
+0.60/0.04. Plate ch_acryl: noise scale 900 -> 260 at detail 8, bump distance 0.00045,
+roughness 0.55 -> 0.46, so the sheen breaks up across the deck.
+GLB 5,416,644 bytes, 20 part nodes, names unchanged. No lighting, exposure or framing change.
+
+Verdict: the plate bump reads on the hero; the can still shows a soft sheen rather than a
+glint, so the recommendation is to ship without glints. The bump is procedural, so it is in
+the PDF render only; the GLB carries flat-ish plate shading.

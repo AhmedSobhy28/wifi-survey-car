@@ -39,7 +39,7 @@ CAN_R, CAN_L = 10.0 * MM, 26.0 * MM
 X_WHEEL_IN = W_WHEEL / 2   # +13
 
 
-def mk(name, hexcolor, metallic=0.0, rough=0.4, bump=0.08, scale=700, aniso=0.0):
+def mk(name, hexcolor, metallic=0.0, rough=0.4, bump=0.08, scale=700, aniso=0.0, coat=0.0, coatrough=0.08):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"]
@@ -48,6 +48,10 @@ def mk(name, hexcolor, metallic=0.0, rough=0.4, bump=0.08, scale=700, aniso=0.0)
     b.inputs["Roughness"].default_value = rough
     if metallic > 0.5:
         b.inputs["Anisotropic"].default_value = aniso or 0.35
+    if coat > 0.0:
+        for k, v in (("Coat Weight", coat), ("Coat Roughness", coatrough)):
+            if k in b.inputs:
+                b.inputs[k].default_value = v
     nt = m.node_tree
     n = nt.nodes.new("ShaderNodeTexNoise")
     n.inputs["Scale"].default_value = scale
@@ -80,11 +84,11 @@ def init():
     M["rubber"] = mk("wh_rubber", "#141416", 0.0, 0.72, 0.22, 2400)
     M["yellow"] = mk("wh_yellow", "#f4d400", 0.0, 0.34, 0.05, 1400)
     M["yellow_d"] = mk("wh_yellow_dark", "#dcbd00", 0.0, 0.40, 0.05, 1200)
-    M["can"] = mk("wh_can", "#c9c9c6", 1.0, 0.26, 0.04, 1600, 0.30)
+    M["can"] = mk("wh_can", "#c9c9c6", 1.0, 0.26, 0.04, 1600, 0.30, coat=0.55, coatrough=0.06)
     M["cap"] = mk("wh_cap", "#17171a", 0.0, 0.45, 0.05, 900)
     M["cap_t"] = mk_clear("wh_cap_translucent", "#e6e8e6", 0.42, 0.30)
-    M["tin"] = mk("wh_tin", "#bdbdb8", 1.0, 0.34, 0.04, 1500)
-    M["shaft"] = mk("wh_shaft", "#d8d8d4", 1.0, 0.22, 0.03, 1600)
+    M["tin"] = mk("wh_tin", "#bdbdb8", 1.0, 0.34, 0.04, 1500, coat=0.45, coatrough=0.10)
+    M["shaft"] = mk("wh_shaft", "#d8d8d4", 1.0, 0.22, 0.03, 1600, coat=0.60, coatrough=0.04)
     M["white"] = mk("wh_white", "#e8e6e0", 0.0, 0.38, 0.04, 900)
     M["disc"] = mk("wh_disc", "#e9e9e4", 0.0, 0.30, 0.03, 1500)
     M["disc_d"] = mk("wh_disc_dark", "#cfcfca", 0.0, 0.40, 0.04, 1200)
