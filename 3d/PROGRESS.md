@@ -49,3 +49,15 @@ Result 5.33 MB / 96,917 triangles, leaving ~0.6 MB for the MPU6050 and the switc
 Note for anyone running the exporter: decimation only happens when `DEC` is set below 1
 on the command line (`DEC=0.4 blender -b -P assembly.py -- ...`). Without it the ratios
 in `DECR` are ignored and the GLB comes out at 10.5 MB.
+
+## 23:43 — MPU6050 and rocker switch, 20 nodes, 5.43 MB
+
+- `mpu6050_hw.py`: GY-521 at 21 x 16 x 1.6 mm, blue PCB, 1x8 header at 2.54 pitch with
+  gold pins, MPU-6050 QFN 4x4x0.9, 662K SOT-23, two 472 resistors, 106A tantalum, LED,
+  two 3 mm holes. Reference: 3d/ref/mpu6050/ (ElectroHub page for the exact part).
+- `switch_hw.py`: KCD1-11 rocker, bezel 14 x 9 x 1.4 with the rocker opening cut through,
+  crowned rocker tilted 7 deg, body 13.2 x 8.2 x 11 dropping through the panel, two pins.
+  Reference: 3d/ref/switch/ (Makers page: body 14 x 9, cut-out 13.5 x 8.5).
+- Placement on the deck is my choice, not from the parts list: mpu6050 at (6, -58),
+  switch at (-62, 0). The page says so next to the mounts caveat.
+- GLB now 20 nodes under root, 5.43 MB, no Draco.

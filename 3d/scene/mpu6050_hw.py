@@ -141,7 +141,9 @@ def main():
     sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = S
     sc.cycles.use_denoising = True
     sc.render.resolution_x = W; sc.render.resolution_y = int(W * 0.8)
-    sc.view_settings.view_transform = 'Standard'
+    sc.view_settings.view_transform = 'Filmic'
+    sc.view_settings.look = 'Medium High Contrast'
+    sc.view_settings.exposure = -1.35
     init()
     objs = build()
     bpy.context.view_layer.update()
@@ -155,10 +157,10 @@ def main():
     _bg.inputs[0].default_value = (0.93, 0.93, 0.91, 1.0)
     _bg.inputs[1].default_value = 0.85
     nt.links.new(_bg.outputs[0], _out.inputs[0])
-    ml.card(sc, "top",   ctr + Vector((0.0, 0.0, size * 3.0)), (size * 2.2, size * 2.2), 1.10, ctr)
+    ml.card(sc, "top",   ctr + Vector((0.0, 0.0, size * 3.0)), (size * 2.2, size * 2.2), 0.75, ctr)
     ml.card(sc, "front", ctr + Vector((0.0, -size * 2.6, size * 1.4)), (size * 1.8, size * 1.2), 0.45, ctr)
     ml.card(sc, "side",  ctr + Vector((size * 2.4, size * 0.6, size * 1.2)), (size * 1.4, size * 1.0), 0.30, ctr)
-    ml.frame(sc, ctr, size, elev=0.50, side=0.72, front=-0.78, dist=2.15, lens=85, fstop=16)
+    ml.frame(sc, ctr, size, elev=0.50, side=0.72, front=-0.78, dist=4.6, lens=85, fstop=16)
     sc.render.filepath = OUT
     bpy.ops.render.render(write_still=True)
     print("DONE", OUT)
