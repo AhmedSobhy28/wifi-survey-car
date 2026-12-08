@@ -107,15 +107,16 @@ def init():
     M["blue"] = mk("nylon_blue", "#123f7a", 0.0, 0.44, 0.05, 620, var=0.06, spec=0.32)
     M["steel"] = mk("steel_screw", "#8a8c8e", 1.0, 0.36, 0.03, 1400, var=0.10)
     M["tin"] = mk("solder_tin", "#b6b7b4", 1.0, 0.30, 0.05, 1600)
-    M["alu"] = mk("alu_bright", "#9fa09b", 1.0, 0.44, 0.05, 900, var=0.10)
-    M["alu_top"] = mk("alu_can_top", "#8e8f8a", 1.0, 0.50, 0.07, 700, var=0.10)
+    M["alu"] = mk("alu_bright", "#c6c7c2", 1.0, 0.24, 0.03, 900, var=0.06)
+    M["alu_top"] = mk("alu_can_top", "#a2a39e", 1.0, 0.46, 0.06, 700, var=0.10)
     M["epoxy"] = mk("epoxy_black", "#0c0c10", 0.0, 0.52, 0.02, 900, spec=0.32)
     M["epoxy2"] = mk("epoxy_dark", "#14141a", 0.0, 0.48, 0.03, 900, spec=0.35)
-    M["print"] = mk("print_dark", "#26262a", 0.0, 0.62, 0.02, 1200)
+    M["print"] = mk("print_dark", "#141416", 0.0, 0.66, 0.02, 1200)
     M["printgrey"] = mk("print_grey", "#7d7f80", 0.0, 0.6, 0.02, 1200)
     M["fr4"] = mk("fr4_edge", "#b9a184", 0.0, 0.55, 0.05, 800)
     M["hole"] = mk("hole_dark", "#050506", 0.0, 0.8, 0.0)
     M["tan"] = mk("ceramic_tan", "#8d6b4a", 0.0, 0.5, 0.04, 900)
+    M["tab"] = mk("tab_metal", "#d9dad5", 0.35, 0.26, 0.02, 1300)
     M["green"] = mk("smd_green", "#3f6b3a", 0.0, 0.45, 0.04, 900)
 
 
@@ -288,7 +289,7 @@ def build():
     # ------------------------------------------------ heatsink: finned extrusion
     HSX0, HSX1 = 5.5, 36.0
     HSV0, HSV1 = -1.3, 6.4
-    HS_TOP = 12.5
+    HS_TOP = 18.0
     cube("hs_base", ((HSX1 - HSX0) * MM, (5.0 - HSV0) * MM, 1.6 * MM),
          P((HSX0 + HSX1) / 2, (HSV0 + 5.0) / 2, TOP + 0.8), bevel=0.10 * MM, mat=M["anod"])
     for i in range(7):
@@ -308,11 +309,11 @@ def build():
     cube("chip_step", (21.0 * MM, 0.9 * MM, 0.7 * MM),
          P(20.5, body_v0 + 0.45, 4.4 + 4.8 - 0.35), bevel=0.08 * MM, mat=M["epoxy2"])
     # bright tab, clamped under a screw
-    cube("chip_tab", (15.1 * MM, 1.55 * MM, 0.8 * MM), P(21.45, 5.80, 5.0), bevel=0.06 * MM, mat=M["alu"])
-    cyl("tab_screw", 1.05 * MM, 0.55 * MM, P(21.45, 5.80, 5.55), verts=40, mat=M["steel"], bevel=0.03 * MM)
+    cube("chip_tab", (15.9 * MM, 1.70 * MM, 1.0 * MM), P(21.45, 5.80, 5.1), bevel=0.07 * MM, mat=M["tab"])
+    cyl("tab_screw", 1.10 * MM, 0.60 * MM, P(21.45, 5.80, 5.75), verts=40, mat=M["tab"], bevel=0.03 * MM)
     for ang in (0.0, math.pi / 2):
-        cube("tab_slot", (1.55 * MM, 0.30 * MM, 0.28 * MM), P(21.45, 5.80, 5.83), rotz=ang, mat=M["hole"])
-    cyl("tab_washer", 1.45 * MM, 0.10 * MM, P(21.45, 5.80, 5.30), verts=40, mat=M["steel"])
+        cube("tab_slot", (1.60 * MM, 0.34 * MM, 0.30 * MM), P(21.45, 5.80, 6.02), rotz=ang, mat=M["hole"])
+    cyl("tab_washer", 1.50 * MM, 0.12 * MM, P(21.45, 5.80, 5.52), verts=40, mat=M["tab"])
 
     # fifteen legs from the package front edge down to their pads
     for i in range(15):
