@@ -240,3 +240,13 @@ Update 20:08 - the transducer mesh face now reads correctly: dark disc recessed 
 specular cut to 0.06 so the card stops sheening off it. `3d/renders/hcsr04-gate-04.png`.
 Still open on this part: no perforation pattern in the mesh (needs a hex texture, as the board agent did for
 the photo bake), the silkscreen does not show at this exposure, the board red is a touch bright.
+
+## ESP32 DevKit V1 (30-pin) - first pass, in progress
+- `3d/scene/esp32_hw.py`: built from scratch at real dimensions. PCB 51.5 x 25.5 x 1.6 mm with four
+  D3.2 mounting holes, ESP32-WROOM-32 module 25.5 x 18 x 3.0 with a 19.5 mm shield can and the gold
+  meander antenna, micro-USB 9 x 7.5 x 3.2 at the short edge, EN and BOOT tact switches, CH340 with legs,
+  regulator, passives, two 15-pin header rows at 2.54 mm pitch, pin labels in silkscreen.
+- `3d/renders/esp32-wip-01.png`: current state. Known bad: the header pins stand 11 mm proud, which is too
+  tall, the board reads dark grey rather than black, and the camera is further out than the reference.
+- Trap for later: `ml.bounds` reads stale object dimensions unless `bpy.context.view_layer.update()` runs
+  after the build. Without it one beveled cube reports 1 m and the camera framing collapses.
