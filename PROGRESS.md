@@ -114,6 +114,24 @@ The honest reading of the identical frames: the metal does not look like plastic
 
 Not started: the kit adaptation (black acrylic, yellow wheels, 18650 holder in place of the AA box), FreeCAD for the STEP parts, any scratch or dust work.
 
+## The palette was the problem (2026-12-08, latest)
+
+The three earlier tests changed nothing because the tuning was landing and the values were already close to what I set (metallic 0.85 vs 1.0, roughness 0.24 vs 0.32). What was wrong was the colour. Every material in the GLB has its base colour driven by a baked swatch texture, and the asset's palette is a pale toy palette: white heatsink, pale green board, cyan terminals.
+
+Checked and ruled out: vertex colours. None of the 54 meshes carries a colour attribute.
+
+The reference photograph settles the real colours, measured with PIL on the original: red solder mask #8d111c, near-black anodised heatsink #1a1a1c, blue nylon terminals #0e529c in the lit areas, near-black IC body #212631, white silkscreen. Note the real module in the photo is the red HW-095, not the green board the asset ships as, and the terminals are blue, not navy or black.
+
+`matlib.py` now has `author_palette()` (explicit base colour, roughness, metallic, anisotropy, bump per material, keyed by asset) and `repaint_silkscreen()`, which keeps the baked board artwork as a mask and repaints it: bright pixels become white ink, everything else becomes the mask colour. That is how the green board became red while keeping its labels.
+
+Current frame: 3d/renders/l298n-palette-current.png, comparison sheet next to it.
+
+Still wrong on this part, in order of how much it costs:
+1. The asset has only two terminal blocks (both 2-pin). The real board has four: 2-pin and 3-pin on each side. Geometry gap, not a material one.
+2. No rectifier diodes. The real board has eight M7 diodes with silver bands, four down each side.
+3. No sleeve printing on the capacitors (220 35V VT), no HW-095 marking, no 6-pin header along the bottom edge.
+4. The render is still overlit and flat; the red reads lighter than the photograph. Light energy and exposure need work before any surface detail matters.
+
 ## Next
 
 1. L298N module, then the TT gear motor, the wheel, the chassis plate, the 18650 cell and holder, the MPU6050, the HC-SR04, the jumper wires. One file per component in `3d/scene/`, one `.blend` in `3d/lib/`, one render in `3d/renders/`.

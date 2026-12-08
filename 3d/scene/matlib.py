@@ -127,6 +127,101 @@ def tune_materials(objs):
             nt.links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"])
 
 
+
+def srgb(hexstr):
+    h = hexstr.lstrip("#")
+    return tuple((int(h[i:i+2], 16) / 255.0) ** 2.2 for i in (0, 2, 4))
+
+
+# Authored per-part palettes. Values are measured off the reference photograph with PIL
+# (see PROGRESS.md); colour is sRGB hex, everything else is a real PBR value.
+PALETTES = {
+    "l298n": {
+        # the module in the reference photo is the red HW-095 board, not the green one
+        "green":    dict(color="#6d0d15", metallic=0.0, rough=0.40, bump=0.09, scale=650),   # red solder mask
+        "aluminum": dict(color="#1a1a1c", metallic=1.0, rough=0.40, bump=0.05, scale=900),   # black anodised heatsink
+        "blue":     dict(color="#0a2b52", metallic=0.0, rough=0.42, bump=0.10, scale=600),   # blue nylon terminal blocks
+        "black":    dict(color="#0d0d10", metallic=0.0, rough=0.34, bump=0.06, scale=800),   # cap sleeves, IC body, headers
+        "steel":    dict(color="#9a9a98", metallic=1.0, rough=0.30, bump=0.04, scale=1100),  # diode leads, screws
+        "brass":    dict(color="#b8873f", metallic=1.0, rough=0.28, bump=0.03, scale=1000),  # terminal screws
+    },
+}
+
+
+def author_palette(objs, name):
+    pal = PALETTES.get(name, {})
+    seen = set()
+    for o in objs:
+        for m in o.data.materials:
+            if not m or m.name in seen or not m.use_nodes:
+                continue
+            seen.add(m.name)
+            key = next((k for k in pal if k in m.name.lower()), None)
+            if key is None:
+                continue
+            spec = pal[key]
+            nt = m.node_tree
+            bsdf = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+            if bsdf is None:
+                continue
+            # drop the asset's flat colour swatch and any packed roughness/metallic texture
+            for sock in ("Base Color", "Roughness", "Metallic", "Alpha"):
+                s = bsdf.inputs.get(sock)
+                if s is not None:
+                    for l in list(s.links):
+                        nt.links.remove(l)
+            bsdf.inputs["Base Color"].default_value = (*srgb(spec["color"]), 1.0)
+            bsdf.inputs["Metallic"].default_value = spec["metallic"]
+            bsdf.inputs["Roughness"].default_value = spec["rough"]
+            bsdf.inputs["Alpha"].default_value = 1.0
+            if spec["metallic"] > 0.5:
+                bsdf.inputs["Anisotropic"].default_value = 0.35
+            noise = nt.nodes.new("ShaderNodeTexNoise")
+            noise.inputs["Scale"].default_value = spec["scale"]
+            noise.inputs["Detail"].default_value = 8.0
+            bmp = nt.nodes.new("ShaderNodeBump")
+            bmp.inputs["Strength"].default_value = spec["bump"]
+            bmp.inputs["Distance"].default_value = 0.0003
+            nt.links.new(noise.outputs["Fac"], bmp.inputs["Height"])
+            nt.links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"])
+            m.blend_method = 'OPAQUE'
+
+
+def repaint_silkscreen(objs, mask_color="#8d111c", ink="#f4f4f0", rough=0.42):
+    """The silkscreen material carries a baked picture of the whole board face.
+    Keep its artwork, throw away its colours: bright pixels are ink, the rest is mask."""
+    seen = set()
+    for o in objs:
+        for m in o.data.materials:
+            if not m or m.name in seen or not m.use_nodes:
+                continue
+            if "silkscreen" not in m.name.lower():
+                continue
+            seen.add(m.name)
+            nt = m.node_tree
+            bsdf = next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+            tex = next((n for n in nt.nodes if n.type == 'TEX_IMAGE' and n.image), None)
+            if bsdf is None or tex is None:
+                continue
+            for l in list(bsdf.inputs["Base Color"].links):
+                nt.links.remove(l)
+            bw = nt.nodes.new("ShaderNodeRGBToBW")
+            nt.links.new(tex.outputs["Color"], bw.inputs["Color"])
+            rng = nt.nodes.new("ShaderNodeMapRange")
+            rng.inputs["From Min"].default_value = 0.28
+            rng.inputs["From Max"].default_value = 0.62
+            nt.links.new(bw.outputs["Val"], rng.inputs["Value"])
+            mix = nt.nodes.new("ShaderNodeMix")
+            mix.data_type = 'RGBA'
+            mix.inputs[6].default_value = (*srgb(mask_color), 1.0)
+            mix.inputs[7].default_value = (*srgb(ink), 1.0)
+            nt.links.new(rng.outputs["Result"], mix.inputs[0])
+            nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+            bsdf.inputs["Metallic"].default_value = 0.0
+            bsdf.inputs["Roughness"].default_value = rough
+            m.blend_method = 'OPAQUE'
+
+
 def frame(scene, ctr, size, elev=0.85, side=0.62, front=-0.80, dist=3.4, lens=85, fstop=16):
     cd = bpy.data.cameras.new("cam")
     cd.lens = lens
@@ -164,7 +259,7 @@ def bounds(objs):
     return mn, mx
 
 
-def build(path, out, W, S):
+def build(path, out, W, S, palette=None):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = 'CYCLES'
@@ -175,7 +270,7 @@ def build(path, out, W, S):
     sc.render.resolution_y = int(W * 0.56)
     sc.view_settings.view_transform = 'Filmic'
     sc.view_settings.look = 'Medium High Contrast'
-    sc.view_settings.exposure = -0.5
+    sc.view_settings.exposure = -1.1
 
     bpy.ops.import_scene.gltf(filepath=path)
     objs = [o for o in sc.objects if o.type == 'MESH']
@@ -184,7 +279,10 @@ def build(path, out, W, S):
     size = max(mx - mn)
 
     tune_materials(objs)
-    setup_world(sc, 0.9)
+    if palette:
+        author_palette(objs, palette)
+        repaint_silkscreen(objs, mask_color="#6d0d15", ink="#e9e9e5")
+    setup_world(sc, 0.6)
     ground(sc, ctr, size, mn.z - size*0.004)
 
     card(sc, "key",  ctr + Vector((-size*1.6, -size*2.2, size*2.6)), (size*3.0, size*2.0), 22*size*size*60, ctr)
@@ -200,4 +298,4 @@ def build(path, out, W, S):
 
 if __name__ == "__main__":
     a = sys.argv[sys.argv.index("--")+1:]
-    build(a[0], a[1], int(a[2]), int(a[3]))
+    build(a[0], a[1], int(a[2]), int(a[3]), a[4] if len(a) > 4 else None)
