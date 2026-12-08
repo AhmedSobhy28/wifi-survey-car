@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0c">
+  <meta name="author" content="Ahmed Sobhy">
+
+  <title>Wi-Fi Survey Car - build log | Ahmed Sobhy</title>
+  <meta name="description" content="An ESP32 car that drives a route, logs the Wi-Fi networks it passes and turns the log into a signal map. Eight photographed build steps, from box of parts to first drive.">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Ahmed Sobhy">
+  <meta property="og:title" content="Wi-Fi Survey Car - build log">
+  <meta property="og:description" content="An ESP32 car that drives a route, logs Wi-Fi networks and signal strength, and turns the log into a signal map.">
+  <meta property="og:image" content="photos/step-01.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="site-header">
+    <a class="brand" href="https://ahmedsobhy.vercel.app/">
+      <img src="logo.svg" alt="" width="30" height="25">
+      <span>ahmed.sobhy</span>
+    </a>
+    <nav class="header-links" aria-label="Project">
+      <a href="#build">The build</a>
+      <a href="https://ahmedsobhy.vercel.app/#projects">All projects &#8599;</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="eyebrow">Project &middot; Wi-Fi survey car</p>
+      <h1>A car that maps the Wi-Fi around it.</h1>
+      <p class="lede">An ESP32 on a two-wheel chassis drives a set route and logs every network it passes, with the signal strength at each point. The log becomes a signal map, so a room stops being guesswork.</p>
+      <ul class="facts">
+        <li><b>08</b> build steps</li>
+        <li><b>2WD</b> chassis</li>
+        <li><b>ESP32</b> + L298N</li>
+        <li><b>2&times;18650</b> power</li>
+      </ul>
+      <p class="status"><i></i>Design and parts stage &middot; the car is not built yet</p>
+    </section>
+
+    <section class="about">
+      <h2>What it does</h2>
+      <p>The car does one job three times over: drive a route, record what the radio hears, and draw the result. It is a survey tool that fits on a table and takes minutes to run.</p>
+      <div class="columns">
+        <div>
+          <h3>Drive</h3>
+          <p>The chassis follows a route across a floor, so every reading comes from a known point instead of a random walk.</p>
+        </div>
+        <div>
+          <h3>Scan</h3>
+          <p>The ESP32 sweeps 2.4 GHz and records each network it finds: the name, the channel and the signal strength where it stood.</p>
+        </div>
+        <div>
+          <h3>Map</h3>
+          <p>The log lands in a dashboard that lays the signal over the route, so a dead spot shows up as a dead spot, not an opinion.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="build-section" id="build">
+      <p class="eyebrow">The build</p>
+      <h2>Eight steps from a box of parts to a car that walks the room.</h2>
+      <p class="lede">Photographed as it goes together. Scroll and the picture changes with the step you are on.</p>
+
+      <div class="hw-build" id="hw-root">
+        <div class="hw-stage">
+          <div class="hw-frame" id="hw-frame">
+            <div id="hw-slots"></div>
+            <div class="hw-spots" id="hw-spots"></div>
+            <div class="hw-count"><b id="hw-cur">01</b><span> / <i id="hw-total">08</i></span></div>
+            <div class="hw-badge" id="hw-badge">Placeholder photos</div>
+            <div class="hw-calib" id="hw-calib">calibrate: click the photo</div>
+            <div class="hw-meter"><span id="hw-fill"></span></div>
+          </div>
+        </div>
+        <div class="hw-steps" id="hw-steps"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      Photos are placeholders until the car is built and shot; each slot is a fixed 4:3 frame, so the real photographs drop in with no layout shift.
+      Part of <a href="https://ahmedsobhy.vercel.app/">ahmed.sobhy</a>'s projects.
+    </p>
+  </footer>
+
+  <script src="manifest.js" defer></script>
+  <script src="build.js" defer></script>
+</body>
+</html>
