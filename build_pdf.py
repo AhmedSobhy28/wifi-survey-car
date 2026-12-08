@@ -61,7 +61,7 @@ table2 = "".join(
     "<tr" + (" class=total" if r["Part"] == "LANDED TOTAL" else "") + ">"
     "<td class=p>" + esc(money_label[r["Part"]]) + "</td>"
     "<td>" + esc(r["What to buy"]) + "</td>"
-    "<td class=n>" + esc(r["Line total (EGP)"] if r["Part"] != "LANDED TOTAL" else r["Unit price (EGP)"]) + "</td>"
+    "<td class=n>" + esc(r["Line total (EGP)"]) + "</td>"
     "</tr>"
     for r in money_rows
 )
