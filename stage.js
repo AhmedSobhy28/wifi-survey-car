@@ -386,6 +386,7 @@
     var boardTurn = smooth(PH.board[0] + 0.06, PH.board[1] - 0.02, p) * 24 - 12;
 
     var anyPart = false;
+    var pending = [];
     sceneBox.makeEmpty();
 
     PARTS.forEach(function (part, i) {
@@ -452,19 +453,42 @@
         var x = (tmpV.x * 0.5 + 0.5) * window.innerWidth;
         var y = (-tmpV.y * 0.5 + 0.5) * window.innerHeight;
         var onScreen = tmpV.z < 1 && x > 20 && x < window.innerWidth - 20 && y > 20 && y < window.innerHeight - 20;
-        // the label sits clear of its part and a leader line runs back to it
+        // the label sits clear of its part, and the whole set is placed once
+        // every part has been measured so neighbours can be staggered
         var cx = window.innerWidth * 0.72, cy = window.innerHeight * 0.46;
         var vx = x - cx, vy = y - cy;
         var len = Math.sqrt(vx * vx + vy * vy) || 1;
         var out = 46;
-        var lx = x + (vx / len) * out, ly = y + (vy / len) * out;
-        el.style.transform = 'translate(-50%,-50%) translate(' + lx.toFixed(1) + 'px,' + ly.toFixed(1) + 'px)';
-        el.style.setProperty('--llen', Math.round(len * 0 + out) + 'px');
-        el.style.setProperty('--lang', Math.atan2(y - ly, x - lx).toFixed(3) + 'rad');
-        el.classList.toggle('on', onScreen);
+        pending.push({ el: el, id: part.id, x: x, y: y,
+                       lx: x + (vx / len) * out, ly: y + (vy / len) * out, on: onScreen });
       } else {
         el.classList.remove('on');
       }
+    });
+
+    // stagger the labels so two parts a few millimetres apart do not read as
+    // one grey block of text: same column pushes the lower one down
+    pending.sort(function (a, b) { return a.ly - b.ly; });
+    for (var li = 0; li < pending.length; li++) {
+      var a1 = pending[li], moved = true, guard = 0;
+      while (moved && guard++ < 12) {
+        moved = false;
+        for (var lj = 0; lj < li; lj++) {
+          var b1 = pending[lj];
+          if (Math.abs(a1.lx - b1.lx) < 104 && Math.abs(a1.ly - b1.ly) < 27) {
+            a1.ly = b1.ly + 28;
+            moved = true;
+          }
+        }
+      }
+    }
+    pending.forEach(function (lab) {
+      var dx = lab.x - lab.lx, dy = lab.y - lab.ly;
+      var reach = Math.sqrt(dx * dx + dy * dy);
+      lab.el.style.transform = 'translate(-50%,-50%) translate(' + lab.lx.toFixed(1) + 'px,' + lab.ly.toFixed(1) + 'px)';
+      lab.el.style.setProperty('--llen', reach.toFixed(1) + 'px');
+      lab.el.style.setProperty('--lang', Math.atan2(dy, dx).toFixed(3) + 'rad');
+      lab.el.classList.toggle('on', lab.on);
     });
 
     // yaw swings the camera around the car, so it is never seen dead-on flat
