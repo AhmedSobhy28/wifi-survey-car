@@ -149,8 +149,8 @@ esp32_row = (
 
 chassis_row = (
     "<div class=part><div class=row>"
-    "<div class='cell wide'>" + img("3d/renders/chassis-compare-2.png") +
-    "<div class=cap>The SparkFun Shadow chassis product photo on the left, the chassis node on the right</div>"
+    "<div class='cell wide'>" + img("3d/renders/hero-final.png") +
+    "<div class=cap>The car as modelled, on the SparkFun Shadow chassis</div>"
     "</div></div>"
     "<p class=note>The reference shows a battery-holder clip and a power-jack lead that the chassis node "
     "does not, because those are separate parts in the assembly. The real plate is bumpy acrylic and the "
