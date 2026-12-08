@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self'; script-src 'self' 'wasm-unsafe-eval'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b0b0c">
+  <meta name="author" content="Ahmed Sobhy">
+  <title>The Wi-Fi survey car, in 3D | Ahmed Sobhy</title>
+  <meta name="description" content="An ESP32 car that drives a route, logs the Wi-Fi it passes and turns the log into a signal map. The whole car comes apart in 3D as you scroll.">
+  <link rel="icon" href="logo.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="stage.css">
+</head>
+<body class="stage-page">
+
+<header class="site-header">
+  <a class="brand" href="https://ahmedsobhy.vercel.app/">
+    <img src="logo.svg" alt="" width="30" height="25">
+    <span>ahmed.sobhy</span>
+  </a>
+  <nav class="header-links" aria-label="Project">
+    <a href="https://ahmedsobhy.vercel.app/#projects">All projects &#8599;</a>
+  </nav>
+</header>
+
+<div class="stage" id="stage" aria-hidden="true">
+  <canvas id="scene"></canvas>
+  <div class="stage-labels" id="labels"></div>
+  <div class="stage-note" id="note"></div>
+</div>
+
+<main id="film">
+
+  <section class="ch ch-hero" data-chapter="hero">
+    <div class="ch-in">
+      <p class="eyebrow">Project &middot; Wi-Fi survey car</p>
+      <h1>A car that maps the Wi-Fi around it.</h1>
+      <p class="lede">An ESP32 on a two-wheel chassis drives a set route and logs every network it passes, with the signal strength at each point. The log becomes a signal map.</p>
+      <p class="scroll-hint">Scroll &darr;</p>
+    </div>
+  </section>
+
+  <section class="ch" data-chapter="apart">
+    <div class="ch-in">
+      <p class="ch-k">01 &middot; The car</p>
+      <h2>Eight parts, held together by a plate and four screws.</h2>
+      <p class="ch-l">Scroll and it comes apart in the order it was built, until only the motor driver is left.</p>
+    </div>
+  </section>
+
+  <section class="ch" data-chapter="board">
+    <div class="ch-in">
+      <p class="ch-k">02 &middot; The board</p>
+      <h2>The L298N.</h2>
+      <p class="ch-l">Two H-bridges on one heatsink: the part that turns two logic-level signals into two motors turning. The surface you are looking at is the photograph of the real board, baked onto the model.</p>
+    </div>
+  </section>
+
+  <section class="ch" data-chapter="components">
+    <div class="ch-in">
+      <p class="ch-k">03 &middot; The parts</p>
+      <h2>Build order, from the board to the wheel.</h2>
+      <p class="ch-l">Each part arrives on its own, in the order it goes on the car.</p>
+    </div>
+  </section>
+
+  <section class="ch" data-chapter="how">
+    <div class="ch-in">
+      <p class="ch-k">04 &middot; How it works</p>
+      <h2>Drive, scan, map.</h2>
+      <ul class="ch-list">
+        <li><b>Drive</b> A set route across the floor, so every reading comes from a known point.</li>
+        <li><b>Scan</b> The ESP32 sweeps 2.4 GHz and records the name, the channel and the signal at that spot.</li>
+        <li><b>Map</b> The log lands in a dashboard that lays the signal over the route.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="ch" data-chapter="uses">
+    <div class="ch-in">
+      <p class="ch-k">05 &middot; Other uses</p>
+      <h2>The same car, three other jobs.</h2>
+      <ul class="ch-list">
+        <li>Walk a floor before a mesh goes in, and place the nodes where the signal actually is.</li>
+        <li>Log the dead spots in a workshop so the robots stop dropping off the network there.</li>
+        <li>Turn the same route into a heat map of interference, one pass per channel.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="ch ch-end" data-chapter="end">
+    <div class="ch-in">
+      <p class="ch-k">06 &middot; Take it apart yourself</p>
+      <h2>The parts list and the build.</h2>
+      <p class="ch-l">Eight parts, a wiring diagram and the order they go on. The build PDF is being written; the parts list is final.</p>
+      <p class="ch-links">
+        <a class="btn" href="parts.csv" download>Parts list &middot; CSV</a>
+        <span class="btn btn-off" aria-disabled="true">Build PDF &middot; soon</span>
+      </p>
+      <p class="ch-fine">The car is a design and a parts list. It is not built yet.</p>
+    </div>
+  </section>
+
+</main>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/GLTFLoader.js"></script>
+<script src="vendor/draco/draco_wasm_wrapper.js"></script>
+<script src="stage.js"></script>
+</body>
+</html>

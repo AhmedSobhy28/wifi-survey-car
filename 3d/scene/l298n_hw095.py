@@ -669,6 +669,20 @@ def main():
                 poly.material_index = idx
     sc.camera = cam
 
+    if os.environ.get("GLB"):
+        dq = float(os.environ.get("DECIM", "1") or 1.0)
+        if dq < 1.0:
+            for o in bpy.data.objects:
+                if o.type == 'MESH':
+                    m = o.modifiers.new("dec", 'DECIMATE')
+                    m.ratio = dq
+                    m.use_collapse_triangulate = True
+        bpy.ops.export_scene.gltf(filepath=os.environ["GLB"], export_format='GLB',
+                                  use_selection=False, export_apply=True, export_yup=True,
+                                  export_draco_mesh_compression_enable=bool(os.environ.get("DRACO")),
+                                  export_draco_mesh_compression_level=6)
+        print("GLB written", os.environ["GLB"])
+        sys.exit(0)
     sc.render.filepath = OUT
     bpy.ops.wm.save_as_mainfile(filepath="/downloads/blender/lib/l298n-hw095.blend")
     bpy.ops.render.render(write_still=True)

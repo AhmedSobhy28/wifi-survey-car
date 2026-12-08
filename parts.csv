@@ -1,0 +1,11 @@
+part,qty,note
+ESP32-WROOM-32 DevKit,1,The board everything is wired to
+L298N motor driver (HW-095),1,Two H-bridges on one heatsink
+2WD robot chassis kit,1,Two gear motors and a caster on one plate
+TT gear motor,2,Double shaft, yellow gearbox
+Wheel,2,Press fit on the motor shaft
+2 x 18650 cell holder,1,Screws to the top plate
+18650 lithium cell,2,Removed for charging
+HC-SR04 ultrasonic sensor,1,Forward distance
+MPU-6050 IMU breakout,1,Heading for the route log
+Jumper wires,1,Set of 10
