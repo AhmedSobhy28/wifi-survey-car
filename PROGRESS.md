@@ -43,6 +43,18 @@ Budget roughly 60 to 90 seconds a frame at 1280x720 with real geometry. A 48-fra
 - `3d/renders/board-03.png` - the current look: dark FR4, gold plating, black headers, brushed steel shield can.
 - `3d/renders/board-01-first-pass.png` - kept only to show what went wrong first: the lights were ten times too hot and every material read as white plastic.
 
+## Where the ESP32 board stands (honest)
+
+Not passing the gate yet. The parent's gate is: render at 1:1 and it should survive a second look as a photograph. At 1200 px it still reads as a good render, not a photograph. What is in now: 51 x 25.5 x 1.6 mm PCB, castellated module edges, 30 square gold posts with chamfered tips and solder fillets, a brushed nickel shield can with laser-etched text, micro-USB with shell, mouth and tongue, buttons, five passives with tinned ends, vias, gold pads, silkscreen.
+
+What is missing for the gate:
+- The shield's etching is barely legible and may be mirrored; it needs checking against the reference.
+- The nickel material is shared with the USB shell, so the grain that was added for the can also marbles the connector. Separate material needed.
+- No copper traces under the mask, no solder-mask texture, no micro-scratches, no dust. Everything is too clean and too uniform.
+- The board is cropped at the left edge; the framing needs another pass.
+
+Comparison sheet: `3d/renders/board-compare.png`, the real part above the model.
+
 ## Verified
 
 - Blender installs and renders headless on this box.
