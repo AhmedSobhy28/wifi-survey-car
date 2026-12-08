@@ -139,6 +139,23 @@
     var url = 'assets/l298n-board.glb';
     loader.load(url, function (gltf) {
       var root = gltf.scene;
+      // the baked photo plate: build the material here and load the map as a
+      // plain image, so no loader extension or CSP path can drop it
+      var flatTex = null;
+      root.traverse(function (o) {
+        if (!o.isMesh || !o.material || o.material.name !== 'photomask') return;
+        var m = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0, side: THREE.DoubleSide });
+        o.material = m;
+        if (flatTex) { m.map = flatTex; m.needsUpdate = true; return; }
+        new THREE.TextureLoader().load('assets/board_top.jpg?v=1', function (t) {
+          t.encoding = THREE.sRGBEncoding;
+          t.flipY = false;
+          t.anisotropy = 4;
+          flatTex = t; m.map = t; m.needsUpdate = true;
+          document.body.dataset.pmap = 'tex:' + t.image.width;
+          draw(progress());
+        });
+      });
       var box = new THREE.Box3().setFromObject(root);
       var size = box.getSize(new THREE.Vector3());
       var centre = box.getCenter(new THREE.Vector3());
