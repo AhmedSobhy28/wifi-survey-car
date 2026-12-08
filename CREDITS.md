@@ -47,3 +47,7 @@ All models below are from the Innerscene 3D Parts Library and are released CC0 (
 | IMU breakout on a breadboard with jumper wires | 3d/assets/imu-breakout-on-a-breadboard-with-jumper-wires-79c72ca3.glb | https://www.innerscene.com/tools/library/3d-parts/imu-breakout-on-a-breadboard-with-jumper-wires-79c72ca3 | CC0 |
 
 Not yet downloaded, available on the same terms: HC-SR04 as STEP (hc-sr04-ultrasonic-module-6c2aeced), 1-cell 18650 holder as STEP (1-cell-18650-holder-33f19684), 18650 cell envelope as STEP (18650-cell-maximum-envelope-a6729085), 75 mm swivel caster as STEP (75-mm-swivel-caster-2eef610a). STEP needs a converter (FreeCAD) before Blender can use it; the GLB versions import directly.
+
+## Environments
+
+Studio HDRIs from Poly Haven, CC0: studio_small_09.hdr, studio_small_03.hdr, brown_photostudio_02.hdr, photo_studio_01.hdr (1k). https://polyhaven.com/hdris - all Poly Haven assets are CC0, no credit required. `3d/hdri/` holds the one currently in use.

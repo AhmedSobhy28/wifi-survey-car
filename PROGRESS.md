@@ -101,6 +101,19 @@ Verdict so far: geometry and silkscreen are better than the hand-built versions 
 
 `3d/scene/glbcheck.py` renders any GLB on the standard rig for judging; `3d/scene/glbstats.py` prints objects, triangles, dimensions and material names.
 
+## Material rig (2026-12-08, in progress)
+
+`3d/scene/matlib.py` is the shared look for every component: HDRI world (set `ENV_HDR=<path>`), four area cards, one camera framing rule, and `tune_materials()` which keeps each asset's base colour and texture but sets roughness, metallic, anisotropy and a noise bump on top.
+
+Six frames on the L298N so far (`3d/renders/env-l298n-current.png` is the newest). What was ruled out:
+- Exposure was blown; fixed with the HDRI, Filmic and -0.5 EV.
+- Suspected alpha or transmission from the glTF extensions; unlinked and forced opaque, no change, so that was not it.
+- Suspected roughness/metallic driven by the packed glTF texture; unlinked both sockets before setting values, still no visible change.
+
+The honest reading of the identical frames: the metal does not look like plastic because the assets are wrong, it looks that way because the environment is a soft, evenly lit grey studio, so a polished metal reflects grey and reads as flat. The next test is a contrasty environment, a dark surround with three or four bright strip cards, so the fins pick up dark and bright bands. If that still does not change the image, the tuning is not landing at all and the check is to print the resolved roughness and metallic per material in the render log before rendering.
+
+Not started: the kit adaptation (black acrylic, yellow wheels, 18650 holder in place of the AA box), FreeCAD for the STEP parts, any scratch or dust work.
+
 ## Next
 
 1. L298N module, then the TT gear motor, the wheel, the chassis plate, the 18650 cell and holder, the MPU6050, the HC-SR04, the jumper wires. One file per component in `3d/scene/`, one `.blend` in `3d/lib/`, one render in `3d/renders/`.
