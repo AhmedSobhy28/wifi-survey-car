@@ -96,6 +96,7 @@ def etch(txt, size, loc, rot=(0,0,0), depth=0.03*MM):
     ob = bpy.context.object
     ob.data.body = txt; ob.data.size = size; ob.data.extrude = depth
     ob.data.align_x = 'CENTER'; ob.data.align_y = 'CENTER'
+    ob.scale = (-1, 1, 1)
     ob.data.materials.append(ETCH); return ob
 
 etch('ESP32-WROOM-32', 2.2*MM, (can_x, 1.5*MM, T/2 + 0.8*MM + 2.90*MM))

@@ -48,9 +48,10 @@ Budget roughly 60 to 90 seconds a frame at 1280x720 with real geometry. A 48-fra
 Not passing the gate yet. The parent's gate is: render at 1:1 and it should survive a second look as a photograph. At 1200 px it still reads as a good render, not a photograph. What is in now: 51 x 25.5 x 1.6 mm PCB, castellated module edges, 30 square gold posts with chamfered tips and solder fillets, a brushed nickel shield can with laser-etched text, micro-USB with shell, mouth and tongue, buttons, five passives with tinned ends, vias, gold pads, silkscreen.
 
 What is missing for the gate:
-- The shield's etching is barely legible and may be mirrored; it needs checking against the reference.
-- The nickel material is shared with the USB shell, so the grain that was added for the can also marbles the connector. Separate material needed.
+- ~~The shield's etching may be mirrored~~ - fixed: the text objects are mirrored on X, the etch reads correctly now. The silkscreen `label()` uses the unmirrored version, which is why one was right and one was wrong.
+- ~~Nickel shared with the USB shell~~ - fixed, the USB has its own metal material. The brushed grain on the can is still too coarse: it reads hammered, not brushed. Needs a directional, much finer bump.
 - No copper traces under the mask, no solder-mask texture, no micro-scratches, no dust. Everything is too clean and too uniform.
+- The board is far sparser than the real one: the reference has ~40 visible passives and silkscreen on every pin. Ours has 5 passives and 5 labels.
 - The board is cropped at the left edge; the framing needs another pass.
 
 Comparison sheet: `3d/renders/board-compare.png`, the real part above the model.
