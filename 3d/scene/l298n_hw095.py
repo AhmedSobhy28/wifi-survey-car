@@ -104,14 +104,14 @@ def init():
     M["inkworn"] = mk("silk_ink_worn", "#cfcac2", 0.0, 0.55, 0.02, 1200)
     M["anod"] = mk("anodised_black", "#22242c", 0.55, 0.34, 0.05, 900, var=0.08)
     M["anod_d"] = mk("anodised_dark", "#16181e", 0.45, 0.40, 0.05, 900)
-    M["blue"] = mk("nylon_blue", "#0e2a58", 0.0, 0.42, 0.05, 620, var=0.06, spec=0.35)
-    M["steel"] = mk("steel_screw", "#9fa0a2", 1.0, 0.26, 0.03, 1400, var=0.08)
+    M["blue"] = mk("nylon_blue", "#123f7a", 0.0, 0.44, 0.05, 620, var=0.06, spec=0.32)
+    M["steel"] = mk("steel_screw", "#8a8c8e", 1.0, 0.36, 0.03, 1400, var=0.10)
     M["tin"] = mk("solder_tin", "#b6b7b4", 1.0, 0.30, 0.05, 1600)
     M["alu"] = mk("alu_bright", "#9fa09b", 1.0, 0.44, 0.05, 900, var=0.10)
-    M["alu_top"] = mk("alu_can_top", "#a8a9a4", 1.0, 0.42, 0.06, 700, var=0.08)
+    M["alu_top"] = mk("alu_can_top", "#8e8f8a", 1.0, 0.50, 0.07, 700, var=0.10)
     M["epoxy"] = mk("epoxy_black", "#0c0c10", 0.0, 0.52, 0.02, 900, spec=0.32)
     M["epoxy2"] = mk("epoxy_dark", "#14141a", 0.0, 0.48, 0.03, 900, spec=0.35)
-    M["print"] = mk("print_dark", "#3a3a3c", 0.0, 0.6, 0.02, 1200)
+    M["print"] = mk("print_dark", "#26262a", 0.0, 0.62, 0.02, 1200)
     M["printgrey"] = mk("print_grey", "#7d7f80", 0.0, 0.6, 0.02, 1200)
     M["fr4"] = mk("fr4_edge", "#b9a184", 0.0, 0.55, 0.05, 800)
     M["hole"] = mk("hole_dark", "#050506", 0.0, 0.8, 0.0)
@@ -288,15 +288,15 @@ def build():
     # ------------------------------------------------ heatsink: finned extrusion
     HSX0, HSX1 = 5.5, 36.0
     HSV0, HSV1 = -1.3, 6.4
-    HS_TOP = 14.5
+    HS_TOP = 12.5
     cube("hs_base", ((HSX1 - HSX0) * MM, (5.0 - HSV0) * MM, 1.6 * MM),
          P((HSX0 + HSX1) / 2, (HSV0 + 5.0) / 2, TOP + 0.8), bevel=0.10 * MM, mat=M["anod"])
     for i in range(7):
         x = 6.35 + i * 4.70
-        cube("hs_fin%d" % i, (1.35 * MM, (5.0 - HSV0) * MM, (HS_TOP - 3.2) * MM),
+        cube("hs_fin%d" % i, (1.05 * MM, (5.0 - HSV0) * MM, (HS_TOP - 3.2) * MM),
              P(x, (HSV0 + 5.0) / 2, 3.2 + (HS_TOP - 3.2) / 2), bevel=0.09 * MM, mat=M["anod"])
     # the two outer walls run forward past the fins, the chip sits between them
-    for x0, x1 in ((HSX0, 8.6), (32.6, HSX1)):
+    for x0, x1 in ((HSX0, 8.2), (33.0, HSX1)):
         cube("hs_wall", ((x1 - x0) * MM, (13.4 - HSV1) * MM, (HS_TOP - 1.6) * MM),
              P((x0 + x1) / 2, (HSV1 + 13.4) / 2, 1.6 + (HS_TOP - 1.6) / 2), bevel=0.14 * MM, mat=M["anod"])
 
@@ -318,10 +318,10 @@ def build():
     for i in range(15):
         x = 12.3 + i * 1.28
         # horizontal run out of the package
-        cube("pin%d" % i, (0.62 * MM, 3.9 * MM, 0.30 * MM), P(x, 13.6, 4.55), mat=M["tin"])
+        cube("pin%d" % i, (0.52 * MM, 3.9 * MM, 0.26 * MM), P(x, 13.6, 4.55), mat=M["tin"])
         # the bend and the drop to the board
-        cube("pind%d" % i, (0.62 * MM, 0.30 * MM, 2.9 * MM), P(x, 15.55, 3.10), mat=M["tin"])
-        pad("pinpad%d" % i, x, 16.85, 1.05, 1.35, mat=M["tin"], fil=0.25)
+        cube("pind%d" % i, (0.52 * MM, 0.28 * MM, 2.9 * MM), P(x, 15.55, 3.10), mat=M["tin"])
+        pad("pinpad%d" % i, x, 16.85, 0.85, 1.15, mat=M["tin"], fil=0.20)
         fillet("pinfil%d" % i, 0.34 * MM, 0.10 * MM, P(x, 16.0, TOP + 0.10), M["tin"], scale=(1, 1.4, 1))
 
     # ------------------------------------------------ silk around the chip
@@ -344,7 +344,7 @@ def build():
         cube("cap%d_vent2" % i, (0.13 * MM, 1.9 * MM, 0.03 * MM), P(cx, cv, TOP + 0.5 + h), mat=M["print"])
         # value printed on the can top, rotated as in the photo
         for k, s2 in enumerate(("VT", "35V", "220")):
-            text(s2, 1.25, P(cx + 1.05 - k * 1.05, cv, TOP + 0.5 + h + 0.012),
+            text(s2, 1.55, P(cx + 1.15 - k * 1.15, cv, TOP + 0.5 + h + 0.012),
                  rotz=math.pi / 2, mat=M["print"])
         # tilt the can a touch, as the photo shows
         for ob in [o for o in bpy.data.objects if o.name.startswith("cap%d_" % i)]:
