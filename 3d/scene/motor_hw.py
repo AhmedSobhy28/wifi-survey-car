@@ -30,7 +30,7 @@ M = {}
 R_TYRE = 32.5 * MM
 R_RIM = 25.8 * MM          # rim lip OD
 W_WHEEL = 26.0 * MM
-R_HUB = 7.6 * MM
+R_HUB = 6.2 * MM
 SPOKES = 5
 N_LUG = 30                 # tread lugs around the circumference
 
@@ -63,8 +63,8 @@ def mk(name, hexcolor, metallic=0.0, rough=0.4, bump=0.08, scale=700, aniso=0.0)
 
 def init():
     M["rubber"] = mk("wh_rubber", "#141416", 0.0, 0.72, 0.22, 2400)
-    M["yellow"] = mk("wh_yellow", "#f2c400", 0.0, 0.34, 0.05, 1400)
-    M["yellow_d"] = mk("wh_yellow_dark", "#d9ae00", 0.0, 0.40, 0.05, 1200)
+    M["yellow"] = mk("wh_yellow", "#f4d400", 0.0, 0.34, 0.05, 1400)
+    M["yellow_d"] = mk("wh_yellow_dark", "#dcbd00", 0.0, 0.40, 0.05, 1200)
     M["can"] = mk("wh_can", "#c9c9c6", 1.0, 0.26, 0.04, 1600, 0.30)
     M["cap"] = mk("wh_cap", "#17171a", 0.0, 0.45, 0.05, 900)
     M["tin"] = mk("wh_tin", "#bdbdb8", 1.0, 0.34, 0.04, 1500)
@@ -118,27 +118,31 @@ def cut(target, cutter):
     bpy.data.objects.remove(cutter, do_unlink=True)
 
 
-def blade(name, r0, r1, w0, w1, x0, x1, mat, rib=0.0):
-    """Tapered spoke plate in the XZ plane pointing along +Z, from r0 to r1."""
-    verts = []
-    for r, w in ((r0, w0), (r1, w1)):
+def blade(name, r0, r1, w0, w1, x0, x1, mat, curve=0.20, segs=7):
+    """Swept spoke blade: a curved plate from r0 to r1 in the wheel plane."""
+    verts, faces = [], []
+    for i in range(segs + 1):
+        t = i / float(segs)
+        r = r0 + (r1 - r0) * t
+        w = w0 + (w1 - w0) * t
+        ang = curve * (t ** 1.7)
+        py, pz = r * math.sin(ang), r * math.cos(ang)
+        ty, tz = math.cos(ang), -math.sin(ang)
         for x in (x0, x1):
-            for y in (-w / 2, w / 2):
-                verts.append((x, y, r))
-    faces = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 2, 6, 4), (1, 5, 7, 3), (0, 4, 5, 1), (2, 3, 7, 6)]
+            for sgn in (-1, 1):
+                verts.append((x, py + sgn * (w / 2) * ty, pz + sgn * (w / 2) * tz))
+    for i in range(segs):
+        b = i * 4
+        n = b + 4
+        faces += [(b, b + 1, n + 1, n), (b + 2, b + 3, n + 3, n + 2),
+                  (b + 1, b + 3, n + 3, n + 1), (b, b + 2, n + 2, n)]
+    faces += [(0, 1, 3, 2), (segs * 4, segs * 4 + 1, segs * 4 + 3, segs * 4 + 2)]
     me = bpy.data.meshes.new(name)
     me.from_pydata(verts, [], faces)
     me.update()
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     ob.data.materials.append(mat)
-    if rib:
-        r2 = cube(name + "_rib", (x1 - x0, rib, r1 - r0), ((x0 + x1) / 2, 0, (r0 + r1) / 2),
-                  bevel=0.3 * MM, mat=mat)
-        r2.rotation_euler = (0, 0, 0)
-        bpy.ops.object.select_all(action='DESELECT')
-        ob.select_set(True); bpy.context.view_layer.objects.active = ob; r2.select_set(True)
-        bpy.ops.object.join()
     return ob
 
 
@@ -154,10 +158,11 @@ def build_wheel():
     R_LUG = R_TYRE - 1.5 * MM + 0.55 * MM
     pitch = 2 * math.pi / N_LUG
     for i in range(N_LUG):
-        for side, dx in ((0, -8.2 * MM), (1, 0.0), (2, 8.2 * MM)):
-            th = i * pitch + (side * pitch / 3.0)
-            tilt = (20.0 if (i + side) % 2 == 0 else -20.0) * math.pi / 180.0
-            lug = cube("lug%d_%d" % (i, side), (6.2 * MM, 3.6 * MM, 1.9 * MM),
+        for side, dx in ((0, -6.6 * MM), (1, 6.6 * MM)):
+            th = i * pitch
+            base = 26.0 if side == 0 else -26.0
+            tilt = (base if i % 2 == 0 else -base) * math.pi / 180.0
+            lug = cube("lug%d_%d" % (i, side), (7.6 * MM, 3.9 * MM, 2.0 * MM),
                        (0, 0, 0), bevel=0.45 * MM, mat=M["rubber"])
             bpy.context.view_layer.objects.active = lug
             bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
@@ -168,12 +173,12 @@ def build_wheel():
         ring("shoulder%d" % sx, R_TYRE - 3.4 * MM, R_TYRE - 1.2 * MM,
              (xf if sx < 0 else xi - 3.2 * MM), (xf + 3.2 * MM if sx < 0 else xi), M["rubber"], verts=96)
     # rim: outboard lip, inboard lip, spokes, hub
-    ring("lip_out", R_RIM - 3.2 * MM, R_RIM, xf, xf + 6.5 * MM, M["yellow"], verts=96)
-    ring("lip_in", R_RIM - 3.2 * MM, R_RIM, xi - 6.5 * MM, xi, M["yellow"], verts=96)
+    ring("lip_out", R_RIM - 5.0 * MM, R_RIM, xf, xf + 6.5 * MM, M["yellow"], verts=96)
+    ring("lip_in", R_RIM - 5.0 * MM, R_RIM, xi - 6.5 * MM, xi, M["yellow"], verts=96)
     for i in range(SPOKES):
         th = i * 2 * math.pi / SPOKES
-        b = blade("spoke%d" % i, R_HUB - 1.5 * MM, R_RIM - 2.6 * MM,
-                  10.6 * MM, 8.2 * MM, xf + 0.6 * MM, xf + 5.2 * MM, M["yellow"], rib=2.4 * MM)
+        b = blade("spoke%d" % i, R_HUB - 1.0 * MM, R_RIM - 3.6 * MM,
+                  7.6 * MM, 11.5 * MM, xf + 0.6 * MM, xf + 5.2 * MM, M["yellow"], curve=0.13)
         b.rotation_euler = (th, 0, 0)
         # rib sits on the outboard face of the blade
         for o in b.children:
@@ -244,9 +249,9 @@ def main():
     sc.cycles.use_denoising = True
     sc.render.resolution_x = W
     sc.render.resolution_y = W
-    sc.view_settings.view_transform = 'Filmic'
-    sc.view_settings.look = 'Medium High Contrast'
-    sc.view_settings.exposure = -0.10
+    sc.view_settings.view_transform = 'Standard'
+    sc.view_settings.look = 'None'
+    sc.view_settings.exposure = 0.0
 
     init()
     build()
@@ -272,7 +277,7 @@ def main():
     ml.card(sc, "top",   ctr + Vector((0.0, 0.0, size * 2.6)), (size * 2.0, size * 2.0), 1.05, ctr)
     ml.card(sc, "front", ctr + Vector((0.0, -size * 2.4, size * 1.2)), (size * 1.7, size * 1.1), 0.50, ctr)
     ml.card(sc, "side",  ctr + Vector((size * 2.2, size * 0.5, size * 1.1)), (size * 1.3, size * 0.9), 0.32, ctr)
-    ml.frame(sc, ctr, size, elev=0.50, side=-0.44, front=-0.84, dist=3.05, lens=85, fstop=16)
+    ml.frame(sc, ctr, size, elev=0.45, side=-0.62, front=-0.80, dist=2.95, lens=85, fstop=16)
 
     sc.render.filepath = OUT
     bpy.ops.render.render(write_still=True)

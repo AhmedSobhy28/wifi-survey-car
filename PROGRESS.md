@@ -281,3 +281,5 @@ Known gaps vs the reference: rim lip ring is narrower than the part, spokes are 
 rather than slightly curved blades, hub is smaller than the part, tread lugs are blockier than
 the part's chevron, and the render is grey where the reference is bright white (view transform,
 not material).
+
+Update 20:40 - wheel pass 4 (`3d/renders/motor-04*.png`): view transform Standard to match the white reference, spokes are now curved swept blades, rim lip wider, hub resized, tread is paired chevron lugs. Still short: the spokes read thin and fan-like where the part has chunky flat star arms with a raised hub ring; the tread lugs are blockier than the moulded tread; the motor can has no clear end cap shell. Chassis: `chassis_hw.py` is a WIP placeholder only, references in 3d/ref/chassis/ (not good enough, see README).
