@@ -28,6 +28,7 @@
     { id: 'wheels',   name: 'Wheels',          size: [83, 65, 75],   pos: [-50, 33, 0],   color: 0x1a1c1f, nodes: ['wheel_l', 'wheel_r'] },
     { id: 'encoders', name: 'Wheel encoders',  size: [30, 30, 70],   pos: [-50, 33, 35],  color: 0x2f4a6b, nodes: ['encoder_disc_l', 'encoder_disc_r', 'encoder_sensor_l', 'encoder_sensor_r'] },
     { id: 'power',    name: '2 x 18650 + BMS', size: [78, 22, 85],   pos: [41, 29, 0],    color: 0x8a6a2f, nodes: ['battery_holder', 'cells', 'bms'] },
+    { id: 'switch',   name: 'Power switch',    size: [14, 12, 9],    pos: [-62, 44, 0],   color: 0x1a1a1a, nodes: ['switch'] },
     { id: 'buck',     name: '5 V buck',        size: [46, 10, 21],   pos: [-51, 56, -46], color: 0x1d3b2a, nodes: ['buck'] },
     { id: 'esp32',    name: 'ESP32 board',     size: [52, 11, 25],   pos: [30, 56, 0],    color: 0x1d3b2a, nodes: ['esp32'] },
     { id: 'driver',   name: 'L298N driver',    size: [45, 18, 45],   pos: [-20, 60, 0],   color: 0x8e2433, nodes: ['board'], hero: true },
