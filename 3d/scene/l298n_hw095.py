@@ -577,10 +577,12 @@ def main():
         return o
 
     LM = float(os.environ.get("LIGHTMUL", "0.07"))
-    area("key", (6.0, -6.0, 95.0), 90.0, 0.85 * LM)
-    area("fill", (46.0, 34.0, 70.0), 70.0, 0.30 * LM)
-    area("rim", (30.0, 60.0, 80.0), 80.0, 0.26 * LM)
-    area("low", (40.0, 4.0, 26.0), 60.0, 0.10 * LM)
+    # hard key from the photo's upper left, low fill: the photo is one small
+    # hard source, not a soft frontal bank
+    area("key", (2.0, -16.0, 78.0), 9.0, 1.12 * LM)
+    area("fill", (58.0, 30.0, 42.0), 60.0, 0.07 * LM)
+    area("rim", (34.0, 58.0, 74.0), 45.0, 0.045 * LM)
+    area("low", (44.0, 2.0, 24.0), 45.0, 0.03 * LM)
 
     cd = bpy.data.cameras.new("cam")
     cd.lens = CAM_LENS
