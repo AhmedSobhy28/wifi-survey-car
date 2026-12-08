@@ -95,9 +95,11 @@ def cut(target, cutter):
     bpy.data.objects.remove(cutter, do_unlink=True)
 
 
-SC = 120.0 / 570.0   # mm per reference pixel (plate width assumed 120 mm: see 3d/ref/chassis/README.md)
+# SparkFun's stated overall 196 x 126 mm fixes the bounding box; the reference photo is in perspective
+SCX = 126.0 / 570.0
+SCY = 196.0 / 698.0
 OUTLINE = [(250,150),(590,150),(700,205),(738,790),(695,848),(215,848),(175,790),(168,205)]
-# plate B (bottom) in reference px of shadow_plates_crop.png; centre (453,499)
+# plate B (TOP deck: motor slots and hub pattern, as in the product shot) in reference px of shadow_plates_crop.png; centre (453,499)
 B_C = (453, 499)
 B_RECT = [((435,279),94,142)]
 B_SLOT = [((314,440),57,90),((568,440),57,90),((359,659),14,40),((541,659),14,40),
@@ -106,7 +108,7 @@ B_SLOT = [((314,440),57,90),((568,440),57,90),((359,659),14,40),((541,659),14,40
 B_SLANT = [((232,192),55,9,-30),((630,192),55,9,30),((243,801),55,9,30),((670,801),55,9,-30),((430,826),55,9,0)]
 B_HOLES = [(293,170),(368,170),(492,170),(566,170)] + \
     [(440+55*math.cos(k*math.pi/4), 438+55*math.sin(k*math.pi/4)) for k in range(8)]
-# plate A (top); centre (1090,505)
+# plate A (BOTTOM deck); centre (1090,505)
 A_C = (1090, 505)
 A_RECT = [((1062,410),207,105),((1100,720),240,184)]
 A_SLOT = [((887,305),14,40),((1049,298),14,40),((1214,305),14,40),((1073,522),14,40),
@@ -116,7 +118,7 @@ A_HOLES = [(1040,208)]
 
 
 def px2m(p, c):
-    return ((c[1] - p[1]) * SC * MM, (p[0] - c[0]) * SC * MM)   # (x forward, y sideways)
+    return ((c[1] - p[1]) * SCY * MM, (p[0] - c[0]) * SCX * MM)   # (x forward, y sideways)
 
 
 def plate(name, z0, c, rects, slots, slants, holes):
@@ -138,7 +140,7 @@ def plate(name, z0, c, rects, slots, slants, holes):
     bpy.context.view_layer.objects.active = ob
     def cutter(loc, dx, dy, rot=0.0):
         x, y = px2m(loc, c)
-        return cube("c", (dy * SC * MM, dx * SC * MM, PT * 4), (x, y, z0 + PT / 2), rot=(0, 0, math.radians(rot)))
+        return cube("c", (dy * SCY * MM, dx * SCX * MM, PT * 4), (x, y, z0 + PT / 2), rot=(0, 0, math.radians(rot)))
     for loc, w, h in rects:
         cut(ob, cutter(loc, w, h))
     for loc, w, h in slots:
@@ -156,8 +158,8 @@ STAND_H = 38.0 * MM
 
 
 def build():
-    plate("plate_bottom", 0.0, B_C, B_RECT, B_SLOT, B_SLANT, B_HOLES)
-    plate("plate_top", STAND_H + PT, A_C, A_RECT, A_SLOT, A_SLANT, A_HOLES)
+    plate("plate_bottom", 0.0, A_C, A_RECT, A_SLOT, A_SLANT, A_HOLES)
+    plate("plate_top", STAND_H + PT, B_C, B_RECT, B_SLOT, B_SLANT, B_HOLES)
     # four side struts (acrylic, between the plates) at the side slits of the bottom plate
     for py in (368, 511):
         for sgn in (-1, 1):
@@ -199,7 +201,7 @@ def main():
     ml.card(sc, "top",   ctr + Vector((0.0, 0.0, size * 2.4)), (size * 2.0, size * 2.0), 1.05, ctr)
     ml.card(sc, "front", ctr + Vector((0.0, -size * 2.4, size * 1.0)), (size * 1.7, size * 1.0), 0.50, ctr)
     ml.card(sc, "side",  ctr + Vector((size * 2.2, size * 0.5, size * 1.0)), (size * 1.3, size * 0.9), 0.32, ctr)
-    ml.frame(sc, ctr, size, elev=0.62, side=-0.55, front=-0.80, dist=2.30, lens=85, fstop=16)
+    ml.frame(sc, ctr, size, elev=0.50, side=0.9, front=0.45, dist=2.30, lens=85, fstop=16)
     sc.render.filepath = OUT
     bpy.ops.render.render(write_still=True)
     print("DONE", OUT)
