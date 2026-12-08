@@ -163,19 +163,19 @@ def build():
     # side struts: upright acrylic plates between the decks with a hub-hole disc (8-hole ring + centre hole)
     PW_half = 126.0 / 2 * MM
     for sy in (-1, 1):
-        for (xc, ln) in ((38.0, 46.0), (-8.0, 40.0)):
-            yc = sy * (PW_half - 9.0 * MM)
+        for (xc, ln) in ((58.0, 26.0), (-18.0, 22.0)):
+            yc = sy * (PW_half + 1.0 * MM)
             st = cube("strut", (ln * MM, PT, STAND_H + 2 * PT * 0.0), (xc * MM, yc, PT + STAND_H / 2), mat=M["acryl"], bevel=0.5 * MM)
             if xc > 0:
                 hz = PT + STAND_H / 2
                 for k in range(8):
                     ang = k * math.pi / 4
-                    cut(st, cyl("sh", 1.6 * MM, PT * 4, (xc * MM + 9.5 * MM * math.cos(ang), yc, hz + 9.5 * MM * math.sin(ang)),
+                    cut(st, cyl("sh", 1.3 * MM, PT * 4, (xc * MM + 8.0 * MM * math.cos(ang), yc, hz + 8.0 * MM * math.sin(ang)),
                                 rot=(math.pi / 2, 0, 0), verts=20))
-                cut(st, cyl("sc", 4.0 * MM, PT * 4, (xc * MM, yc, hz), rot=(math.pi / 2, 0, 0), verts=32))
+                cut(st, cyl("sc", 3.2 * MM, PT * 4, (xc * MM, yc, hz), rot=(math.pi / 2, 0, 0), verts=32))
             else:
                 # motor clearance arc cut from the lower edge
-                cut(st, cyl("arc", 11.0 * MM, PT * 4, (xc * MM, yc, PT), rot=(math.pi / 2, 0, 0), verts=48))
+                cut(st, cyl("arc", 7.0 * MM, PT * 4, (xc * MM, yc, PT), rot=(math.pi / 2, 0, 0), verts=48))
 
 
 def main():

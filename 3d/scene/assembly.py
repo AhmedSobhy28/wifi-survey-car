@@ -127,8 +127,16 @@ def main():
     mn, mx = al.bounds(objs)
     print('BOUNDS_MM', [round(v * 1000) for v in mn], [round(v * 1000) for v in mx])
     if GLB:
+        import bmesh
+        tot0 = sum(len(o.data.polygons) for o in objs)
+        for o in objs:
+            n = len(o.data.polygons)
+            if n > 200:
+                md = o.modifiers.new("dec", 'DECIMATE'); md.ratio = float(os.environ.get("DEC", "0.4"))
+        print("POLYS_BEFORE", tot0)
         bpy.ops.export_scene.gltf(filepath=GLB, export_format='GLB', export_apply=True)
         print("GLB", GLB, os.path.getsize(GLB))
+        bpy.context.view_layer.update()
     if OUT == "none":
         return
     ctr = (mn + mx) / 2; size = max(mx - mn)
