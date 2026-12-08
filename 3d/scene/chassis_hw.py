@@ -95,56 +95,74 @@ def cut(target, cutter):
     bpy.data.objects.remove(cutter, do_unlink=True)
 
 
-def plate(name, z0):
-    ob = cube(name, (PL, PW, PT), (0, 0, z0 + PT / 2), bevel=0.5 * MM, mat=M["acryl"])
-    # clipped corners
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            c = cube("cc", (CUT * 2, CUT * 2, PT * 4),
-                     (sx * (PL / 2 - CUT / 2 + CUT * 0.5), sy * (PW / 2 - CUT / 2 + CUT * 0.5), z0),
-                     rot=(0, 0, math.pi / 4))
-            cut(ob, c)
+SC = 120.0 / 570.0   # mm per reference pixel (plate width assumed 120 mm: see 3d/ref/chassis/README.md)
+OUTLINE = [(250,150),(590,150),(700,205),(738,790),(695,848),(215,848),(175,790),(168,205)]
+# plate B (bottom) in reference px of shadow_plates_crop.png; centre (453,499)
+B_C = (453, 499)
+B_RECT = [((435,279),94,142)]
+B_SLOT = [((314,440),57,90),((568,440),57,90),((359,659),14,40),((541,659),14,40),
+          ((430,170),55,9),((215,368),55,8),((660,368),55,8),((218,511),55,8),((670,509),55,8),
+          ((440,438),50,35)]
+B_SLANT = [((232,192),55,9,-30),((630,192),55,9,30),((243,801),55,9,30),((670,801),55,9,-30),((430,826),55,9,0)]
+B_HOLES = [(293,170),(368,170),(492,170),(566,170)] + \
+    [(440+55*math.cos(k*math.pi/4), 438+55*math.sin(k*math.pi/4)) for k in range(8)]
+# plate A (top); centre (1090,505)
+A_C = (1090, 505)
+A_RECT = [((1062,410),207,105),((1100,720),240,184)]
+A_SLOT = [((887,305),14,40),((1049,298),14,40),((1214,305),14,40),((1073,522),14,40),
+          ((842,467),55,8),((853,613),55,8),((1010,174),50,9)]
+A_SLANT = [((838,196),55,9,-30),((1238,194),55,9,30),((890,808),55,9,30),((1105,833),55,9,0)]
+A_HOLES = [(1040,208)]
+
+
+def px2m(p, c):
+    return ((c[1] - p[1]) * SC * MM, (p[0] - c[0]) * SC * MM)   # (x forward, y sideways)
+
+
+def plate(name, z0, c, rects, slots, slants, holes):
+    import bmesh
+    me = bpy.data.meshes.new(name)
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    bm = bmesh.new()
+    vs = [bm.verts.new((*px2m(p, B_C), 0)) for p in OUTLINE]
+    f = bm.faces.new(vs[::-1] if False else vs)
+    bm.normal_update()
+    r = bmesh.ops.extrude_face_region(bm, geom=[f])
+    for v in [e for e in r['geom'] if isinstance(e, bmesh.types.BMVert)]:
+        v.co.z += PT
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me); bm.free()
+    ob.location.z = z0
+    ob.data.materials.append(M["acryl"])
+    bpy.context.view_layer.objects.active = ob
+    def cutter(loc, dx, dy, rot=0.0):
+        x, y = px2m(loc, c)
+        return cube("c", (dy * SC * MM, dx * SC * MM, PT * 4), (x, y, z0 + PT / 2), rot=(0, 0, math.radians(rot)))
+    for loc, w, h in rects:
+        cut(ob, cutter(loc, w, h))
+    for loc, w, h in slots:
+        cut(ob, cutter(loc, w, h))
+    for loc, w, h, a in slants:
+        cut(ob, cutter(loc, w, h, a))
+    for p in holes:
+        x, y = px2m(p, c)
+        cut(ob, cyl("h", 1.8 * MM, PT * 4, (x, y, z0 + PT / 2), verts=24))
+    md = ob.modifiers.new("b", 'BEVEL'); md.width = 0.3 * MM; md.segments = 2
     return ob
 
 
+STAND_H = 38.0 * MM
+
+
 def build():
-    bot = plate("plate_bottom", 0.0)
-    top = plate("plate_top", STAND_H + PT)
-
-    # standoffs (6) + their screws
-    sx = PL / 2 - 16.0 * MM
-    sy = PW / 2 - 14.0 * MM
-    for x in (-sx, 0.0, sx):
-        for y in (-sy, sy):
-            cyl("stand%d_%d" % (int(x * 1e4), int(y * 1e4)), 3.2 * MM, STAND_H,
-                (x, y, STAND_H / 2 + PT), verts=6, mat=M["brass"], bevel=0.3 * MM)
-            cut(top, cyl("h%d_%d" % (int(x * 1e4), int(y * 1e4)), HOLE, PT * 3, (x, y, top.location.z), verts=24))
-            cut(bot, cyl("hb%d_%d" % (int(x * 1e4), int(y * 1e4)), HOLE, PT * 3, (x, y, PT / 2), verts=24))
-
-    # motor slots in the bottom plate
-    for sy2 in (-MOT_Y, MOT_Y):
-        slot = cube("slot%d" % int(sy2 * 1e4), (34.0 * MM, 11.0 * MM, PT * 4), (-18.0 * MM, sy2, PT / 2))
-        cut(bot, slot)
-        for dx in (-30.0 * MM, -6.0 * MM):
-            cut(bot, cyl("mh%d%d" % (int(sy2 * 1e4), int(dx * 1e4)), HOLE, PT * 4,
-                         (dx, sy2, PT / 2), verts=24))
-
-    # caster boss at the front centre
-    cyl("caster_boss", 9.0 * MM, 2.0 * MM, (PL / 2 - 26.0 * MM, 0, PT), verts=48, mat=M["steel"], bevel=0.4 * MM)
-    for yy in (-6.5 * MM, 6.5 * MM):
-        cut(bot, cyl("cb%d" % int(yy * 1e4), HOLE, PT * 4, (PL / 2 - 26.0 * MM, yy, PT / 2), verts=24))
-
-    # mounting holes over the top deck (grid, as on the part)
-    for x in (-60.0 * MM, -30.0 * MM, 0.0, 30.0 * MM, 60.0 * MM):
-        for y in (-30.0 * MM, 0.0, 30.0 * MM):
-            cut(top, cyl("th%d%d" % (int(x * 1e4), int(y * 1e4)), HOLE, PT * 4,
-                         (x, y, top.location.z), verts=24))
-
-    # motor brackets: acrylic L-plates holding the TT gearboxes
-    for sy3 in (-MOT_Y, MOT_Y):
-        cube("bracket%d" % int(sy3 * 1e4), (26.0 * MM, 3.0 * MM, 20.0 * MM),
-             (-18.0 * MM, sy3 + (8.0 * MM if sy3 > 0 else -8.0 * MM), PT + 10.0 * MM),
-             mat=M["acryl"], bevel=0.4 * MM)
+    plate("plate_bottom", 0.0, B_C, B_RECT, B_SLOT, B_SLANT, B_HOLES)
+    plate("plate_top", STAND_H + PT, A_C, A_RECT, A_SLOT, A_SLANT, A_HOLES)
+    # four side struts (acrylic, between the plates) at the side slits of the bottom plate
+    for py in (368, 511):
+        for sgn in (-1, 1):
+            x, y = px2m((453 + sgn * 205, py), B_C)
+            cube("strut", (22.0 * MM, PT, STAND_H), (x, y, PT + STAND_H / 2), mat=M["acryl"], bevel=0.3 * MM)
 
 
 def main():

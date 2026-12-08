@@ -1,0 +1,1 @@
+- chassis-02: plates rebuilt from SparkFun Shadow Chassis plate photo (cutouts, slots, corner clips traced). Scale assumed 120 mm plate width (SparkFun gives 196x126x44 overall; plate ratio in photo is 1.22, so overall dims not matched). Missing: motor mounts, struts' real shape, encoder/line-follower mounts, snap-on controller mounts, textured surface.
