@@ -390,22 +390,47 @@
 
     // fit and centre by what the parts actually cover on screen, not by a
     // bounding sphere, which overstates a flat car and leaves it small
-    for (var pass = 0; pass < 3; pass++) {
+    for (var pass = 0; pass < 6; pass++) {
       camera.position.copy(tgt).addScaledVector(dir, distance);
       camera.lookAt(tgt);
       camera.updateMatrixWorld(true);
       camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
 
       var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
-      for (var i = 0; i < 8; i++) {
-        v.set(i & 1 ? box.max.x : box.min.x,
-              i & 2 ? box.max.y : box.min.y,
-              i & 4 ? box.max.z : box.min.z).project(camera);
-        var px = (v.x * 0.5 + 0.5) * w, py = (-v.y * 0.5 + 0.5) * h;
-        if (px < minX) minX = px;
-        if (px > maxX) maxX = px;
-        if (py < minY) minY = py;
-        if (py > maxY) maxY = py;
+      // measure the union of the parts' own boxes. One box around everything is
+      // much wider than the parts themselves once they spread in depth, and that
+      // overstatement is what kept the camera so far back that the phone frame
+      // read as a dark cluster.
+      var measured = false;
+      PARTS.forEach(function (part) {
+        var pg = groups[part.id];
+        if (!pg || !pg.visible) return;
+        pg.updateWorldMatrix(true, true);
+        var pb = new THREE.Box3().setFromObject(pg);
+        if (pb.isEmpty()) return;
+        measured = true;
+        for (var ci = 0; ci < 8; ci++) {
+          v.set(ci & 1 ? pb.max.x : pb.min.x,
+                ci & 2 ? pb.max.y : pb.min.y,
+                ci & 4 ? pb.max.z : pb.min.z).project(camera);
+          var qx = (v.x * 0.5 + 0.5) * w, qy = (-v.y * 0.5 + 0.5) * h;
+          if (qx < minX) minX = qx;
+          if (qx > maxX) maxX = qx;
+          if (qy < minY) minY = qy;
+          if (qy > maxY) maxY = qy;
+        }
+      });
+      if (!measured) {
+        for (var i = 0; i < 8; i++) {
+          v.set(i & 1 ? box.max.x : box.min.x,
+                i & 2 ? box.max.y : box.min.y,
+                i & 4 ? box.max.z : box.min.z).project(camera);
+          var px = (v.x * 0.5 + 0.5) * w, py = (-v.y * 0.5 + 0.5) * h;
+          if (px < minX) minX = px;
+          if (px > maxX) maxX = px;
+          if (py < minY) minY = py;
+          if (py > maxY) maxY = py;
+        }
       }
       var halfW = (maxX - minX) * 0.5, halfH = (maxY - minY) * 0.5;
       distance *= Math.max(halfW / boxW, halfH / boxH);
@@ -449,7 +474,7 @@
       var base = new THREE.Vector3(part.pos[0], part.pos[1], part.pos[2]);
       var dir = new THREE.Vector3(part.pos[0], part.pos[1] * 0.35 + 10, part.pos[2]).normalize();
       // the chassis is the base plate: it stays put while the rest lifts off it
-      var spread = (part.id === 'chassis') ? 0 : 150;
+      var spread = (part.id === 'chassis') ? 0 : (narrow ? 104 : 150);
 
       if (backTogether > 0) explode = mix(explode, 0, backTogether);
 
@@ -651,15 +676,19 @@
           var A = pendingDots[di], B = pendingDots[dj];
           var ddx = B.ax - A.ax, ddy = B.ay - A.ay;
           var dist = Math.sqrt(ddx * ddx + ddy * ddy);
-          if (dist < 26) {
+          if (dist < 30) {
             movedAny = true;
             if (dist < 0.5) { ddx = 0; ddy = -1; dist = 1; }
-            var push = (26 - dist) * 0.5 + 0.5;
+            var push = (30 - dist) * 0.5 + 0.5;
             A.ax -= (ddx / dist) * push; A.ay -= (ddy / dist) * push;
             B.ax += (ddx / dist) * push; B.ay += (ddy / dist) * push;
           }
         }
       }
+      pendingDots.forEach(function (d) {
+        d.ax = Math.max(20, Math.min(window.innerWidth - 20, d.ax));
+        d.ay = Math.max(20, Math.min(window.innerHeight - 20, d.ay));
+      });
       if (!movedAny) break;
     }
     pendingDots.forEach(function (d) {
