@@ -40,7 +40,7 @@
   renderer.setClearColor(0x0b0b0c, 1);
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.22;
+  renderer.toneMappingExposure = 1.08;
 
   var scene = new THREE.Scene();
   scene.fog = new THREE.Fog(0x0b0b0c, 900, 1900);
@@ -75,7 +75,7 @@
     pmrem.dispose();
   })();
 
-  var key = new THREE.DirectionalLight(0xfff3e2, 2.1);
+  var key = new THREE.DirectionalLight(0xfff3e2, 1.6);
   key.position.set(-180, 320, 220);
   scene.add(key);
   var fill = new THREE.DirectionalLight(0xcfe0ff, 0.45);
@@ -199,7 +199,19 @@
     };
   }
 
-  var COMP_FROM = 0.46, COMP_TO = 0.86;
+  var PH = { apart: [0.07, 0.24], board: [0.24, 0.46], comp: [0.46, 0.86], end: [0.90, 1.0] };
+
+  function measurePhases() {
+    var secs = [].slice.call(document.querySelectorAll('main#film .ch'));
+    if (secs.length < 6) return;
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    if (max <= 0) return;
+    var at = function (i) { return clamp(secs[i].offsetTop / max, 0, 1); };
+    PH.apart = [at(1) - 0.02, at(2)];
+    PH.board = [at(2), at(3)];
+    PH.comp = [at(3), at(4)];
+    PH.end = [at(5), 1];
+  }
 
   PARTS.forEach(function (p) {
     var longest = Math.max(p.size[0], p.size[1], p.size[2]);
@@ -207,8 +219,8 @@
   });
 
   function componentIndex(p) {
-    if (p < COMP_FROM || p > COMP_TO) return -1;
-    var t = (p - COMP_FROM) / (COMP_TO - COMP_FROM);
+    if (p < PH.comp[0] || p > PH.comp[1]) return -1;
+    var t = (p - PH.comp[0]) / (PH.comp[1] - PH.comp[0]);
     return clamp(Math.floor(t * PARTS.length), 0, PARTS.length - 1);
   }
 
@@ -225,13 +237,13 @@
     var k = sampleKF(p);
 
     // how far the parts are scattered, and how much of the car is left
-    var explode = smooth(0.07, 0.21, p);
-    var carFade = 1 - smooth(0.24, 0.29, p);
-    var backTogether = smooth(0.90, 0.99, p);
+    var explode = smooth(PH.apart[0], PH.apart[0] + (PH.apart[1] - PH.apart[0]) * 0.75, p);
+    var carFade = 1 - smooth(PH.board[0], PH.board[0] + 0.05, p);
+    var backTogether = smooth(PH.end[0], PH.end[1] - 0.02, p);
     var comp = componentIndex(p);
 
     // the board's own turn: inside the safe range, -12 to +12
-    var boardTurn = smooth(0.31, 0.44, p) * 24 - 12;
+    var boardTurn = smooth(PH.board[0] + 0.06, PH.board[1] - 0.02, p) * 24 - 12;
 
     var anyPart = false;
 
@@ -263,7 +275,7 @@
       if (part.real) {
         // the real board: it is what stays when the rest has gone
         var real = g.userData.real;
-        var holdScale = comp >= 0 ? (i === comp ? part.display * 1.9 : 0) : mix(1, 2.6, smooth(0.26, 0.33, p));
+        var holdScale = comp >= 0 ? (i === comp ? part.display * 1.9 : 0) : mix(1, 1.9, smooth(0.26, 0.33, p));
         if (real) real.scale.setScalar(holdScale || 0.0001);
         if (i === comp || comp < 0) {
           g.position.set(mix(base.x, 0, smooth(0.26, 0.33, p)), mix(base.y, 0, smooth(0.26, 0.33, p)), mix(base.z, 0, smooth(0.26, 0.33, p)));
@@ -307,13 +319,14 @@
 
   /* ---------- sizing ---------- */
   function resize() {
+    measurePhases();
     var w = window.innerWidth, h = window.innerHeight;
     var dpr = Math.min(window.devicePixelRatio || 1, w < 900 ? 1.75 : 2);
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     // on a phone the stage keeps the top two thirds so text has room
-    camera.setViewOffset(w, h, w < 900 ? 0 : -w * 0.16, w < 900 ? h * 0.14 : 0, w, h);
+    camera.setViewOffset(w, h, w < 900 ? 0 : -w * 0.19, w < 900 ? h * 0.14 : 0, w, h);
     rig.position.x = 0;
     camera.updateProjectionMatrix();
     draw(progress());
@@ -363,6 +376,7 @@
     return true;
   }
 
+  measurePhases();
   resize();
   fadeChapters();
   draw(progress());

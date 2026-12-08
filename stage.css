@@ -80,7 +80,7 @@ main#film {
   padding: 0;
 }
 
-.ch {
+main#film .ch {
   min-height: 100svh;
   display: flex;
   align-items: center;
@@ -88,41 +88,41 @@ main#film {
   padding: 12svh 24px;
   box-sizing: border-box;
 }
-.ch-in { text-shadow: 0 2px 24px rgba(11, 11, 12, 0.85); }
-.ch-apart { min-height: 170svh; }
-.ch-board { min-height: 190svh; }
-.ch-components { min-height: 620svh; }
-.ch-how { min-height: 120svh; }
-.ch-uses { min-height: 120svh; }
-.ch-end { min-height: 100svh; }
+main#film .ch-in { text-shadow: 0 2px 24px rgba(11, 11, 12, 0.85); }
+main#film .ch-apart { min-height: 170svh; }
+main#film .ch-board { min-height: 190svh; }
+main#film .ch-components { min-height: 620svh; }
+main#film .ch-how { min-height: 120svh; }
+main#film .ch-uses { min-height: 120svh; }
+main#film .ch-end { min-height: 100svh; }
 
-.ch-in {
+main#film .ch-in {
   max-width: 30rem;
   opacity: 0;
   transform: translateY(18px);
   will-change: opacity, transform;
 }
-.ch-in h1 {
+main#film .ch-in h1 {
   font-size: clamp(2.2rem, 7vw, 3.6rem);
   line-height: 1.02;
   margin: 0.2em 0 0.5em;
   letter-spacing: -0.02em;
 }
-.ch-in h2 {
+main#film .ch-in h2 {
   font-size: clamp(1.6rem, 4.6vw, 2.4rem);
   line-height: 1.1;
   margin: 0.15em 0 0.6em;
   letter-spacing: -0.015em;
 }
-.ch-k {
+main#film .ch-k {
   font: 500 11px/1 "Space Grotesk", system-ui, sans-serif;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   color: #d8b26a;
   margin: 0 0 0.4em;
 }
-.ch-l { color: #b9bec5; max-width: 26rem; }
-.ch-list {
+main#film .ch-l { color: #b9bec5; max-width: 26rem; }
+main#film .ch-list {
   list-style: none;
   padding: 0;
   margin: 1.2em 0 0;
@@ -131,15 +131,15 @@ main#film {
   color: #b9bec5;
   max-width: 26rem;
 }
-.ch-list b { color: #fff; font-weight: 600; }
-.scroll-hint {
+main#film .ch-list b { color: #fff; font-weight: 600; }
+main#film .scroll-hint {
   margin-top: 2.2em;
   font: 500 11px/1 "Space Grotesk", system-ui, sans-serif;
   letter-spacing: 0.18em;
   text-transform: uppercase;
   color: #7d8288;
 }
-.ch-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 1.6em 0 0; }
+main#film .ch-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 1.6em 0 0; }
 .btn {
   display: inline-block;
   padding: 11px 16px;
@@ -152,21 +152,34 @@ main#film {
   text-decoration: none;
 }
 .btn-off { color: #6f747a; border-color: rgba(255, 255, 255, 0.1); }
-.ch-fine { margin-top: 1.6em; font-size: 0.82rem; color: #74797f; }
+main#film .ch-fine { margin-top: 1.6em; font-size: 0.82rem; color: #74797f; }
 
 /* chapters sit to one side so the object has room; on phones the
    text moves to the bottom third and the stage keeps the top */
 @media (min-width: 900px) {
-  .ch { padding-left: 6vw; }
-  .ch:nth-of-type(even) { justify-content: flex-end; padding-right: 6vw; }
+  main#film .ch { padding-left: 6vw; }
+  main#film .ch:nth-of-type(even) { justify-content: flex-end; padding-right: 6vw; }
 }
 
 @media (max-width: 899px) {
-  .ch { align-items: flex-end; padding-bottom: 16svh; }
-  .ch-in { max-width: none; }
+  main#film .ch { align-items: flex-end; padding-bottom: 16svh; }
+  main#film .ch-in { max-width: none; }
   .lab { font-size: 10px; padding: 4px 7px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ch-in { transition: none; }
+  main#film .ch-in { transition: none; }
 }
+
+/* the site's own chapter list is a numbered two-column grid; the film's
+   list is plain prose, so reset it here */
+main#film .ch-list { display: block; max-width: 27rem; counter-reset: none; }
+main#film .ch-list li {
+  display: block;
+  grid-template-columns: none;
+  margin: 0 0 0.9em;
+  padding: 0;
+  border: 0;
+  font-size: inherit;
+}
+main#film .ch-list li::before { content: none; }
