@@ -48,7 +48,7 @@ def mk(name, hexcolor, metallic=0.0, rough=0.4, bump=0.06, scale=900):
     bp.inputs["Distance"].default_value = 0.0015
     nt.links.new(n.outputs[0], bp.inputs["Height"])
     try:
-        b.inputs["Specular IOR Level"].default_value = 0.25
+        b.inputs["Specular IOR Level"].default_value = 0.12
     except KeyError:
         pass
     nt.links.new(bp.outputs[0], b.inputs["Normal"])
@@ -191,9 +191,9 @@ def main():
     sc.cycles.use_denoising = True
     sc.render.resolution_x = W
     sc.render.resolution_y = W
-    sc.view_settings.view_transform = 'Filmic'
-    sc.view_settings.look = 'Medium High Contrast'
-    sc.view_settings.exposure = -0.35
+    sc.view_settings.view_transform = 'Standard'
+    sc.view_settings.look = 'None'
+    sc.view_settings.exposure = 0.0
     init()
     build()
     bpy.context.view_layer.update()
@@ -210,8 +210,8 @@ def main():
             nt.nodes.remove(n)
     _out = [n for n in nt.nodes if n.type == 'OUTPUT_WORLD'][0]
     _bg = nt.nodes.new("ShaderNodeBackground")
-    _bg.inputs[0].default_value = (0.93, 0.93, 0.91, 1.0)
-    _bg.inputs[1].default_value = 0.90
+    _bg.inputs[0].default_value = (1.0, 1.0, 1.0, 1.0)
+    _bg.inputs[1].default_value = float(os.environ.get('BGS', '1.0'))
     nt.links.new(_bg.outputs[0], _out.inputs[0])
     ml.card(sc, "top",   ctr + Vector((0.0, 0.0, size * 2.4)), (size * 2.0, size * 2.0), 1.05, ctr)
     ml.card(sc, "front", ctr + Vector((0.0, -size * 2.4, size * 1.0)), (size * 1.7, size * 1.0), 0.50, ctr)
@@ -221,6 +221,11 @@ def main():
         bpy.ops.object.light_add(type='SUN', location=(0, 0, 1))
         k = bpy.context.object; k.data.energy = 2.2; k.data.angle = math.radians(8)
         k.rotation_euler = (math.radians(40), math.radians(-25), math.radians(-35))
+    if not os.environ.get("NOFILL"):
+        for sgn in (-1, 1):
+            bpy.ops.object.light_add(type='AREA', location=(0.0, sgn * 0.30, 0.03))
+            f = bpy.context.object; f.data.energy = 12; f.data.size = 0.25
+            f.rotation_euler = (math.radians(-90 * sgn), 0, 0) if sgn else (0, 0, 0)
     sc.render.filepath = OUT
     bpy.ops.render.render(write_still=True)
     print("DONE", OUT)
