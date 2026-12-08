@@ -185,3 +185,17 @@ main#film .ch-list li {
   font-size: inherit;
 }
 main#film .ch-list li::before { content: none; }
+
+/* the film's chapters are full-bleed and left-aligned: the site's own
+   chapter rules centre a fixed column, so these win explicitly */
+main#film .ch {
+  max-width: none !important;
+  margin: 0 !important;
+  justify-content: flex-start !important;
+  padding-left: max(6vw, 24px) !important;
+  padding-right: 24px !important;
+}
+main#film .ch-in { margin-left: 0 !important; margin-right: auto !important; }
+@media (max-width: 899px) {
+  main#film .ch { padding-left: 20px !important; padding-right: 20px !important; }
+}

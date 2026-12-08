@@ -326,7 +326,7 @@
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     // on a phone the stage keeps the top two thirds so text has room
-    camera.setViewOffset(w, h, w < 900 ? 0 : -w * 0.19, w < 900 ? h * 0.14 : 0, w, h);
+    camera.setViewOffset(w, h, w < 900 ? 0 : -w * 0.22, w < 900 ? h * 0.14 : 0, w, h);
     rig.position.x = 0;
     camera.updateProjectionMatrix();
     draw(progress());
