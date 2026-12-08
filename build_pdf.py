@@ -208,6 +208,7 @@ tr.total td { border-bottom:none; border-top:1px solid #15161a; font-weight:700;
 img.ph { display:block; max-height:50mm; max-width:100%; width:auto; margin:0 auto; background:#f2f3f5; }
 .cap { font-size:8pt; color:#6a6d78; margin-top:4px; }
 .note { font-size:9.2pt; color:#3b3e47; }
+.warn { border-left:3px solid #b0472e; padding:5px 0 5px 10px; margin:10px 0 6px; font-size:9.4pt; color:#3b3e47; }
 ul { margin:0 0 8px; padding-left:16px; }
 li { margin-bottom:4px; font-size:9.4pt; color:#2a2c33; }
 .foot { margin-top:18px; border-top:1px solid #dfe1e6; padding-top:8px; font-size:8.4pt; color:#6a6d78; }
@@ -251,6 +252,10 @@ s2 = (
     "in the firmware he writes, so this document names the signals that pass between blocks and leaves the "
     "pin numbers to the code.</p>"
     + conn_html +
+    "<p class=warn>Power is unvalidated. The cells in this list are not confirmed to be protected, and the "
+    "ESP32 is shown running from the L298N module's own 5 V output, a small regulator that can brown out "
+    "when the motors pull current and reset the board. Do not build the power side from this document until "
+    "both are settled.</p>"
     "<p class=note>Two of these blocks are optional. The gyro gives heading, which makes a turn "
     "measurable; the ultrasonic sensor gives distance to whatever is in front. The car works without "
     "either, and the map is looser without the gyro.</p></section>"
