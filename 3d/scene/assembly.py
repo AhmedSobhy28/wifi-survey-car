@@ -346,6 +346,16 @@ def main():
         ml.frame(sc, ctr, size, elev=ev("HERO_ELEV", 0.5), side=ev("HERO_SIDE", -0.7),
                  front=ev("HERO_FRONT", -0.8), dist=ev("HERO_DIST", 3.2),
                  lens=ev("HERO_LENS", 85), fstop=16)
+    # a full-settings render runs longer than one command here, so it can be split into
+    # border tiles: TILE="x0,y0,x1,y1" in 0..1 image coordinates, stitched afterwards
+    tile = os.environ.get("TILE")
+    if tile:
+        x0, y0, x1, y1 = [float(v) for v in tile.split(",")]
+        sc.render.use_border = True
+        sc.render.use_crop_to_border = False
+        sc.render.border_min_x, sc.render.border_min_y = x0, y0
+        sc.render.border_max_x, sc.render.border_max_y = x1, y1
+        sc.render.border_min_x = x0
     sc.render.filepath = OUT
     bpy.ops.render.render(write_still=True)
     print("DONE", OUT)

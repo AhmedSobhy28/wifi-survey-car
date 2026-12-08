@@ -156,3 +156,15 @@ Mount-foot screws removed. Judged at hero scale twice: 5.5 mm bright steel and 4
 steel both read as pale chips on the black deck, not as fasteners. They are behind
 MOUNT_SCREWS=1 if that call is ever reversed. Only visible hardware now: the screws through
 the HC-SR04 bracket.
+
+## 01:18 — the PDF hero
+
+`3d/renders/hero-final.png`, 1000 px at 12 samples. This is the largest single render that
+completes inside one command here: 1200/18 and 1300/16 were both cut off by the two-minute
+limit, and a four-minute render cannot be backgrounded (detached processes are killed) and
+cannot be split into border tiles (a single 1400/40 quarter tile runs about three minutes).
+`render_final.sh` holds the full-settings command for a machine with no per-command limit.
+
+The motor cans are not visible in the hero (they sit behind the wheels), so the can crop for
+the PDF comes from the clearcoat pass render. A fresh part render of the motor blew out to
+white under that part's own lighting and needs a relight before it is used again.
