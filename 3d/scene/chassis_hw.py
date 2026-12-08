@@ -58,7 +58,12 @@ def mk(name, hexcolor, metallic=0.0, rough=0.4, bump=0.06, scale=900, detail=6.0
 def init():
     # speckled cast acrylic: coarser noise at a real 0.4 mm bump so the sheen breaks
     # up across the plate instead of reading as flat card
-    M["acryl"] = mk("ch_acryl", "#0b0b0d", 0.0, 0.46, 1.0, 260, detail=8.0, dist=0.00045)
+    M["acryl"] = mk("ch_acryl", "#0b0b0d", 0.0, 0.42, 1.0, 260, detail=8.0, dist=0.00045)
+    # a thin acrylic sheen on top of the texture, so the plate catches the card like plastic
+    _ac = M["acryl"].node_tree.nodes["Principled BSDF"]
+    for _k, _v in (("Coat Weight", 0.20), ("Coat Roughness", 0.22)):
+        if _k in _ac.inputs:
+            _ac.inputs[_k].default_value = _v
     M["brass"] = mk("ch_stand", "#8d7a4e", 1.0, 0.38, 0.05, 1400)
     M["steel"] = mk("ch_steel", "#b9b9b6", 1.0, 0.30, 0.04, 1500)
     M["hole"] = mk("ch_hole", "#050506", 0.0, 0.9, 0.0, 900)

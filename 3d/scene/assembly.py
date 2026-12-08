@@ -147,11 +147,22 @@ def build_all():
     placed["buck"] = bk
     # 2S BMS: PCB + two MOSFETs + IC + nickel strips
     x, y, _ = P["PLACE"]["bms"]
-    bm = [box("bms_pcb", (50 * MM, 20 * MM, 1.6 * MM), (0, 0, (z0 + 0.8) * MM), "#0d6b3c", 0.5),
-          box("bms_ic", (5 * MM, 4 * MM, 1.4 * MM), (-8 * MM, 3 * MM, (z0 + 2.3) * MM), "#111111", 0.5),
-          box("bms_fet1", (6 * MM, 5 * MM, 2 * MM), (6 * MM, 4 * MM, (z0 + 2.6) * MM), "#111111", 0.5),
-          box("bms_fet2", (6 * MM, 5 * MM, 2 * MM), (14 * MM, 4 * MM, (z0 + 2.6) * MM), "#111111", 0.5),
-          box("bms_strip", (14 * MM, 4 * MM, 0.3 * MM), (-19 * MM, -6 * MM, (z0 + 1.8) * MM), "#b8b8b0", 0.3)]
+    # sunk 0.15 mm into the deck: sitting exactly on the face left a hairline that read as
+    # a gap, and coincident faces fought in the shadow pass
+    zb = z0 - 0.15
+    bm = [box("bms_pcb", (50 * MM, 20 * MM, 1.6 * MM), (0, 0, (zb + 0.8) * MM), "#0a3f26", 0.55),
+          box("bms_ic", (5 * MM, 4 * MM, 1.4 * MM), (-8 * MM, 3 * MM, (zb + 2.3) * MM), "#141414", 0.5),
+          box("bms_fet1", (6 * MM, 5 * MM, 2 * MM), (6 * MM, 4 * MM, (zb + 2.6) * MM), "#141414", 0.5),
+          box("bms_fet2", (6 * MM, 5 * MM, 2 * MM), (14 * MM, 4 * MM, (zb + 2.6) * MM), "#141414", 0.5),
+          # nickel tab: a thin metal strip off the end of the board. It used to be a pale
+          # patch lying on the face, which read as a white blob or a missing texture
+          box("bms_strip", (5 * MM, 5 * MM, 0.4 * MM), (-26.5 * MM, -6 * MM, (zb + 1.9) * MM), "#8f8f88", 0.35),
+          box("bms_pad1", (3 * MM, 3 * MM, 0.25 * MM), (2 * MM, -6 * MM, (zb + 1.7) * MM), "#9a9a94", 0.4),
+          box("bms_pad2", (3 * MM, 3 * MM, 0.25 * MM), (2 * MM, 2 * MM, (zb + 1.7) * MM), "#9a9a94", 0.4),
+          box("bms_conn", (5 * MM, 9 * MM, 3 * MM), (21 * MM, -3 * MM, (zb + 2.3) * MM), "#1a1a1c", 0.45)]
+    for o in bm:                      # the tab and the pads are metal, not plastic
+        if o.name.startswith(("bms_strip", "bms_pad")):
+            o.data.materials[0].node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 1.0
     group("bms", bm, (x, y), 0, 0)
     placed["bms"] = bm
     # snap-on mounts: black acrylic clips that rise from the top deck and hook over the
@@ -162,7 +173,7 @@ def build_all():
     mm.use_nodes = True
     _mb = mm.node_tree.nodes["Principled BSDF"]
     _mb.inputs["Base Color"].default_value = (*ml.srgb(MOUNT), 1)
-    _mb.inputs["Roughness"].default_value = 0.42
+    _mb.inputs["Roughness"].default_value = 0.58   # matte plastic: 0.42 blew a grey highlight on every clip
 
     def rect_of(objs):
         mn, mx = al.bounds(objs)
@@ -213,9 +224,22 @@ def build_all():
                           ((hx0 + 5.0) * MM, (yy + sgn * 1.5) * MM, (P["TOP_Z"] + 1.0) * MM), MOUNT, 0.42))
             mt.append(box("bracket_%d_t" % (s_ + 2), (2.0 * MM, 4.0 * MM, 6 * MM),
                           ((hx0 + 0.6) * MM, (yy - sgn * 2.0) * MM, (P["TOP_Z"] + 11.0) * MM), MOUNT, 0.42))
+            mt.append(cylx("bracket_%d_screw" % (s_ + 2), 2.55 * MM, 1.0 * MM,
+                           ((hx0 + 7.0) * MM, yy * MM, (P["TOP_Z"] + 12.9) * MM), "#8a8a86", 0.50, 'Z'))
     for o in mt:
         o.data.materials.clear()
         o.data.materials.append(mm)
+    # --- M3 screws: a head and a slot in every mount foot, so the clips read as fastened
+    def screw(x, y, z, tag):
+        out = [cylx("screw_%s" % tag, 2.55 * MM, 1.0 * MM, (x * MM, y * MM, z * MM), "#8a8a86", 0.50, 'Z')]
+        out.append(box("screwslot_%s" % tag, (3.2 * MM, 0.6 * MM, 0.3 * MM),
+                       (x * MM, y * MM, (z + 0.52) * MM), "#2a2a28", 0.60))
+        return out
+    n = 0
+    for o in list(mt):
+        if o.name.endswith("_f"):
+            n += 1
+            mt += screw(o.location.x / MM, o.location.y / MM, o.location.z / MM + 1.4, "m%d" % n)
     group("mounts", mt, (0, 0), 0, 0)
     # The switch bezel is the same black plastic as the deck plate. Give it the deck's
     # own material so the two cannot drift apart in the page's lighting: a probe render
@@ -302,11 +326,21 @@ def main():
     ml.card(sc, "top", ctr + Vector((0, 0, size * 2.4)), (size * 2.0, size * 2.0), 1.05, ctr)
     ml.card(sc, "front", ctr + Vector((0, -size * 2.4, size * 1.0)), (size * 1.7, size * 1.0), 0.50, ctr)
     ml.card(sc, "side", ctr + Vector((size * 2.2, size * 0.5, size * 1.0)), (size * 1.3, size * 0.9), 0.32, ctr)
+    # optional focus/size override so a close-up can be framed without editing the file
+    fo = os.environ.get("FOCUS")
+    if fo:
+        ctr = Vector([float(v) * MM for v in fo.split(",")])
+    if os.environ.get("SIZE"):
+        size = float(os.environ["SIZE"]) * MM
+    ev = lambda k, d: float(os.environ.get(k, d))
     view = os.environ.get("VIEW", "34")
     if view == "top":
         ml.frame(sc, ctr, size, elev=1.45, side=0.0, front=-0.05, dist=2.2, lens=85, fstop=16)
     else:
-        ml.frame(sc, ctr, size, elev=0.5, side=-0.7, front=-0.8, dist=2.3, lens=85, fstop=16)
+        # 85 mm and stepped back until the whole car fits: the near wheel used to crop
+        ml.frame(sc, ctr, size, elev=ev("HERO_ELEV", 0.5), side=ev("HERO_SIDE", -0.7),
+                 front=ev("HERO_FRONT", -0.8), dist=ev("HERO_DIST", 3.2),
+                 lens=ev("HERO_LENS", 85), fstop=16)
     sc.render.filepath = OUT
     bpy.ops.render.render(write_still=True)
     print("DONE", OUT)

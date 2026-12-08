@@ -81,9 +81,10 @@ def mk_clear(name, hexcolor, alpha, rough=0.28):
 
 
 def init():
-    M["rubber"] = mk("wh_rubber", "#141416", 0.0, 0.72, 0.22, 2400)
-    M["yellow"] = mk("wh_yellow", "#f4d400", 0.0, 0.34, 0.05, 1400)
-    M["yellow_d"] = mk("wh_yellow_dark", "#dcbd00", 0.0, 0.40, 0.05, 1200)
+    # tyre: matte rubber, no procedural speckle (the tread blocks carry the detail)
+    M["rubber"] = mk("wh_rubber", "#141416", 0.0, 0.82, 0.0, 2400)
+    M["yellow"] = mk("wh_yellow", "#f4d400", 0.0, 0.30, 0.0, 1400)
+    M["yellow_d"] = mk("wh_yellow_dark", "#dcbd00", 0.0, 0.38, 0.0, 1200)
     M["can"] = mk("wh_can", "#c9c9c6", 1.0, 0.26, 0.04, 1600, 0.30, coat=0.55, coatrough=0.06)
     M["cap"] = mk("wh_cap", "#17171a", 0.0, 0.45, 0.05, 900)
     M["cap_t"] = mk_clear("wh_cap_translucent", "#e6e8e6", 0.42, 0.30)

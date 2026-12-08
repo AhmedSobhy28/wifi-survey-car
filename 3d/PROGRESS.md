@@ -111,3 +111,32 @@ procedural bump, the page model is animated and nobody compares its surface fini
 photo, and baking a normal map this late would risk the GLB and the page wiring for a
 difference only two people would ever see. Do not "fix" it by baking a normal map unless
 that call is made again on purpose.
+
+## 01:02 — second-opinion fix list, blocks 1 to 5
+
+1. Hero camera: lens was already 85 mm; the crop came from distance. Moved back from
+   2.3 to 3.2 car-lengths, same angle. Whole car in frame. Camera now reads ELEV / SIDE /
+   FRONT / DIST / LENS / FOCUS / SIZE from the environment.
+2. Green module (the 2S BMS, not the buck): the "white blob" was `bms_strip`, a pale patch
+   lying on the PCB face. It is now a thin nickel tab off the end of the board, metallic,
+   and the PCB is sunk 0.15 mm into the deck so contact is real and there is no hairline.
+   Added two solder pads and a connector. Board colour darkened from #0d6b3c to #0a3f26.
+3. Surface character: tyres lost the procedural speckle and went to matte rubber (rough
+   0.82), wheel plastic cleaned up, deck keeps the coarse bump and gained a light acrylic
+   coat (0.20 / 0.22), mounts are plain matte plastic (rough 0.58 instead of 0.42, which
+   was blowing a grey highlight on every clip).
+4. L298N screw terminals: the heads were sunk so deep in the wells they disappeared. Now
+   1.70 mm heads standing 0.19 mm proud with a proper slot. Verified in a board close-up.
+5a. Bottom-edge silkscreen read mirrored because the row was turned a half turn; now reads
+   normally from the board's front. Verified.
+5b. OPEN. The cap value is off the bare can top (that was the error), but the sleeve print
+   was attempted twice and did not appear in the verification render, so it is removed
+   rather than left floating. Nothing is printed on the can top now; the sleeve label is
+   the remaining piece.
+6. HC-SR04 transducers: cans up to 16.4 x 12.4 mm, and the face is now a dark mesh disc
+   with two ring grooves behind a bright rim, which is the contrast that makes a transducer
+   read. Not yet checked in a close-up.
+7. PARTIAL. M3 screws (head + slot) in every mount foot and through the HC-SR04 bracket.
+   Still missing: screws through the motor brackets, and standoffs between the plates.
+   At hero scale the mount screws read as bright chips rather than fasteners; the steel is
+   darkened to #8a8a86 / rough 0.50 but this needs one more look.

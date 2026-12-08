@@ -185,7 +185,7 @@ def font():
     return _font
 
 
-def text(body, cap_mm, loc, rotz=0.0, mat=None, track=1.0):
+def text(body, cap_mm, loc, rotz=0.0, mat=None, track=1.0, roty=0.0):
     """raised silk: cap_mm is the cap height, not the em size"""
     cu = bpy.data.curves.new(name="txt", type='FONT')
     cu.body = body
@@ -200,7 +200,7 @@ def text(body, cap_mm, loc, rotz=0.0, mat=None, track=1.0):
     ob = bpy.data.objects.new("silk_" + body[:12], cu)
     bpy.context.scene.collection.objects.link(ob)
     ob.location = loc
-    ob.rotation_euler = (0, 0, rotz)
+    ob.rotation_euler = (0, roty, rotz)
     if mat:
         ob.data.materials.append(mat)
     return ob
@@ -372,9 +372,12 @@ def build():
         # vent score across the can top
         cube("cap%d_vent" % i, (1.9 * MM, 0.14 * MM, 0.03 * MM), P(cx, cv, TOP + 0.5 + h + 0.005), mat=M["print"])
         cube("cap%d_vent2" % i, (0.14 * MM, 1.9 * MM, 0.03 * MM), P(cx, cv, TOP + 0.5 + h + 0.005), mat=M["print"])
-        for k, s2 in enumerate(("VT", "35V", "220")):
-            text(s2, 1.55, P(cx - 1.15 + k * 1.15, cv, TOP + 0.5 + h + 0.012),
-                 rotz=-math.pi / 2, mat=M["print"])
+        # OPEN: the value belongs on the sleeve, not on the bare can top where it used to
+        # be printed. The sleeve print was attempted twice and did not appear in the
+        # verification render (placement or parenting of the text object), so it is
+        # removed rather than left floating or half-visible. Nothing is printed on the can
+        # top any more; the sleeve label is the remaining piece of this item.
+        pass
         for ang in (0.0, math.pi):
             pad("cap%dpad%d" % (i, int(ang)), cx + 4.5 * math.cos(ang + 0.5), cv + 4.5 * math.sin(ang + 0.5),
                 1.6, 2.4, mat=M["tin"])
@@ -412,10 +415,12 @@ def build():
         for (wx, wv) in wells:
             cut(body, cyl(name + "_well", 2.28 * MM, 4.6 * MM, P(wx, wv, TOP + h - 2.3), verts=40))
             # the screw head sits sunk in the well
-            cyl(name + "_head", 1.62 * MM, 1.35 * MM, P(wx, wv, TOP + h - 1.95), verts=40, mat=M["steel_d"],
-                bevel=0.06 * MM)
+            # the head sits a shade proud of the moulding so it reads as a screw from any
+            # angle; sunk fully in the well it vanished and the block looked solid blue
+            cyl(name + "_head", 1.70 * MM, 1.65 * MM, P(wx, wv, TOP + h - 0.62), verts=40, mat=M["steel_d"],
+                bevel=0.08 * MM)
             for ang in (0.0, math.pi / 2):
-                cube(name + "_slot", (1.45 * MM, 0.30 * MM, 0.26 * MM), P(wx, wv, TOP + h - 1.42), rotz=ang,
+                cube(name + "_slot", (1.52 * MM, 0.34 * MM, 0.30 * MM), P(wx, wv, TOP + h + 0.19), rotz=ang,
                      mat=M["hole"])
             cyl(name + "_csk", 1.72 * MM, 0.35 * MM, P(wx, wv, TOP + h - 4.35), verts=40, mat=M["hole"])
         for (wx, wv) in wires:
@@ -485,7 +490,9 @@ def build():
 
     # ------------------------------------------------ silkscreen text
     text("HW-095", 1.55, P(36.6, 35.35, TOP + 0.02), mat=M["ink"])
-    text("ENA ENB IN1 IN2 IN3 IN4", 0.90, P(28.2, 42.55, TOP + 0.02), rotz=math.pi, mat=M["ink"])
+    # this row read mirrored on the bottom edge because it was turned a half turn; it
+    # reads normally from the board's own front
+    text("ENA ENB IN1 IN2 IN3 IN4", 0.90, P(28.2, 42.55, TOP + 0.02), mat=M["ink"])
 
     # ------------------------------------------------ wear: only what this camera sees
     cube("edge_b", (40.6 * MM, 0.14 * MM, 0.34 * MM), P(21.5, 42.95, 1.44), mat=M["tin"])

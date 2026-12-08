@@ -216,13 +216,18 @@ def build():
         _mb.inputs["Specular IOR Level"].default_value = 0.06
     M["mask"] = mk("mask_blue", "#12406e", 0.0, 0.42, 0.08, 620, var=0.10)
     M["can"] = mk("turned_alu", "#d9d9d6", 1.0, 0.11, 0.03, 1600, var=0.05)
+    M["face"] = mk("mesh_face", "#2b2b2a", 0.55, 0.62, 0.02, 1800)
     # ---------------- PCB 45 x 20 x 1.6
     pcb = cube("pcb", (0.045, 0.020, T), (0.0, 0.0, T / 2), bevel=0.0004, mat=M["mask"])
     # ---------------- two transducers, 16 mm cans, 12 mm tall
     for i, cx in enumerate((-0.0110, 0.0110)):
-        can_mesh("tr%d_can" % i, 0.0080, 0.0116, (cx, 0.0010, TOP + 0.0058), M["can"])
-        cyl("tr%d_mesh" % i, 0.0070, 0.0003, (cx, 0.0010, TOP + 0.0121), verts=96, mat=M["mesh"])
-        fillet("tr%d_rim" % i, 0.0077, 0.00045, (cx, 0.0010, TOP + 0.0117), M["can"])
+        can_mesh("tr%d_can" % i, 0.0082, 0.0124, (cx, 0.0010, TOP + 0.0062), M["can"])
+        # the face of a real transducer is a dark mesh behind a bright rim: without that
+        # contrast the can reads as a white dome
+        cyl("tr%d_mesh" % i, 0.0072, 0.0006, (cx, 0.0010, TOP + 0.0116), verts=96, mat=M["face"])
+        cyl("tr%d_groove1" % i, 0.0052, 0.0005, (cx, 0.0010, TOP + 0.0119), verts=96, mat=M["face"])
+        cyl("tr%d_groove2" % i, 0.0030, 0.0005, (cx, 0.0010, TOP + 0.0121), verts=96, mat=M["face"])
+        fillet("tr%d_rim" % i, 0.0079, 0.00045, (cx, 0.0010, TOP + 0.0123), M["can"])
     # ---------------- corner mounting holes
     for sx in (-1, 1):
         for sy in (-1, 1):
