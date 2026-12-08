@@ -138,8 +138,8 @@ def srgb(hexstr):
 PALETTES = {
     "l298n": {
         # the module in the reference photo is the red HW-095 board, not the green one
-        "green":    dict(color="#6d0d15", metallic=0.0, rough=0.40, bump=0.09, scale=650),   # red solder mask
-        "aluminum": dict(color="#1a1a1c", metallic=1.0, rough=0.40, bump=0.05, scale=900),   # black anodised heatsink
+        "green":    dict(color="#5f0b12", metallic=0.0, rough=0.40, bump=0.09, scale=650),   # red solder mask
+        "aluminum": dict(color="#1a1a1c", metallic=1.0, rough=0.48, bump=0.05, scale=900),   # black anodised heatsink
         "blue":     dict(color="#0a2b52", metallic=0.0, rough=0.42, bump=0.10, scale=600),   # blue nylon terminal blocks
         "black":    dict(color="#0d0d10", metallic=0.0, rough=0.34, bump=0.06, scale=800),   # cap sleeves, IC body, headers
         "steel":    dict(color="#9a9a98", metallic=1.0, rough=0.30, bump=0.04, scale=1100),  # diode leads, screws
@@ -281,7 +281,7 @@ def build(path, out, W, S, palette=None):
     tune_materials(objs)
     if palette:
         author_palette(objs, palette)
-        repaint_silkscreen(objs, mask_color="#6d0d15", ink="#e9e9e5")
+        repaint_silkscreen(objs, mask_color="#5f0b12", ink="#e9e9e5")
     setup_world(sc, 0.6)
     ground(sc, ctr, size, mn.z - size*0.004)
 

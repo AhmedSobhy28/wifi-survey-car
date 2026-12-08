@@ -132,6 +132,14 @@ Still wrong on this part, in order of how much it costs:
 3. No sleeve printing on the capacitors (220 35V VT), no HW-095 marking, no 6-pin header along the bottom edge.
 4. The render is still overlit and flat; the red reads lighter than the photograph. Light energy and exposure need work before any surface detail matters.
 
+## L298N closed for now (2026-12-08)
+
+`3d/scene/l298n_build.py` imports the CC0 module, deletes the asset's two terminal blocks, and adds what the real board has: four KF301-style blocks (2-pin and 3-pin on each side), eight M7 diodes with nickel bands, a 6-pin programming header, and a generated sleeve print for the capacitors (`lib/sleeve.png`, white ink mixed over the black sleeve). Palette from the photograph, silkscreen repainted as a mask. Render 3d/renders/l298n-current.png, comparison 3d/renders/l298n-compare.png.
+
+Honest verdict: the layout, the palette and the parts now match the reference. It does not pass the gate at 1:1. The terminal blocks read as smooth plastic boxes because the wire windows and screw wells are modelled but too shallow to catch light; the eight diodes are in the geometry but sit under the heatsink overhang from this camera, so they do nothing for the silhouette; the surfaces are still uniformly clean. Parked here on the parent's instruction to stop polishing one board. Revisit only if the assembly scene shows this part up close.
+
+Next: the remaining parts, each with a reference-versus-render comparison.
+
 ## Next
 
 1. L298N module, then the TT gear motor, the wheel, the chassis plate, the 18650 cell and holder, the MPU6050, the HC-SR04, the jumper wires. One file per component in `3d/scene/`, one `.blend` in `3d/lib/`, one render in `3d/renders/`.
