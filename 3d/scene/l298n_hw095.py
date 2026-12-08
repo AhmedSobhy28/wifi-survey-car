@@ -107,6 +107,7 @@ def init():
     M["blue"] = mk("nylon_blue", "#123f7a", 0.0, 0.44, 0.05, 620, var=0.06, spec=0.32)
     M["steel"] = mk("steel_screw", "#8a8c8e", 1.0, 0.36, 0.03, 1400, var=0.10)
     M["tin"] = mk("solder_tin", "#b6b7b4", 1.0, 0.30, 0.05, 1600)
+    M["tin_d"] = mk("tin_dull", "#9a9b98", 1.0, 0.42, 0.05, 1600)
     M["alu"] = mk("alu_bright", "#c6c7c2", 1.0, 0.24, 0.03, 900, var=0.06)
     M["alu_top"] = mk("alu_can_top", "#a2a39e", 1.0, 0.46, 0.06, 700, var=0.10)
     M["epoxy"] = mk("epoxy_black", "#0c0c10", 0.0, 0.52, 0.02, 900, spec=0.32)
@@ -117,6 +118,9 @@ def init():
     M["hole"] = mk("hole_dark", "#050506", 0.0, 0.8, 0.0)
     M["tan"] = mk("ceramic_tan", "#8d6b4a", 0.0, 0.5, 0.04, 900)
     M["tab"] = mk("tab_metal", "#d9dad5", 0.35, 0.26, 0.02, 1300)
+    M["scuff"] = mk("mask_scuff", "#b05460", 0.0, 0.30, 0.03, 900)
+    M["dust"] = mk("dust", "#2b2721", 0.0, 0.72, 0.05, 1400)
+    M["steel_d"] = mk("steel_dark", "#5c5e60", 1.0, 0.42, 0.03, 1400, var=0.10)
     M["green"] = mk("smd_green", "#3f6b3a", 0.0, 0.45, 0.04, 900)
 
 
@@ -294,20 +298,20 @@ def build():
          P((HSX0 + HSX1) / 2, (HSV0 + 5.0) / 2, TOP + 0.8), bevel=0.10 * MM, mat=M["anod"])
     for i in range(7):
         x = 6.35 + i * 4.70
-        cube("hs_fin%d" % i, (1.05 * MM, (5.0 - HSV0) * MM, (HS_TOP - 3.2) * MM),
+        cube("hs_fin%d" % i, (1.00 * MM, (5.0 - HSV0) * MM, (HS_TOP - 3.2) * MM),
              P(x, (HSV0 + 5.0) / 2, 3.2 + (HS_TOP - 3.2) / 2), bevel=0.09 * MM, mat=M["anod"])
     # the two outer walls run forward past the fins, the chip sits between them
-    for x0, x1 in ((HSX0, 8.2), (33.0, HSX1)):
-        cube("hs_wall", ((x1 - x0) * MM, (13.4 - HSV1) * MM, (HS_TOP - 1.6) * MM),
-             P((x0 + x1) / 2, (HSV1 + 13.4) / 2, 1.6 + (HS_TOP - 1.6) / 2), bevel=0.14 * MM, mat=M["anod"])
+    for x0, x1 in ((HSX0, 6.9), (34.6, HSX1)):
+        cube("hs_wall", ((x1 - x0) * MM, (13.4 - HSV0) * MM, (HS_TOP - 1.6) * MM),
+             P((x0 + x1) / 2, (HSV0 + 13.4) / 2, 1.6 + (HS_TOP - 1.6) / 2), bevel=0.32 * MM, seg=3, mat=M["anod"])
 
     # ------------------------------------------------ Multiwatt15 bolted to the front face
-    body_v0, body_v1 = 6.6, 12.2
-    cube("chip_body", (21.2 * MM, (body_v1 - body_v0) * MM, 4.8 * MM),
-         P(20.5, (body_v0 + body_v1) / 2, 4.4 + 2.4), bevel=0.10 * MM, mat=M["epoxy"])
-    # moulded step along the top edge of the package
-    cube("chip_step", (21.0 * MM, 0.9 * MM, 0.7 * MM),
-         P(20.5, body_v0 + 0.45, 4.4 + 4.8 - 0.35), bevel=0.08 * MM, mat=M["epoxy2"])
+    body_v0, body_v1 = 6.9, 11.5
+    cube("chip_body", (21.2 * MM, (body_v1 - body_v0) * MM, 2.4 * MM),
+         P(20.5, (body_v0 + body_v1) / 2, 4.4 + 1.2), bevel=0.12 * MM, mat=M["epoxy"])
+    # the moulded lip along the top edge, the only bright line on the package
+    cube("chip_lip", (21.0 * MM, 0.55 * MM, 0.40 * MM),
+         P(20.5, body_v0 + 0.28, 4.4 + 2.4 - 0.20), bevel=0.07 * MM, mat=M["epoxy2"])
     # bright tab, clamped under a screw
     cube("chip_tab", (15.9 * MM, 1.70 * MM, 1.0 * MM), P(21.45, 5.80, 5.1), bevel=0.07 * MM, mat=M["tab"])
     cyl("tab_screw", 1.10 * MM, 0.60 * MM, P(21.45, 5.80, 5.75), verts=40, mat=M["tab"], bevel=0.03 * MM)
@@ -319,9 +323,9 @@ def build():
     for i in range(15):
         x = 12.3 + i * 1.28
         # horizontal run out of the package
-        cube("pin%d" % i, (0.52 * MM, 3.9 * MM, 0.26 * MM), P(x, 13.6, 4.55), mat=M["tin"])
+        cube("pin%d" % i, (0.52 * MM, 4.0 * MM, 0.26 * MM), P(x, 13.5, 4.55), mat=M["tin_d"])
         # the bend and the drop to the board
-        cube("pind%d" % i, (0.52 * MM, 0.28 * MM, 2.9 * MM), P(x, 15.55, 3.10), mat=M["tin"])
+        cube("pind%d" % i, (0.52 * MM, 0.28 * MM, 2.9 * MM), P(x, 15.55, 3.10), mat=M["tin_d"])
         pad("pinpad%d" % i, x, 16.85, 0.85, 1.15, mat=M["tin"], fil=0.20)
         fillet("pinfil%d" % i, 0.34 * MM, 0.10 * MM, P(x, 16.0, TOP + 0.10), M["tin"], scale=(1, 1.4, 1))
 
@@ -331,32 +335,28 @@ def build():
     line("chip_silk_e", 31.3, 6.5, 31.3, 12.6, 0.16, TOP + 0.02, M["inkworn"])
 
     # ------------------------------------------------ electrolytic capacitors
-    for i, (cx, cv, tilt) in enumerate(((14.9, 25.3, (0.10, -0.05)), (27.6, 33.5, (-0.09, -0.06)))):
-        r, h = 3.50, 10.4
-        cyl("cap%d_base" % i, 4.05 * MM, 0.5 * MM, P(cx, cv, TOP + 0.25), verts=56, mat=M["epoxy"])
-        body = cyl("cap%d_can" % i, r * MM, h * MM, P(cx, cv, TOP + 0.5 + h / 2), verts=64, mat=M["alu"], bevel=0.12 * MM)
-        # the black sleeve covers the can sides, the aluminium top stays bare
-        sl = cyl("cap%d_sleeve" % i, (r + 0.06) * MM, (h - 1.5) * MM, P(cx, cv, TOP + 0.5 + (h - 1.5) / 2),
+    for i, (cx, cv) in enumerate(((14.9, 25.3), (27.6, 33.5))):
+        r, h = 3.42, 10.6
+        # black plastic base, the can sits in it
+        cyl("cap%d_base" % i, 4.00 * MM, 0.55 * MM, P(cx, cv, TOP + 0.27), verts=56, mat=M["epoxy"])
+        # bare aluminium can, value printed on the top
+        cyl("cap%d_can" % i, r * MM, h * MM, P(cx, cv, TOP + 0.5 + h / 2), verts=64, mat=M["alu_top"], bevel=0.10 * MM)
+        # sleeve tube, its rim standing 0.5 mm proud of the can top: the far inner
+        # wall is the dark crescent the photo shows on the far side of each cap
+        sl = cyl("cap%d_sleeve" % i, (r + 0.30) * MM, (h + 0.5) * MM, P(cx, cv, TOP + 0.5 + (h + 0.5) / 2),
                  verts=64, mat=M["epoxy2"])
-        cut(sl, cyl("slcut", (r - 0.12) * MM, (h) * MM, P(cx, cv, TOP + 0.5 + (h - 1.5) / 2), verts=64))
-        cyl("cap%d_top" % i, (r - 0.10) * MM, 0.22 * MM, P(cx, cv, TOP + 0.5 + h - 0.11), verts=64, mat=M["alu_top"])
+        cut(sl, cyl("slcut", r * MM, (h + 1.6) * MM, P(cx, cv, TOP + 0.5 + (h + 0.5) / 2), verts=64))
         # vent score across the can top
-        cube("cap%d_vent" % i, (1.9 * MM, 0.13 * MM, 0.03 * MM), P(cx, cv, TOP + 0.5 + h), mat=M["print"])
-        cube("cap%d_vent2" % i, (0.13 * MM, 1.9 * MM, 0.03 * MM), P(cx, cv, TOP + 0.5 + h), mat=M["print"])
-        # value printed on the can top, rotated as in the photo
+        cube("cap%d_vent" % i, (1.9 * MM, 0.14 * MM, 0.03 * MM), P(cx, cv, TOP + 0.5 + h + 0.005), mat=M["print"])
+        cube("cap%d_vent2" % i, (0.14 * MM, 1.9 * MM, 0.03 * MM), P(cx, cv, TOP + 0.5 + h + 0.005), mat=M["print"])
         for k, s2 in enumerate(("VT", "35V", "220")):
-            text(s2, 1.55, P(cx + 1.15 - k * 1.15, cv, TOP + 0.5 + h + 0.012),
-                 rotz=math.pi / 2, mat=M["print"])
-        # tilt the can a touch, as the photo shows
-        for ob in [o for o in bpy.data.objects if o.name.startswith("cap%d_" % i)]:
-            ob.rotation_euler = (tilt[1], tilt[0], 0)
-        # pads and fillets
+            text(s2, 1.55, P(cx - 1.15 + k * 1.15, cv, TOP + 0.5 + h + 0.012),
+                 rotz=-math.pi / 2, mat=M["print"])
         for ang in (0.0, math.pi):
-            pad("cap%dpad%d" % (i, int(ang)), cx + 4.6 * math.cos(ang + 0.5), cv + 4.6 * math.sin(ang + 0.5),
+            pad("cap%dpad%d" % (i, int(ang)), cx + 4.5 * math.cos(ang + 0.5), cv + 4.5 * math.sin(ang + 0.5),
                 1.6, 2.4, mat=M["tin"])
-        fillet("cap%d_fil" % i, 3.7 * MM, 0.16 * MM, P(cx, cv, TOP + 0.06), M["tin"], scale=(1, 1, 0.5))
-        # silk ring
-        fillet("cap%d_silk" % i, 4.15 * MM, 0.09 * MM, P(cx, cv, TOP + 0.012), M["ink"], scale=(1, 1, 0.22))
+        fillet("cap%d_fil" % i, 3.55 * MM, 0.16 * MM, P(cx, cv, TOP + 0.06), M["tin"], scale=(1, 1, 0.5))
+        fillet("cap%d_silk" % i, 4.10 * MM, 0.09 * MM, P(cx, cv, TOP + 0.012), M["ink"], scale=(1, 1, 0.22))
 
     # ------------------------------------------------ eight SMA diodes
     for i in range(4):
@@ -389,7 +389,7 @@ def build():
         for (wx, wv) in wells:
             cut(body, cyl(name + "_well", 2.28 * MM, 4.6 * MM, P(wx, wv, TOP + h - 2.3), verts=40))
             # the screw head sits sunk in the well
-            cyl(name + "_head", 1.62 * MM, 1.35 * MM, P(wx, wv, TOP + h - 3.85), verts=40, mat=M["steel"],
+            cyl(name + "_head", 1.62 * MM, 1.35 * MM, P(wx, wv, TOP + h - 3.85), verts=40, mat=M["steel_d"],
                 bevel=0.06 * MM)
             for ang in (0.0, math.pi / 2):
                 cube(name + "_slot", (1.45 * MM, 0.30 * MM, 0.26 * MM), P(wx, wv, TOP + h - 3.30), rotz=ang,
@@ -463,6 +463,31 @@ def build():
     # ------------------------------------------------ silkscreen text
     text("HW-095", 1.55, P(36.6, 35.35, TOP + 0.02), mat=M["ink"])
     text("ENA ENB IN1 IN2 IN3 IN4", 0.90, P(28.2, 42.55, TOP + 0.02), rotz=math.pi, mat=M["ink"])
+
+    # ------------------------------------------------ wear: only what this camera sees
+    cube("edge_b", (40.6 * MM, 0.14 * MM, 0.34 * MM), P(21.5, 42.95, 1.44), mat=M["tin"])
+    cube("edge_r", (0.14 * MM, 40.2 * MM, 0.34 * MM), P(42.95, 21.5, 1.44), mat=M["tin"])
+    for k in range(9):
+        cube("edge_bb%d" % k, ((1.1 + 0.5 * (k % 3)) * MM, 0.22 * MM, 0.42 * MM),
+             P(2.6 + k * 4.6, 42.93, 1.46), mat=M["tin"])
+    for k in range(8):
+        cube("edge_rr%d" % k, (0.22 * MM, (1.0 + 0.6 * (k % 3)) * MM, 0.42 * MM),
+             P(42.93, 2.8 + k * 5.3, 1.46), mat=M["tin"])
+    for k, (x, v, ln, ang) in enumerate(((-0.22, 19.9, 2.6, 0.30), (0.45, 12.2, 1.9, -0.55),
+                                         (-0.15, 27.4, 1.4, 0.10), (0.30, 36.6, 2.2, -0.25),
+                                         (0.05, 8.9, 1.6, 0.70), (-0.35, 41.2, 1.2, 0.15),
+                                         (0.55, 33.0, 1.8, 0.45), (-0.10, 23.4, 1.1, -0.35))):
+        cube("scuff%d" % k, (ln * MM, 0.07 * MM, 0.012 * MM), P(x, v, TOP + 0.012), rotz=ang, mat=M["scuff"])
+    for k, (x, v) in enumerate(((0.9, 35.9), (4.2, 36.4), (20.4, 36.0), (7.4, 22.9),
+                                (34.9, 23.3), (35.2, 33.8), (4.6, 34.0), (21.0, 42.6),
+                                (11.8, 36.1), (17.6, 36.2), (35.0, 41.9), (2.0, 25.6))):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=(0.10 + 0.05 * (k % 3)) * MM, location=P(x, v, TOP + 0.02))
+        d = bpy.context.object
+        d.name = "dust%d" % k
+        d.scale = (1.0, 1.4, 0.35)
+        d.data.materials.append(M["dust"])
+    for k, (x, v, ln, ang) in enumerate(((6.6, 1.2, 1.6, 0.2), (12.2, 4.4, 1.1, -0.4), (28.4, 2.0, 1.4, 0.5))):
+        cube("nick%d" % k, (ln * MM, 0.06 * MM, 0.06 * MM), P(x, v, 9.4), rotz=ang, mat=M["steel"])
 
 
 def main():
