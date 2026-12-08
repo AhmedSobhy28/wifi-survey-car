@@ -84,6 +84,23 @@ Comparison sheet: `3d/renders/board-compare.png`, the real part above the model.
 - Silkscreen orientation is wrong here (mirrored). The mirror on X in `label()` is right for the board's etch and wrong for this scene: check the text per scene against the camera, do not copy the flag.
 - No copper, no solder fillets, no castellations on the module, no micro-texture on the red mask.
 
+## The CC0 asset route (2026-12-08)
+
+The Innerscene 3D Parts Library publishes CC0 GLB models of most of this parts list, modelled at real-world scale in metres. Downloaded into `3d/assets/`. Measured on import:
+
+| Asset | Objects | Triangles | Size (mm) |
+| --- | --- | --- | --- |
+| ESP32 DevKit board | 147 | 12,744 | 51.5 x 28.3 x 10.5 |
+| L298N module | 54 | 4,562 | 43.0 x 43.0 x 24.6 |
+| TT yellow gear motor | 10 | 1,228 | 68.9 x 41.5 x 20.0 |
+| Ultrasonic module | 43 | 7,060 | 45.2 x 20.2 x 22.1 |
+| 2WD robot car kit | 21 | 3,168 | 190.0 x 210.3 x 71.0 |
+| Jumper wire bundle | 50 | 22,540 | 216.8 x 31.2 x 2.5 |
+
+Verdict so far: geometry and silkscreen are better than the hand-built versions (the ESP32 carries a 2K silkscreen texture and 30 individual GPIO pads, pins and insulators; the L298N has the real terminal clamps and printed labels). The materials are flat and the metals read wrong without a proper environment, so the plan is: import the CC0 geometry, keep our own material set, spend the time on surface response, the scene and the disassembly.
+
+`3d/scene/glbcheck.py` renders any GLB on the standard rig for judging; `3d/scene/glbstats.py` prints objects, triangles, dimensions and material names.
+
 ## Next
 
 1. L298N module, then the TT gear motor, the wheel, the chassis plate, the 18650 cell and holder, the MPU6050, the HC-SR04, the jumper wires. One file per component in `3d/scene/`, one `.blend` in `3d/lib/`, one render in `3d/renders/`.
