@@ -25,22 +25,30 @@ PARAMS = dict(
     AXLE_Z=32.6,              # wheel centre height = tyre radius
     MOT_Y=86.0,               # wheel centre distance from centreline
     MOT_X=-50.0,              # axle position along the car
-    TOP_Z=15.5 + 4.2 + 30.0 + 4.2,        # top face of the top deck
-    DECK_Z=15.5 + 4.2,        # top face of the bottom plate
+    TOP_Z=15.5 + 3.0 + 30.0 + 3.0,        # top face of the top deck
+    DECK_Z=15.5 + 3.0,        # top face of the bottom plate
     PLACE={                   # name: (x, y, rotZ deg)   z comes from the deck it sits on
-        "l298n": (-8.0, 0.0, 0.0),
-        "esp32": (38.0, 0.0, 0.0),
-        "hcsr04": (82.0, 0.0, "stand"),
-        "battery": (40.0, 0.0, 0.0),
-        "buck": (-70.0, -34.0, 0.0),
-        "bms": (-68.0, 34.0, 0.0),
+        "board": (-20.0, 0.0, 0.0),
+        "esp32": (30.0, 0.0, 0.0),
+        "hcsr04": (62.0, 0.0, "stand"),
+        "battery_holder": (40.0, 0.0, 0.0),
+        "buck": (-52.0, 46.0, 0.0),
+        "bms": (-52.0, -46.0, 0.0),
     },
 )
 
 
+ROOT = None
+
+
 def group(name, objs, loc, rotz=0.0, z=0.0):
+    global ROOT
+    if ROOT is None:
+        ROOT = bpy.data.objects.new("root", None)
+        bpy.context.scene.collection.objects.link(ROOT)
     e = bpy.data.objects.new(name, None)
     bpy.context.scene.collection.objects.link(e)
+    e.parent = ROOT
     e.location = (loc[0] * MM, loc[1] * MM, z * MM)
     if rotz == "stand":   # orig x->y, y->z, z->x: board upright, transducers face +x
         from mathutils import Quaternion
@@ -80,15 +88,18 @@ def build_all():
     ch = al.load_part("chassis_hw.py")
     group("chassis", ch, (0, 0), 0, P["CHASSIS_Z0"])
     # motors + wheels (the part script builds a pair-in-one: wheel at x=0, motor out along +x)
-    for side, rz in (("L", 90.0), ("R", -90.0)):
-        mo = al.load_part("motor_hw.py", ("build",))
-        group("motor_wheel_" + side, mo, (P["MOT_X"], -P["MOT_Y"] if side == "L" else P["MOT_Y"]), rz, P["AXLE_Z"])
-    for key, fn in (("l298n", "l298n_hw095.py"), ("esp32", "esp32_hw.py"), ("hcsr04", "hcsr04_hw.py"),
-                    ("battery", "battery_hw.py")):
+    for side, rz in (("l", 90.0), ("r", -90.0)):
+        loc = (P["MOT_X"], -P["MOT_Y"] if side == "l" else P["MOT_Y"])
+        wh = al.load_part("motor_hw.py", ("build_wheel",))
+        group("wheel_" + side, wh, loc, rz, P["AXLE_Z"])
+        mo = al.load_part("motor_hw.py", ("build_motor",))
+        group("motor_" + side, mo, loc, rz, P["AXLE_Z"])
+    for key, fn in (("board", "l298n_hw095.py"), ("esp32", "esp32_hw.py"), ("hcsr04", "hcsr04_hw.py"),
+                    ("battery_holder", "battery_hw.py")):
         objs = al.load_part(fn)
         mn, mx = al.bounds(objs)
         x, y, rz = P["PLACE"][key]
-        z = P["DECK_Z"] if key == "battery" else P["TOP_Z"]
+        z = P["DECK_Z"] if key == "battery_holder" else P["TOP_Z"]
         if key == "hcsr04":
             z = P["TOP_Z"] + 10.0
         # centre the footprint on (x, y) in the part's own frame before placing
@@ -98,19 +109,40 @@ def build_all():
                 o.location -= Vector((c.x, c.y, 0))
                 o.location.z -= mn.z * 0 
         group(key, objs, (x, y), rz, z)
-    # placeholders: cells in the holder, buck module, BMS, ball caster
-    bx, by, _ = P["PLACE"]["battery"]
+    # cells in the holder (2S pack): wrapped cylinders, positive end proud, in series
+    bx, by, _ = P["PLACE"]["battery_holder"]
+    cells = []
     for sy in (-1, 1):
-        cylx("cell%d" % sy, 9.0 * MM, 65.0 * MM, (bx * MM, (by + sy * 20.0) * MM, (P["DECK_Z"] + 11.0) * MM), "#2a5fa8", 0.35)
+        cy = (by + sy * 20.0) * MM
+        cz = (P["DECK_Z"] + 11.0) * MM
+        cells.append(cylx("cell_body", 9.0 * MM, 65.0 * MM, (bx * MM, cy, cz), "#1f5fae", 0.35))
+        cells.append(cylx("cell_pos", 3.5 * MM, 2.0 * MM, ((bx + 33.5) * MM, cy, cz), "#c9c9c4", 0.25))
+        cells.append(cylx("cell_neg", 8.6 * MM, 1.0 * MM, ((bx - 32.8) * MM, cy, cz), "#9a9a96", 0.3))
+        cells.append(cylx("cell_band", 9.1 * MM, 5.0 * MM, ((bx + 20) * MM, cy, cz), "#e8e8e4", 0.4))
+    group("cells", cells, (0, 0), 0, 0)
+    # buck module (fixed 5V, USB-out board style): PCB + coil + two caps + USB-A shell
     x, y, _ = P["PLACE"]["buck"]
-    box("buck_placeholder", (43 * MM, 21 * MM, 14 * MM), (x * MM, y * MM, (P["TOP_Z"] + 7.0) * MM), "#2a4d7a")
+    z0 = P["TOP_Z"]
+    bk = [box("buck_pcb", (43 * MM, 21 * MM, 1.6 * MM), (0, 0, (z0 + 0.8) * MM), "#1b4f9c", 0.5),
+          box("buck_coil", (10 * MM, 10 * MM, 7 * MM), (-8 * MM, 0, (z0 + 5.1) * MM), "#1a1a1a", 0.6),
+          cylx("buck_cap1", 3.2 * MM, 8 * MM, (8 * MM, 5 * MM, (z0 + 5.6) * MM), "#1d1d22", 0.4, 'Z'),
+          cylx("buck_cap2", 3.2 * MM, 8 * MM, (8 * MM, -5 * MM, (z0 + 5.6) * MM), "#1d1d22", 0.4, 'Z'),
+          box("buck_usb", (14 * MM, 13 * MM, 6 * MM), (17 * MM, 0, (z0 + 4.6) * MM), "#c8c8c4", 0.3)]
+    group("buck", bk, (x, y), 0, 0)
+    # 2S BMS: PCB + two MOSFETs + IC + nickel strips
     x, y, _ = P["PLACE"]["bms"]
-    box("bms_placeholder", (50 * MM, 20 * MM, 4 * MM), (x * MM, y * MM, (P["TOP_Z"] + 2.0) * MM), "#2d4a3a")
-    # nub caster
-    cx = 88.0
-    cylx("caster_post", 4.0 * MM, 8 * MM, (cx * MM, 0, (P["CHASSIS_Z0"] - 3.0) * MM), "#d8d8d4", 0.3, 'Z')
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=8.0 * MM, location=(cx * MM, 0, 8.0 * MM))
-    bpy.context.object.name = "caster_ball"
+    bm = [box("bms_pcb", (50 * MM, 20 * MM, 1.6 * MM), (0, 0, (z0 + 0.8) * MM), "#0d6b3c", 0.5),
+          box("bms_ic", (5 * MM, 4 * MM, 1.4 * MM), (-8 * MM, 3 * MM, (z0 + 2.3) * MM), "#111111", 0.5),
+          box("bms_fet1", (6 * MM, 5 * MM, 2 * MM), (6 * MM, 4 * MM, (z0 + 2.6) * MM), "#111111", 0.5),
+          box("bms_fet2", (6 * MM, 5 * MM, 2 * MM), (14 * MM, 4 * MM, (z0 + 2.6) * MM), "#111111", 0.5),
+          box("bms_strip", (14 * MM, 4 * MM, 0.3 * MM), (-19 * MM, -6 * MM, (z0 + 1.8) * MM), "#b8b8b0", 0.3)]
+    group("bms", bm, (x, y), 0, 0)
+    # nub caster (placeholder: ball on post)
+    cx = 70.0
+    cp = [cylx("caster_post", 4.0 * MM, 8 * MM, (0, 0, (P["CHASSIS_Z0"] - 3.0) * MM), "#d8d8d4", 0.3, 'Z')]
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=8.0 * MM, location=(0, 0, 8.0 * MM))
+    bl = bpy.context.object; bl.name = "caster_ball"; cp.append(bl)
+    group("caster", cp, (cx, 0), 0, 0)
 
 
 def main():
@@ -128,40 +160,39 @@ def main():
     print('BOUNDS_MM', [round(v * 1000) for v in mn], [round(v * 1000) for v in mx])
     if GLB:
         import bmesh
-        # merge by material (world transforms baked), then weld
-        for o in list(bpy.data.objects):
-            if o.type == 'MESH' and o.parent is not None:
-                mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw
-        by = {}
-        for o in [o for o in bpy.data.objects if o.type == 'MESH']:
-            bpy.context.view_layer.objects.active = o
-            for md in list(o.modifiers):
-                try:
-                    bpy.ops.object.modifier_apply(modifier=md.name)
-                except Exception:
-                    pass
-            if len(o.material_slots) == 1 and o.material_slots[0].material:
-                by.setdefault(o.material_slots[0].material.name, []).append(o)
-        for mname, lst in by.items():
-            if len(lst) < 2:
-                continue
-            bpy.ops.object.select_all(action='DESELECT')
-            for o in lst:
-                o.select_set(True)
-            bpy.context.view_layer.objects.active = lst[0]
-            bpy.ops.object.join()
-        for o in [o for o in bpy.data.objects if o.type == 'MESH']:
-            bpy.context.view_layer.objects.active = o
-            bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-            bpy.ops.mesh.remove_doubles(threshold=2e-6)
-            bpy.ops.object.mode_set(mode='OBJECT')
+        DECR = {"wheel_l": 0.6, "wheel_r": 0.6, "board": 0.25, "chassis": 0.4}
+        tot0 = sum(len(o.data.polygons) for o in objs)
+        for e in [o for o in bpy.data.objects if o.type == 'EMPTY']:
+            kids = [o for o in e.children if o.type == 'MESH']
+            by = {}
+            for o in kids:
+                bpy.context.view_layer.objects.active = o
+                for md in list(o.modifiers):
+                    try:
+                        bpy.ops.object.modifier_apply(modifier=md.name)
+                    except Exception:
+                        pass
+                if len(o.material_slots) == 1 and o.material_slots[0].material:
+                    by.setdefault(o.material_slots[0].material.name, []).append(o)
+            for mname, lst in by.items():
+                if len(lst) < 2:
+                    continue
+                bpy.ops.object.select_all(action='DESELECT')
+                for o in lst:
+                    o.select_set(True)
+                bpy.context.view_layer.objects.active = lst[0]
+                bpy.ops.object.join()
+            ratio = float(os.environ.get("DEC", "1")) if "DEC" in os.environ else 1.0
+            ratio = DECR.get(e.name, 0.3) if ratio < 1.0 else 1.0
+            for o in [o for o in e.children if o.type == 'MESH']:
+                bpy.context.view_layer.objects.active = o
+                bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+                bpy.ops.mesh.remove_doubles(threshold=2e-6)
+                bpy.ops.object.mode_set(mode='OBJECT')
+                if ratio < 1.0 and len(o.data.polygons) > 200:
+                    md = o.modifiers.new("dec", 'DECIMATE'); md.ratio = ratio
         objs = [o for o in bpy.data.objects if o.type == 'MESH']
         print("MESHES_AFTER", len(objs))
-        tot0 = sum(len(o.data.polygons) for o in objs)
-        for o in objs:
-            n = len(o.data.polygons)
-            if n > 200 and float(os.environ.get('DEC', '1')) < 1.0:
-                md = o.modifiers.new("dec", 'DECIMATE'); md.ratio = float(os.environ.get("DEC", "0.4"))
         print("POLYS_BEFORE", tot0)
         bpy.ops.export_scene.gltf(filepath=GLB, export_format='GLB', export_apply=True, export_draco_mesh_compression_enable=bool(os.environ.get('DRACO')))
         print("GLB", GLB, os.path.getsize(GLB))
