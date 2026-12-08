@@ -25,7 +25,7 @@ OUT, W, S = a[0], int(a[1]), int(a[2])
 MM = 0.001
 M = {}
 
-PL, PW, PT = 176.0 * MM, 122.0 * MM, 4.2 * MM
+PL, PW, PT = 176.0 * MM, 122.0 * MM, 3.0 * MM
 CUT = 18.0 * MM
 STAND_H = 34.0 * MM
 MOT_Y = 44.0 * MM
@@ -150,7 +150,7 @@ def plate(name, z0, c, rects, slots, slants, holes):
     for p in holes:
         x, y = px2m(p, c)
         cut(ob, cyl("h", 1.8 * MM, PT * 4, (x, y, z0 + PT / 2), verts=24))
-    md = ob.modifiers.new("b", 'BEVEL'); md.width = 0.3 * MM; md.segments = 2
+    md = ob.modifiers.new("b", 'BEVEL'); md.width = 0.35 * MM; md.segments = 1
     return ob
 
 
@@ -164,7 +164,7 @@ def build():
     PW_half = 126.0 / 2 * MM
     for sy in (-1, 1):
         for (xc, ln) in ((58.0, 26.0), (-18.0, 22.0)):
-            yc = sy * (PW_half + 1.0 * MM)
+            yc = sy * (PW_half - 3.0 * MM)
             st = cube("strut", (ln * MM, PT, STAND_H + 2 * PT * 0.0), (xc * MM, yc, PT + STAND_H / 2), mat=M["acryl"], bevel=0.5 * MM)
             if xc > 0:
                 hz = PT + STAND_H / 2
@@ -212,7 +212,7 @@ def main():
     ml.card(sc, "top",   ctr + Vector((0.0, 0.0, size * 2.4)), (size * 2.0, size * 2.0), 1.05, ctr)
     ml.card(sc, "front", ctr + Vector((0.0, -size * 2.4, size * 1.0)), (size * 1.7, size * 1.0), 0.50, ctr)
     ml.card(sc, "side",  ctr + Vector((size * 2.2, size * 0.5, size * 1.0)), (size * 1.3, size * 0.9), 0.32, ctr)
-    ml.frame(sc, ctr, size, elev=0.50, side=0.9, front=0.45, dist=2.30, lens=85, fstop=16)
+    ml.frame(sc, ctr, size, elev=0.95, side=0.9, front=0.45, dist=2.30, lens=85, fstop=16)
     sc.render.filepath = OUT
     bpy.ops.render.render(write_still=True)
     print("DONE", OUT)

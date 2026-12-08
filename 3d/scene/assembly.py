@@ -134,7 +134,7 @@ def main():
             if n > 200:
                 md = o.modifiers.new("dec", 'DECIMATE'); md.ratio = float(os.environ.get("DEC", "0.4"))
         print("POLYS_BEFORE", tot0)
-        bpy.ops.export_scene.gltf(filepath=GLB, export_format='GLB', export_apply=True)
+        bpy.ops.export_scene.gltf(filepath=GLB, export_format='GLB', export_apply=True, export_draco_mesh_compression_enable=bool(os.environ.get('DRACO')))
         print("GLB", GLB, os.path.getsize(GLB))
         bpy.context.view_layer.update()
     if OUT == "none":
