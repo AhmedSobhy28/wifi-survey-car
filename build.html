@@ -48,27 +48,107 @@
     <div class="ch-in">
       <p class="ch-k">01 &middot; The car</p>
       <h2>Thirteen parts, held together by a plate and four screws.</h2>
-      <p class="ch-l">Scroll and it comes apart in the order it was built, until only the motor driver is left.</p>
+      <p class="ch-l">Scroll and it comes apart in the order it was built, one layer at a time, until each part is holding its own place in the stack.</p>
     </div>
   </section>
 
-  <section class="ch" data-chapter="board">
+  <section class="ch ch-steps-intro" data-chapter="intro">
     <div class="ch-in">
-      <p class="ch-k">02 &middot; The board</p>
-      <h2>The L298N.</h2>
-      <p class="ch-l">Two H-bridges on one heatsink: the part that turns two logic-level signals into two motors turning. The surface you are looking at is the photograph of the real board, baked onto the model.</p>
+      <p class="ch-k">02 &middot; The parts</p>
+      <h2>Build order, from the deck to the wheel.</h2>
+      <p class="ch-l">Thirteen parts, each in the order it goes on the car: the deck first, because everything else bolts to it, and the wheels last. Scroll and each one comes forward on its own.</p>
     </div>
   </section>
 
-  <section class="ch" data-chapter="components">
+  <section class="ch ch-step" data-chapter="step">
     <div class="ch-in">
-      <p class="ch-k">03 &middot; The parts</p>
-      <h2>Build order, from the board to the wheel.</h2>
-      <p class="ch-l">Each part arrives on its own, in the order it goes on the car.</p>
-      <p class="ch-l">Two things about the wheel encoders. The sensor has no bracket, clip or standoff in the parts list, so it is glued to the back of the motor with the disc edge running between its two black towers. And the disc clears the bottom plate by 1.1&nbsp;mm and the top deck by 2.9&nbsp;mm: it fits with no room to shim, so check that gap before anything is glued. Both sensors sit level at the wheel axle height, 32.6&nbsp;mm above the ground, each one spanning 28.1 to 37.1&nbsp;mm.</p>
-      <p class="ch-l">Row 5 of the parts list is one line covering three pieces: the two cells, their holder and the protection board. The green board beside the battery holder in the teardown is that protection board, the BMS, and it is not a separate part to buy.</p>
-      <p class="ch-l">The snap-on clips in this model are the modeller's own design, not a measured RedBot part. The SparkFun photo shows their general shape but gives no dimensions, so the clips that come with the chassis will not be these exact shapes.</p>
-      <p class="ch-l">Two of these are drawn, not measured. The IMU's 21&nbsp;&times;&nbsp;16&nbsp;mm is the standard footprint of that module rather than a size taken off the shop listing, because the listing does not state it. And where the IMU and the power switch sit on the deck is the modeller's choice: the parts list does not say where either mounts. Treat both positions as illustrative, the same way as the clips above.</p>
+      <p class="ch-k">Step 1 of 13</p>
+      <h2>Chassis</h2>
+      <p class="ch-l">Two plates, 196 &times; 126 &times; 44&nbsp;mm on the reference chassis, with the two gear motors already in the kit. This page models the SparkFun RedBot Shadow shape; the plate on the Egypt list is a different outline and the listing does not settle its material, so treat the colour as a guess until the box arrives.</p>
+    </div>
+  </section>
+  <section class="ch ch-step" data-chapter="step">
+    <div class="ch-in">
+      <p class="ch-k">Step 2 of 13</p>
+      <h2>Snap-on mounts</h2>
+      <p class="ch-l">The clips that hold the boards down to the top deck. In this model they are the modeller's own design, not a measured RedBot part: the SparkFun photograph shows the general shape but no dimensions, so the clips that come with the chassis will not be these exact shapes.</p>
+    </div>
+  </section>
+  <section class="ch ch-step" data-chapter="step">
+    <div class="ch-in">
+      <p class="ch-k">Step 3 of 13</p>
+      <h2>Gear motors</h2>
+      <p class="ch-l">A 1:48 TT gearbox with a second shaft out of the back, one per side, sitting in the chassis brackets. The chassis already brings two plain TT motors, so this encoder pair is additive: if the motors in the box turn out to have a rear shaft, these two are unnecessary and 60.00&nbsp;EGP comes back off the bill.</p>
+    </div>
+  </section>
+  <section class="ch ch-step" data-chapter="step">
+    <div class="ch-in">
+      <p class="ch-k">Step 4 of 13</p>
+      <h2>L298N driver</h2>
+      <p class="ch-l">Two H-bridges on one heatsink: it takes four logic pins from the ESP32 and switches the two motors, reversing one by swapping which side of its output pair is driven. It is the one part here that was checked against a photograph of the real board and corrected until the two matched.</p>
+    </div>
+  </section>
+  <section class="ch ch-step" data-chapter="step">
+    <div class="ch-in">
+      <p class="ch-k">Step 5 of 13</p>
+      <h2>ESP32 board</h2>
+      <p class="ch-l">The radio and the brain: it leaves its own network, sweeps the 2.4&nbsp;GHz channels and writes down every access point it hears. The model is the 30-pin shape; the board on the parts list is the 38-pin version, same chip with two extra pins and the same wiring.</p>
+    </div>
+  </section>
+  <section class="ch ch-step" data-chapter="step">
+    <div class="ch-in">
+      <p class="ch-k">Step 6 of 13</p>
+      <h2>5 V buck</h2>
+      <p class="ch-l">A fixed 5&nbsp;V 3&nbsp;A module that feeds the ESP32 from the pack. The L298N's own 5&nbsp;V rail is a linear regulator that needs about 7&nbsp;V in to hold 5&nbsp;V, and a two-cell pack falls to about 6&nbsp;V when flat, so the ESP32 would brown out mid-run; this module holds 5.1 to 5.2&nbsp;V from 6 to 24&nbsp;V in, and its output is fixed, so there is no screw to set wrong.</p>
+    </div>
+  </section>
+  <section class="ch ch-step" data-chapter="step">
+    <div class="ch-in">
+      <p class="ch-k">Step 7 of 13</p>
+      <h2>2 &times; 18650 + BMS</h2>
+      <p class="ch-l">Two bare EVE cells in a holder with a 2S 8&nbsp;A protection board across them: B&minus; to the negative cell, BM to the midpoint, B+ to the positive cell, and the car fed from P+ and P&minus;. The cells carry no protection of their own, and the midpoint wire has to be soldered to the holder's series link, which is the one soldering job in the power section.</p>
+    </div>
+  </section>
+  <section class="ch ch-step" data-chapter="step">
+    <div class="ch-in">
+      <p class="ch-k">Step 8 of 13</p>
+      <h2>Power switch</h2>
+      <p class="ch-l">A KCD1 rocker in the pack's positive line, so it cuts the whole car and not just the logic. The parts list does not say where it mounts, so its position on the deck in this model is the modeller's choice.</p>
+    </div>
+  </section>
+  <section class="ch ch-step" data-chapter="step">
+    <div class="ch-in">
+      <p class="ch-k">Step 9 of 13</p>
+      <h2>Wheel encoders</h2>
+      <p class="ch-l">A 20-slot disc on each motor's rear shaft, read by an IR slot sensor, so distance is pulses &times; wheel circumference &divide; 20. One channel per wheel counts rotation but not direction, which is fine because the ESP32 already knows which way it commanded the motor. No mount is sold for the sensor: it is glued to the back of the motor with the disc edge between its two towers, and the disc clears the bottom plate by 1.1&nbsp;mm and the top deck by 2.9&nbsp;mm, so check that gap before the glue sets.</p>
+    </div>
+  </section>
+  <section class="ch ch-step" data-chapter="step">
+    <div class="ch-in">
+      <p class="ch-k">Step 10 of 13</p>
+      <h2>Jumper wires</h2>
+      <p class="ch-l">Twenty-centimetre male-to-female jumpers for the logic side: four lines from the ESP32 to the driver's inputs, two more for the gyro, and two again if the distance sensor is fitted. This is the one part on the page still drawn as a labelled box rather than modelled.</p>
+    </div>
+  </section>
+  <section class="ch ch-step" data-chapter="step">
+    <div class="ch-in">
+      <p class="ch-k">Step 11 of 13</p>
+      <h2>IMU breakout</h2>
+      <p class="ch-l">A GY-521 MPU6050 on two signal lines and power: the gyro gives heading, so a turn can be measured instead of guessed. Its 21 &times; 16&nbsp;mm is the standard footprint for that module rather than a size off the listing, and where it sits on the deck is the modeller's choice.</p>
+    </div>
+  </section>
+  <section class="ch ch-step" data-chapter="step">
+    <div class="ch-in">
+      <p class="ch-k">Step 12 of 13</p>
+      <h2>HC-SR04</h2>
+      <p class="ch-l">An ultrasonic rangefinder on trigger and echo lines, needed only if the obstacle-stop mode is kept. It is built at real dimensions, but no reference photograph has been checked against it and one transducer can still render with a shading defect.</p>
+    </div>
+  </section>
+  <section class="ch ch-step" data-chapter="step">
+    <div class="ch-in">
+      <p class="ch-k">Step 13 of 13</p>
+      <h2>Wheels</h2>
+      <p class="ch-l">Two 65&nbsp;mm wheels pressed onto the motor shafts, and the last thing to go on. The circumference is part of the instrument and not just the drive: the encoder count is multiplied by it and divided by the 20 slots, so the tyre sets the distance scale.</p>
     </div>
   </section>
 

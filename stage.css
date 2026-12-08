@@ -106,7 +106,8 @@ main#film .ch {
 main#film .ch-in { text-shadow: 0 2px 24px rgba(11, 11, 12, 0.85); }
 main#film .ch-apart { min-height: 170svh; }
 main#film .ch-board { min-height: 190svh; }
-main#film .ch-components { min-height: 620svh; }
+main#film .ch-steps-intro { min-height: 110svh; }
+main#film .ch-step { min-height: 100svh; }
 main#film .ch-how { min-height: 120svh; }
 main#film .ch-uses { min-height: 120svh; }
 main#film .ch-end { min-height: 100svh; }

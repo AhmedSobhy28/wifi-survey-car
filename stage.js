@@ -38,6 +38,16 @@
     { id: 'wires',    name: 'Jumper wires',    size: [40, 10, 30],   pos: [20, 70, 26],   color: 0x6b6b6b }
   ];
 
+  // The order the car is actually built in: the deck first, because every
+  // other part bolts to it, and the wheels last. The walkthrough, the floating
+  // labels, the numbered dots and the phone list all read their number from
+  // this list, so they cannot drift apart.
+  var BUILD = ['chassis', 'mounts', 'motors', 'driver', 'esp32', 'buck',
+               'power', 'switch', 'encoders', 'wires', 'imu', 'sonar', 'wheels'];
+  PARTS.forEach(function (p) {
+    p.no = BUILD.indexOf(p.id) + 1;
+  });
+
   // How each part leaves the car. A real exploded view travels on a few clean
   // axes: the boards lift straight up, the deck lifts under them, and the drive
   // gear slides straight out along the axle, staying upright. layer 0 leaves
@@ -176,7 +186,7 @@
 
     var el = document.createElement('div');
     el.className = 'lab';
-    el.innerHTML = '<b>' + p.name + '</b>' + (p.real ? '' : '<span class="ph">placeholder</span>');
+    el.innerHTML = '<b>' + p.no + ' ' + p.name + '</b>' + (p.real ? '' : '<span class="ph">placeholder</span>');
     el.style.fontSize = '15px';
     labelHost.appendChild(el);
     labels[p.id] = el;
@@ -201,11 +211,11 @@
   PARTS.forEach(function (p, i) {
     var d = document.createElement('div');
     d.className = 'dot';
-    d.textContent = String(i + 1);
+    d.textContent = String(p.no);
     labelHost.appendChild(d);
     dots[p.id] = d;
     var li = document.createElement('li');
-    li.innerHTML = '<b>' + (i + 1) + '</b><span>' + p.name + '</span>';
+    li.innerHTML = '<b>' + p.no + '</b><span>' + p.name + '</span>';
     listEl.appendChild(li);
   });
   document.getElementById('stage').appendChild(listEl);
@@ -262,7 +272,7 @@
           part.size = [size.x * 1000, size.y * 1000, size.z * 1000];
           // a board is flat: much thinner than it is wide or deep
           part.flat = part.size[1] < 0.55 * Math.max(part.size[0], part.size[2]);
-          part.display = 38 / Math.max(part.size[0], part.size[1], part.size[2]);
+          part.display = 62 / Math.max(part.size[0], part.size[1], part.size[2]);
           inner.position.copy(centre).multiplyScalar(-1);   // geometry centred on its own group
           outer.scale.setScalar(1000);                      // the file is in metres
           var g = groups[part.id];
@@ -297,6 +307,22 @@
         PARTS.forEach(function (p) {
           if (!p.model || !p.model.children[0]) return;
           p.model.children[0].children.forEach(function (c) { c.userData.q0 = c.quaternion.clone(); });
+        });
+        // every part gets its own materials, so fading one part into the next
+        // cannot fade a material it shares with another
+        PARTS.forEach(function (p) {
+          var grp = groups[p.id];
+          var mats = [];
+          grp.traverse(function (o) {
+            if (!o.isMesh || !o.material) return;
+            var arr = Array.isArray(o.material), list = arr ? o.material : [o.material];
+            var out = list.map(function (mm) {
+              var c = mm.clone(); c.transparent = false; c.opacity = 1; return c;
+            });
+            if (arr) o.material = out; else o.material = out[0];
+            out.forEach(function (c) { if (mats.indexOf(c) < 0) mats.push(c); });
+          });
+          p.mats = mats;
         });
         // the axle is the line through the two wheels: the drive gear leaves
         // along it, so the wheels come off sideways instead of fanning out
@@ -336,6 +362,19 @@
     return t * t * (3 - 2 * t);
   }
   function mix(a, b, t) { return a + (b - a) * t; }
+  // one part's whole opacity, set on its own cloned materials: a part leaves
+  // by dissolving into the next one rather than by being switched off
+  function setAlpha(grp, a) {
+    var p = grp.userData.part;
+    if (!p || !p.mats) return;
+    var opaque = a >= 0.999;
+    for (var i = 0; i < p.mats.length; i++) {
+      var m = p.mats[i];
+      m.opacity = a;
+      if (m.transparent !== !opaque) { m.transparent = !opaque; m.needsUpdate = true; }
+      m.depthWrite = a > 0.55;
+    }
+  }
   // a small overshoot at the end of a part's travel, so it arrives instead of
   // stopping dead
   function backOut(t) { var s = 1.18; t = t - 1; return t * t * ((s + 1) * t + s) + 1; }
@@ -355,8 +394,7 @@
   };
   var KF = [];
   function buildKF() {
-    var a = PH.apart[0], b = PH.apart[1], c = PH.board[0], d = PH.board[1];
-    var e = PH.comp[0], f = PH.comp[1], g = PH.end[0];
+    var a = PH.apart[0], b = PH.apart[1], e = PH.comp[0], f = PH.comp[1], g = PH.end[0];
     var at = function (p, k) {
       return { p: p, cam: k.cam.slice(), tgt: k.tgt.slice(), yaw: k.yaw };
     };
@@ -364,11 +402,12 @@
       at(0, CAM.rest),
       at(Math.min(a * 0.5, 0.05), CAM.settle),
       at(a + (b - a) * 0.6, CAM.wide),
-      at(b + (c - b) * 0.25, CAM.deck),
-      at(c + (d - c) * 0.45, CAM.board),
-      at(d + (e - d) * 0.5, CAM.part),
-      at(e + (f - e) * 0.9, CAM.part),
-      at(Math.min(f + (g - f) * 0.35, g), CAM.end),
+      at(b - 0.004, CAM.deck),
+      // one camera for the whole walkthrough: it never moves between steps, so
+      // a part can never change size as the page scrolls past it
+      at(e + 0.88 * (PH.comp[1] - PH.comp[0]) / PARTS.length, CAM.part),
+      at(f - 0.008, CAM.part),
+      at(Math.min(f + (g - f) * 0.45, g), CAM.end),
       at(1, CAM.close)
     ];
   }
@@ -385,7 +424,7 @@
     };
   }
 
-  var PH = { apart: [0.07, 0.24], board: [0.24, 0.46], comp: [0.46, 0.86], end: [0.90, 1.0] };
+  var PH = { apart: [0.07, 0.24], comp: [0.24, 0.86], end: [0.90, 1.0] };
 
   function measurePhases() {
     var secs = [].slice.call(document.querySelectorAll('main#film .ch'));
@@ -393,15 +432,28 @@
     var max = document.documentElement.scrollHeight - window.innerHeight;
     if (max <= 0) return;
     var at = function (i) { return clamp(secs[i].offsetTop / max, 0, 1); };
-    PH.apart = [at(1) - 0.02, at(2)];
-    PH.board = [at(2), at(3)];
-    PH.comp = [at(3), at(4)];
-    PH.end = [at(5), 1];
+    var idx = {};
+    secs.forEach(function (s, i) {
+      var k = s.getAttribute('data-chapter');
+      if (k && idx[k] === undefined) idx[k] = i;
+    });
+    if (idx.apart === undefined || idx.intro === undefined ||
+        idx.step === undefined || idx.how === undefined || idx.uses === undefined) return;
+    var nSteps = 0;
+    secs.forEach(function (s) { if (s.getAttribute('data-chapter') === 'step') nSteps++; });
+    if (!nSteps) return;
+    var s0 = at(idx.step), sh = at(idx.how);
+    var step = (sh - s0) / nSteps;
+    PH.apart = [at(idx.apart) - 0.02, at(idx.intro)];
+    // a part is at its clearest where its own copy is centred on the screen, so
+    // each part's window is centred on its chapter rather than starting there
+    PH.comp = [s0 - 0.62 * step, sh - 0.38 * step];
+    PH.end = [at(idx.uses), 1];
   }
 
   PARTS.forEach(function (p) {
     var longest = Math.max(p.size[0], p.size[1], p.size[2]);
-    p.display = 38 / longest;
+    p.display = 62 / longest;
   });
 
   function componentIndex(p) {
@@ -546,24 +598,27 @@
   function draw(p) {
     var k = sampleKF(p);
 
-    // how far the parts are scattered, and how much of the car is left
+    // how far the parts are scattered, and how far through the walkthrough we
+    // are: thirteen steps, each with the same scroll distance
     var apartSpan = PH.apart[1] - PH.apart[0];
     var explode = smooth(PH.apart[0], PH.apart[1], p);
-    var carFade = 1 - smooth(PH.board[0], PH.board[0] + 0.05, p);
-    // the car goes back together over the same scroll distance it came apart
-    // in, instead of a third of it
-    var retEnd = PH.comp[1] + 0.05;
-    var retStart = retEnd - apartSpan;
-    var backTogether = smooth(retStart, retEnd, p);
+    var L = (PH.comp[1] - PH.comp[0]) / PARTS.length;
+    // the car goes back together after the last step, over the same scroll
+    // distance it came apart in
+    var retStart = PH.comp[1] + 0.02 * L;
+    var retEnd = Math.min(retStart + apartSpan, 0.975);
+    var ret = smooth(retStart, retEnd, p);
+    var hand = smooth(retStart, retStart + 0.30 * (retEnd - retStart), p);
     var minE = 1;
     var comp = componentIndex(p);
 
-    // the come-together beat is about the assembly, not the naming: the labels
-    // and the list fade out as the parts start to converge
-    var labelFade = 1 - smooth(PH.comp[1] - 0.07, PH.comp[1] - 0.015, p);
-
-    // the board's own turn: inside the safe range, -12 to +12
-    var boardTurn = smooth(PH.board[0] + 0.06, PH.board[1] - 0.02, p) * 24 - 12;
+    // the floating labels belong to the exploded stack: they leave as step 1
+    // arrives, because from there on the copy names the part
+    var labelFade = 1 - smooth(PH.comp[0] + 0.10 * L, PH.comp[0] + 0.42 * L, p);
+    // and the stack itself dissolves over the same window, so no part is
+    // switched off in a single frame: the deck becomes the first turntable
+    // part while the rest of the stack fades away
+    var stackFade = 1 - smooth(PH.comp[0] + 0.10 * L, PH.comp[0] + 0.42 * L, p);
 
     var anyPart = false;
     var pending = [];
@@ -573,108 +628,61 @@
 
     PARTS.forEach(function (part, i) {
       var g = groups[part.id];
-      var isHero = !!part.hero;
-      var isModel = !!part.model;
       var base = new THREE.Vector3(part.pos[0], part.pos[1], part.pos[2]);
       var mv = MOVE[part.id] || { ax: 'none', layer: 9, lift: 0 };
+      var outHome = new THREE.Vector3();
+      if (mv.ax === 'y') outHome.set(0, mv.lift, 0);
+      else if (mv.ax === 'axle') outHome.copy(AXLE).multiplyScalar((part.side || 1) * mv.lift);
+
       // layered departure: boards first, then the modules, then the deck, then
-      // the drive gear. The return runs the same stagger in reverse.
+      // the drive gear
       var d0 = PH.apart[0] + mv.layer * 0.10 * apartSpan;
-      var outE = backOut(smooth(d0, Math.min(PH.apart[1], d0 + 0.60 * apartSpan), p));
-      var rank = 3 - Math.min(3, mv.layer);
-      var r0 = retStart + rank * 0.10 * apartSpan;
-      var backE = smooth(r0, Math.min(retEnd, r0 + 0.60 * apartSpan), p);
-      var e = clamp(outE - backE, 0, 1.04);
-      if (mv.lift > 0 && e < minE) minE = e;
+      var outE = clamp(backOut(smooth(d0, Math.min(PH.apart[1], d0 + 0.60 * apartSpan), p)), 0, 1.04);
+      if (mv.lift > 0 && outE < minE) minE = outE;
 
-      var vis = carFade;
-      var scale = 1;
-      var rotY = 0, rotX = 0;
+      // the walkthrough: every part owns one equal slice, and it is on screen
+      // a little either side of that slice, so one part is leaving as the next
+      // one arrives
+      var C = PH.comp[0] + (i + 0.62) * L;   // where this part is at its clearest
+      var fadeIn = smooth(C - 0.62 * L, C - 0.18 * L, p);
+      var fadeOut = smooth(C + 0.18 * L, C + 0.62 * L, p);
+      var turn = clamp((p - (C - 0.62 * L)) / (1.24 * L), 0, 1);
+      var onTurn = fadeIn * (1 - fadeOut) * (1 - hand);
+      var morph = smooth(C - 0.62 * L, C - 0.02 * L, p) * (1 - hand);
 
-      if (mv.ax === 'y') g.position.set(base.x, base.y + mv.lift * e, base.z);
-      else if (mv.ax === 'axle') g.position.copy(base).addScaledVector(AXLE, (part.side || 1) * mv.lift * e);
-      else g.position.copy(base);
-
-      if (comp >= 0) {
-        vis = (i === comp) ? 1 : 0;
-        if (i === comp) {
-          g.position.set(0, 0, 0);
-          scale = part.display * (isHero ? 1.9 : 1);
-          rotY = isHero ? 0.32 : 0.5;
-        }
+      var pos = base.clone().addScaledVector(outHome, outE * (1 - ret));
+      if (morph > 0.001) {
+        // it rises into its step from below and leaves upward: the same
+        // direction the page scrolls
+        tmpV2.set(0, -26 * (1 - fadeIn) + 30 * fadeOut, 0);
+        pos.lerp(tmpV2, morph);
       }
+      var scale = mix(1, part.display, morph);
+      var rotY = mix(-0.62, 0.66, turn) * morph;
+      var rotX = (part.flat ? 0.55 : 0.10) * morph;
 
-      if (backTogether > 0) vis = mix(vis, 1, backTogether);
+      // opacity: in the stack, on its own turntable, or in the closing car
+      var stackHold = (i === 0) ? (p < PH.comp[0] + 0.85 * L ? 1 : 0) : stackFade;
+      var alpha = Math.max(onTurn, stackHold);
+      if (ret > 0) alpha = Math.max(alpha * (1 - ret), hand);
+      if (alpha < 0.004) alpha = 0;
+      setAlpha(g, alpha);
+      g.visible = alpha > 0.004;
 
-      if (isHero) {
-        // the board is the one part that comes forward on its own and turns
-        // up for the board's own beat, then home again as the car reassembles
-        var rise = smooth(PH.board[0] - 0.04, PH.board[0] + 0.03, p)
-                 * (1 - smooth(PH.comp[1] - 0.02, PH.comp[1] + 0.06, p));
-        if (comp < 0) {
-          // the board keeps its place in the stack until its own beat, then
-          // rises to the centre from wherever the explode left it
-          if (rise > 0.001) {
-            g.position.set(mix(g.position.x, 0, rise), mix(g.position.y, 0, rise), mix(g.position.z, 0, rise));
-            rotX = mix(0, 0.30, smooth(PH.board[0], PH.board[0] + 0.06, p)) * rise;
-            scale = mix(1, 1.9, rise);
-          }
-          rotY = THREE.MathUtils.degToRad(boardTurn);
-          vis = (smooth(0.25, 0.30, p) > 0.02 || carFade > 0.02) ? 1 : 0;
-        } else if (i === comp) {
-          vis = 1;
-        } else {
-          vis = 0;
-        }
-      }
-
-      // a part with no model yet is shown only during its own beat, so it
-      // cannot float inside a car that is otherwise real
-      if (!isModel && assemblyState === 'ready' && comp !== i) vis = 0;
-
-      // a tyre turned edge-on has no form to catch light, so each wheel turns
-      // its hub face toward the camera as it slides out
-      if (part.id === 'wheels' && e > 0.001 && part.model && part.model.children[0]) {
-        var camYawW = Math.atan2(camera.position.x - g.position.x, camera.position.z - g.position.z);
-        var axYawW = Math.atan2(AXLE.x, AXLE.z);
-        qTurn.setFromAxisAngle(UP, (camYawW - axYawW) * clamp(e, 0, 1) * 0.8);
-        part.model.children[0].children.forEach(function (c) {
-          if (!c.userData.q0) return;
-          c.quaternion.copy(c.userData.q0).premultiply(qTurn);
-        });
-      }
-      g.rotation.set(rotX, rotY, 0);
-
-      // a flat board lying in the plane of its own deck is edge-on from the
-      // explode camera, so the label names something the eye cannot read as a
-      // board. While the parts are spread, tilt each flat part toward the
-      // camera until its face is legible again.
-      if (part.flat && part.id !== 'chassis' && comp < 0 && e > 0.02) {
-        tmpV2.subVectors(camera.position, g.position).normalize();
-        var upN = new THREE.Vector3(0, 1, 0);
-        var axisN = new THREE.Vector3().crossVectors(upN, tmpV2);
-        if (axisN.lengthSq() > 1e-6) {
-          axisN.normalize();
-          var angN = Math.acos(clamp(upN.dot(tmpV2), -1, 1));
-          var tiltN = Math.min(angN, 1.15) * clamp(e * 1.5, 0, 1);
-          g.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axisN, tiltN));
-        }
-      }
-      g.visible = vis > 0.02;
+      g.position.copy(pos);
       g.scale.setScalar(scale);
+      g.rotation.set(rotX, rotY, 0);
       if (g.visible) { anyPart = true; sceneBox.expandByObject(g); }
 
-      // labels: only while the parts are spread out, or on the part in focus.
-      // the projection happens after the camera is fitted for this frame, so a
-      // label is placed against the view it will actually be seen in
+      // labels: only while the parts are spread out, never during a step
       var el = labels[part.id];
       var dot = dots[part.id];
-      var showLabel = g.visible && (arrived || i === comp) && labelFade > 0.02;
+      var showLabel = g.visible && comp < 0 && arrived && labelFade > 0.02;
       if (showLabel) {
         labelQueue.push({ id: part.id, g: g, el: el, dot: dot });
       } else {
         el.classList.remove('on');
-        el.style.opacity = '0';   // a part that is not on screen keeps no ghost label
+        el.style.opacity = '0';
         dot.classList.remove('on');
         dot.style.opacity = '0';
       }
@@ -684,24 +692,36 @@
     var tgtV = new THREE.Vector3(k.tgt[0], k.tgt[1], k.tgt[2]);
     var offV = new THREE.Vector3(k.cam[0] - k.tgt[0], k.cam[1] - k.tgt[1], k.cam[2] - k.tgt[2]);
     offV.applyAxisAngle(UP, THREE.MathUtils.degToRad(k.yaw));
+    var kfDist = offV.length();
     offV.normalize();
 
     // then pull back far enough that everything on screen sits inside the
     // stage's own box: the car never crops, and never runs into the copy
-    var spreadAmt = clamp(Math.max(explode, comp >= 0 ? 1 : 0) * (1 - backTogether), 0, 1);
+    // the walkthrough runs on one fixed camera preset: it takes over as the
+    // stack dissolves and then never moves between steps
+    var wStep = smooth(PH.comp[0] + 0.10 * L, PH.comp[0] + 0.60 * L, p);
+    var spreadAmt = clamp(Math.max(explode, comp >= 0 ? 1 : 0) * (1 - ret), 0, 1);
     lowRim.intensity = 3.4 * spreadAmt;
     var fit = fitBox(anyPart ? sceneBox : null, offV, spreadAmt);
     // while the parts are apart the frame is set from the fully exploded box
     // and held: a camera driven by the moving parts is what made it pump
-    if (p > PH.apart[0] - 0.01 && p < retEnd + 0.01 && apartBox) {
+    if (p > PH.apart[0] - 0.01 && p < PH.comp[0] + 0.90 * L && apartBox) {
       var af = fitBox(apartBox, offV, 1);
-      var wHold = smooth(PH.apart[0] - 0.01, PH.apart[0] + 0.05, p)
-                * (1 - smooth(retEnd - 0.05, retEnd + 0.01, p));
+      var wHold = smooth(PH.apart[0] - 0.01, PH.apart[0] + 0.05, p) * (1 - wStep);
       fit = { centre: fit.centre.clone().lerp(af.centre, wHold),
               distance: mix(fit.distance, af.distance, wHold) };
     }
-    camera.position.copy(fit.centre).addScaledVector(offV, fit.distance);
-    camera.lookAt(fit.centre);
+    var camPos = fit.centre.clone().addScaledVector(offV, fit.distance);
+    var camTgt = fit.centre.clone();
+    // the walkthrough runs on one fixed camera preset instead: the part turns
+    // on the spot and the frame never breathes
+    if (wStep > 0.001) {
+      var stepPos = tgtV.clone().addScaledVector(offV, kfDist * (narrow ? 1.2 : 1));
+      camPos.lerp(stepPos, wStep);
+      camTgt.lerp(tgtV, wStep);
+    }
+    camera.position.copy(camPos);
+    camera.lookAt(camTgt);
 
     // project the parts with the camera this frame actually uses, then place
     // the labels and dots against that view
@@ -858,7 +878,7 @@
       d.el.style.setProperty('--dlang', Math.atan2(ly, lx).toFixed(3) + 'rad');
     });
 
-    var listOn = narrow && labelFade > 0.02 && (explode > 0.25 || comp >= 0);
+    var listOn = narrow && labelFade > 0.02 && explode > 0.25 && comp < 0;
     listEl.classList.toggle('on', listOn);
     listEl.style.opacity = listOn ? labelFade.toFixed(3) : '0';
     if (listCur !== comp) {
@@ -976,7 +996,9 @@
     return out;
   }
 
-  window.STAGE = { draw: draw, progress: progress, jump: jumpFromHash, partRects: partRects };
+  window.STAGE = { draw: draw, progress: progress, jump: jumpFromHash, partRects: partRects,
+    phase: function () { return { apart: PH.apart, comp: PH.comp, end: PH.end }; },
+    step: function (p) { return componentIndex(p); } };
   jumpFromHash();
   window.addEventListener('hashchange', jumpFromHash);
 
