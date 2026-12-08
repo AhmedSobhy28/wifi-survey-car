@@ -600,6 +600,48 @@ def main():
         (CAM_R[0][2], -CAM_R[1][2], -CAM_R[2][2]),
     ))
     cam.rotation_euler = Rb.to_euler()
+
+    # ---------------- photo projection register test (PROJ=<photo path>)
+    ph = os.environ.get("PROJ")
+    if ph:
+        img = bpy.data.images.load(ph)
+        pm = bpy.data.materials.new("photomask")
+        pm.use_nodes = True
+        nt = pm.node_tree
+        bsdf = nt.nodes["Principled BSDF"]
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = img
+        tex.extension = 'CLIP'
+        tex.interpolation = 'Cubic'
+        nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+        bsdf.inputs["Roughness"].default_value = 0.42
+        bsdf.inputs["Specular IOR Level"].default_value = 0.30
+        pcb = bpy.data.objects["PCB"]
+        me = pcb.data
+        if not me.uv_layers:
+            me.uv_layers.new(name="projuv")
+        uv = me.uv_layers.active.data
+        me.materials.append(pm)
+        idx = len(me.materials) - 1
+        bpy.context.view_layer.update()
+        Mw = cam.matrix_world
+        Rc = Mw.to_3x3()
+        Cc = Mw.translation
+        half_w = 0.5 * cd.sensor_width / cd.lens
+        half_h = half_w * (float(sc.render.resolution_y) / float(sc.render.resolution_x))
+        for poly in me.polygons:
+            for li in poly.loop_indices:
+                vi = me.loops[li].vertex_index
+                pw = pcb.matrix_world @ me.vertices[vi].co
+                d = Rc.transposed() @ (pw - Cc)
+                if d.z >= -1e-6:
+                    uv[li].uv = (0.0, 0.0)
+                    continue
+                u = 0.5 + 0.5 * (d.x / (-d.z)) / half_w
+                v = 0.5 + 0.5 * (d.y / (-d.z)) / half_h
+                uv[li].uv = (u, v)
+            if poly.normal.z > 0.9:
+                poly.material_index = idx
     sc.camera = cam
 
     sc.render.filepath = OUT
