@@ -168,3 +168,11 @@ cannot be split into border tiles (a single 1400/40 quarter tile runs about thre
 The motor cans are not visible in the hero (they sit behind the wheels), so the can crop for
 the PDF comes from the clearcoat pass render. A fresh part render of the motor blew out to
 white under that part's own lighting and needs a relight before it is used again.
+
+## 01:21 — GLB re-exported from the current model
+
+`3d/glb/assembly-parts.glb`, 5,400,348 bytes, 20 part nodes under `root`, 157 nodes total,
+same export settings as before (DEC=0.4, no Draco). This is the first export since 7c3c215,
+so it carries every model fix: BMS seating and nickel tab, cap sleeves, terminal screws,
+unmirrored silkscreen, HC-SR04 transducers, separated materials, no mount screws.
+The page needs a cache-bust, nothing else.
