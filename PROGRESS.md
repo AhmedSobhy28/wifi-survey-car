@@ -211,3 +211,14 @@ Verdict against the user's 100% gate: much closer, still not passing. Side by si
   PARKED on instruction (19:50) so the eight-part critical path keeps moving; TT motor and wheel next.
   `3d/renders/hcsr04-wip-02.png` is the state at parking.
 - `3d/renders/hcsr04-wip-01.png`: the current state, defect visible on the right transducer.
+
+## TT gear motor + 65 mm wheel - first pass (not at the bar)
+- `3d/scene/motor_hw.py`: built from scratch at real dimensions. Gearbox 36 across x 46 long x 18 thick,
+  motor can D20 x 24 behind it, mounting lugs to 41.5 overall with 2 x D3 holes, output shaft D5.4 with
+  two flats 3.7 mm apart, 10 mm long, wheel D65 x 26 with a yellow 5-hole rim, dished hub, black tyre
+  and 24 tread blocks. Shaft axis +Y, wheel hub bottoms on the shaft at y = 18 mm.
+- `3d/renders/motor-gate-01.png`: side by side with the only reference that exists (redbot.jpg).
+- Honest gaps against that photo: the real rim has five wide CURVED slots, this has five round holes;
+  the real tyre is a chunky chevron tread with a smooth sidewall, this is finer rectangular blocks;
+  the gearbox needs its cast ribs and case screws reading, and its face is hidden behind the wheel at
+  this camera. This part has no clean product shot, so the detail is inferred - a compromise, not parity.
