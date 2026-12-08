@@ -268,3 +268,16 @@ slots in the yellow rim are now cut as arcs (three overlapping bores per slot) i
 tyre tread blocks are chunkier and stand proud of the carcass so the silhouette reads as a rubber tyre on a
 yellow rim rather than a disc. Still open: the gearbox is a plain box with one rib (real ones are stepped and
 ribbed), the tread is straight blocks rather than chevron.
+
+Update 20:34 - TT motor + wheel REBUILT from a proper product reference, not the kit photo.
+References saved in `3d/ref/wheel/` with URLs and what each is for. `3d/scene/motor_hw.py` is a
+from-scratch rebuild: 65 x 26 mm wheel, 51.6 mm yellow rim with 5 tapered spokes and 5 open
+windows, hub boss with a D bore and a raised ring, 7 mm rubber sleeve with 30 staggered lugs,
+44 x 36 x 22 mm gearbox with a rounded nose, spine rib and two mounting holes, motor can offset
+below the gearbox axis with a black end cap and terminals, double shaft with flats.
+Renders: `3d/renders/motor-03.png` (3/4, matching the reference camera), `motor-03-face.png`
+(face-on against the face-on reference), `motor-03-vs-ref.png` (side-by-side sheet).
+Known gaps vs the reference: rim lip ring is narrower than the part, spokes are straight bars
+rather than slightly curved blades, hub is smaller than the part, tread lugs are blockier than
+the part's chevron, and the render is grey where the reference is bright white (view transform,
+not material).

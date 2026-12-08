@@ -1,15 +1,21 @@
-"""TT gear motor (1:48) and 65 mm wheel, built from scratch at real dimensions.
+"""TT gearmotor + 65 mm yellow wheel, rebuilt from a proper product reference.
 
-Shaft axis is +Y. Dimensions in millimetres:
-  gearbox 36 across x 46 long x 18 thick, motor can D20 x 24 behind it,
-  mounting lugs to 41.5 overall with 2 x D3 holes, output shaft D5.4 with two
-  flats 3.7 mm apart, 10 mm long. Wheel D65 x 26, yellow 5-spoke rim, black tyre.
+Reference set (saved in 3d/ref/wheel/):
+  motor_tbd.jpg  - 4096 px product shot of the exact part, wheel 3/4 from the tyre
+                   side (tread and gearbox moulding readable)
+  t2.jpg         - face-on wheel, wheel fills the frame (rim spoke geometry)
+  motor_eh.jpg   - 3/4 face view with the motor in shot
 
-Reference: /downloads/parts/src/redbot.jpg (the kit photo, no clean product shot).
+Dimensions (standard part, cross-checked against the reference proportions):
+  wheel 65 mm OD x 26 mm wide, yellow rim 56 mm OD, 5 spokes, 5 open windows,
+  hub boss 14 mm with a D bore, rubber sleeve 4.5 mm thick with a staggered lug tread.
+  gearbox 36 x 44 x 22 mm, motor can 20 mm x 26 mm, shaft 5.4 mm with two flats,
+  double shaft, total length 70 mm from the wheel centre.
+
   blender -b -P motor_hw.py -- <out.png> <width> <samples>
 """
 import bpy, sys, math, importlib.util
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 spec = importlib.util.spec_from_file_location("matlib", "/downloads/blender/matlib.py")
 ml = importlib.util.module_from_spec(spec)
@@ -21,8 +27,19 @@ OUT, W, S = a[0], int(a[1]), int(a[2])
 MM = 0.001
 M = {}
 
+R_TYRE = 32.5 * MM
+R_RIM = 25.8 * MM          # rim lip OD
+W_WHEEL = 26.0 * MM
+R_HUB = 7.6 * MM
+SPOKES = 5
+N_LUG = 30                 # tread lugs around the circumference
 
-def mk(name, hexcolor, metallic=0.0, rough=0.4, bump=0.08, scale=700, aniso=0.0, var=0.0):
+GB_L, GB_W, GB_T = 44.0 * MM, 36.0 * MM, 22.0 * MM
+CAN_R, CAN_L = 10.0 * MM, 26.0 * MM
+X_WHEEL_IN = W_WHEEL / 2   # +13
+
+
+def mk(name, hexcolor, metallic=0.0, rough=0.4, bump=0.08, scale=700, aniso=0.0):
     m = bpy.data.materials.new(name)
     m.use_nodes = True
     b = m.node_tree.nodes["Principled BSDF"]
@@ -34,40 +51,32 @@ def mk(name, hexcolor, metallic=0.0, rough=0.4, bump=0.08, scale=700, aniso=0.0,
     nt = m.node_tree
     n = nt.nodes.new("ShaderNodeTexNoise")
     n.inputs["Scale"].default_value = scale
-    n.inputs["Detail"].default_value = 9.0
-    n.inputs["Roughness"].default_value = 0.6
+    n.inputs["Detail"].default_value = 8.0
+    n.inputs["Roughness"].default_value = 0.55
     bp = nt.nodes.new("ShaderNodeBump")
     bp.inputs["Strength"].default_value = bump
     bp.inputs["Distance"].default_value = 0.00015
-    nt.links.new(n.outputs["Fac"], bp.inputs["Height"])
-    nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
-    if var:
-        n2 = nt.nodes.new("ShaderNodeTexNoise")
-        n2.inputs["Scale"].default_value = scale * 0.12
-        n2.inputs["Detail"].default_value = 4.0
-        rng = nt.nodes.new("ShaderNodeMapRange")
-        rng.inputs["To Min"].default_value = max(0.02, rough - var)
-        rng.inputs["To Max"].default_value = rough + var
-        nt.links.new(n2.outputs["Fac"], rng.inputs["Value"])
-        nt.links.new(rng.outputs["Result"], b.inputs["Roughness"])
+    nt.links.new(n.outputs[0], bp.inputs["Height"])
+    nt.links.new(bp.outputs[0], b.inputs["Normal"])
     return m
 
 
 def init():
-    M["yellow"] = mk("gear_yellow", "#e8b520", 0.0, 0.34, 0.05, 900, var=0.06)
-    M["yellow2"] = mk("wheel_yellow", "#f0c62a", 0.0, 0.28, 0.04, 800, var=0.05)
-    M["can"] = mk("motor_can", "#b8b9bb", 1.0, 0.28, 0.04, 1400, var=0.06)
-    M["white"] = mk("shaft_white", "#e6e4dc", 0.0, 0.38, 0.03, 900)
-    M["rubber"] = mk("tyre_rubber", "#1a1a1c", 0.0, 0.72, 0.14, 900, var=0.05)
-    M["steel"] = mk("steel", "#9d9d9a", 1.0, 0.30, 0.03, 1200, var=0.06)
-    M["hole"] = mk("hole_dark", "#0a0a0b", 0.0, 0.80, 0.0, 900)
+    M["rubber"] = mk("wh_rubber", "#141416", 0.0, 0.72, 0.22, 2400)
+    M["yellow"] = mk("wh_yellow", "#f2c400", 0.0, 0.34, 0.05, 1400)
+    M["yellow_d"] = mk("wh_yellow_dark", "#d9ae00", 0.0, 0.40, 0.05, 1200)
+    M["can"] = mk("wh_can", "#c9c9c6", 1.0, 0.26, 0.04, 1600, 0.30)
+    M["cap"] = mk("wh_cap", "#17171a", 0.0, 0.45, 0.05, 900)
+    M["tin"] = mk("wh_tin", "#bdbdb8", 1.0, 0.34, 0.04, 1500)
+    M["shaft"] = mk("wh_shaft", "#d8d8d4", 1.0, 0.22, 0.03, 1600)
+    M["white"] = mk("wh_white", "#e8e6e0", 0.0, 0.38, 0.04, 900)
 
 
 def cube(name, dims, loc, rot=(0, 0, 0), bevel=0.0, mat=None):
     bpy.ops.mesh.primitive_cube_add(size=1.0, location=loc, rotation=rot)
     ob = bpy.context.object
     ob.name = name
-    ob.scale = (dims[0], dims[1], dims[2])
+    ob.scale = dims
     if bevel:
         md = ob.modifiers.new("b", 'BEVEL')
         md.width = bevel
@@ -90,6 +99,15 @@ def cyl(name, r, d, loc, rot=(0, 0, 0), verts=64, mat=None, bevel=0.0):
     return ob
 
 
+def ring(name, r_in, r_out, x0, x1, mat, verts=96):
+    """Annulus between r_in and r_out, axis along X, from x0 to x1."""
+    ob = cyl(name, r_out, x1 - x0, ((x0 + x1) / 2, 0, 0), rot=(0, math.pi / 2, 0), verts=verts, mat=mat)
+    cutter = cyl(name + "_c", r_in, (x1 - x0) + 0.002, ((x0 + x1) / 2, 0, 0),
+                 rot=(0, math.pi / 2, 0), verts=verts)
+    cut(ob, cutter)
+    return ob
+
+
 def cut(target, cutter):
     md = target.modifiers.new("cut", 'BOOLEAN')
     md.operation = 'DIFFERENCE'
@@ -100,93 +118,121 @@ def cut(target, cutter):
     bpy.data.objects.remove(cutter, do_unlink=True)
 
 
-def build():
-    init()
-    # ---------------- gearbox: 36 across (X) x 46 long (Y) x 18 thick (Z)
-    box = cube("gearbox", (36 * MM, 46 * MM, 18 * MM), (0, -23 * MM, 0), bevel=1.6 * MM, mat=M["yellow"])
-    # rounded front where the shaft exits
-    boss = cyl("boss", 8.0 * MM, 3.0 * MM, (8 * MM, 0.5 * MM, 0), rot=(math.radians(90), 0, 0),
-               verts=64, mat=M["yellow"], bevel=0.4 * MM)
-    # ---------------- motor can behind the gearbox: D20 x 24
-    can = cyl("can", 10.0 * MM, 24.0 * MM, (8 * MM, -58 * MM, 0), rot=(math.radians(90), 0, 0),
-              verts=64, mat=M["can"])
-    cap = cyl("can_cap", 10.2 * MM, 1.2 * MM, (8 * MM, -70 * MM, 0), rot=(math.radians(90), 0, 0),
-              verts=64, mat=M["can"], bevel=0.4 * MM)
-    # terminals at the back of the can
-    for i, x in enumerate((4.0, 12.0)):
-        cube("term%d" % i, (1.6 * MM, 3.0 * MM, 4.0 * MM), (x * MM, -71.5 * MM, 0), mat=M["steel"])
-    # ---------------- mounting lugs: overall 41.5 across, 2 x D3 holes
+def blade(name, r0, r1, w0, w1, x0, x1, mat, rib=0.0):
+    """Tapered spoke plate in the XZ plane pointing along +Z, from r0 to r1."""
+    verts = []
+    for r, w in ((r0, w0), (r1, w1)):
+        for x in (x0, x1):
+            for y in (-w / 2, w / 2):
+                verts.append((x, y, r))
+    faces = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 2, 6, 4), (1, 5, 7, 3), (0, 4, 5, 1), (2, 3, 7, 6)]
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    me.update()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.data.materials.append(mat)
+    if rib:
+        r2 = cube(name + "_rib", (x1 - x0, rib, r1 - r0), ((x0 + x1) / 2, 0, (r0 + r1) / 2),
+                  bevel=0.3 * MM, mat=mat)
+        r2.rotation_euler = (0, 0, 0)
+        bpy.ops.object.select_all(action='DESELECT')
+        ob.select_set(True); bpy.context.view_layer.objects.active = ob; r2.select_set(True)
+        bpy.ops.object.join()
+    return ob
+
+
+def place(ob, mtx):
+    ob.matrix_world = mtx
+
+
+def build_wheel():
+    xf = -W_WHEEL / 2                      # outboard face
+    xi = W_WHEEL / 2                       # inboard face
+    # rubber sleeve: smooth carcass, then additive staggered lugs
+    tyre_ob = ring("tyre", R_RIM - 0.6 * MM, R_TYRE - 1.5 * MM, xf, xi, M["rubber"], verts=128)
+    R_LUG = R_TYRE - 1.5 * MM + 0.55 * MM
+    pitch = 2 * math.pi / N_LUG
+    for i in range(N_LUG):
+        for side, dx in ((0, -8.2 * MM), (1, 0.0), (2, 8.2 * MM)):
+            th = i * pitch + (side * pitch / 3.0)
+            tilt = (20.0 if (i + side) % 2 == 0 else -20.0) * math.pi / 180.0
+            lug = cube("lug%d_%d" % (i, side), (6.2 * MM, 3.6 * MM, 1.9 * MM),
+                       (0, 0, 0), bevel=0.45 * MM, mat=M["rubber"])
+            bpy.context.view_layer.objects.active = lug
+            bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+            mtx = (Matrix.Rotation(th, 4, 'X') @ Matrix.Translation((dx, 0, R_LUG))
+                   @ Matrix.Rotation(tilt, 4, 'Z'))
+            place(lug, mtx)
     for sx in (-1, 1):
-        lug = cube("lug%d" % (sx > 0), (6.0 * MM, 12.0 * MM, 8.0 * MM),
-                   (sx * 17.75 * MM, -38 * MM, 0), bevel=0.8 * MM, mat=M["yellow"])
-        h = cyl("lughole%d" % (sx > 0), 1.5 * MM, 12.0 * MM, (sx * 19.0 * MM, -38 * MM, 0),
-                rot=(math.radians(90), 0, 0), verts=32, mat=M["hole"])
-        cut(lug, h)
-    # ---------------- output shaft: D5.4, two flats 3.7 apart, 10 mm long
-    shaft = cyl("shaft", 2.7 * MM, 10.0 * MM, (8 * MM, 7.0 * MM, 0), rot=(math.radians(90), 0, 0),
-                verts=64, mat=M["white"])
-    for sz in (-1, 1):
-        f = cube("flat%d" % (sz > 0), (8.0 * MM, 12.0 * MM, 2.0 * MM),
-                 (8 * MM, 7.0 * MM, sz * (1.85 + 1.0) * MM), mat=M["white"])
-        cut(shaft, f)
-    # rear stub shaft (double-shaft version)
-    cyl("shaft_rear", 2.7 * MM, 6.0 * MM, (8 * MM, -73.0 * MM, 0), rot=(math.radians(90), 0, 0),
-        verts=64, mat=M["white"])
-    # ---------------- wheel: D65 x 26, yellow 5-spoke rim, black tyre
-    WY = 18 * MM          # wheel centre y: hub bottoms on the shaft
-    # tyre: outer D65, inner D57
-    tyre = cyl("tyre", 32.5 * MM, 26.0 * MM, (8 * MM, WY, 0), rot=(math.radians(90), 0, 0),
-               verts=96, mat=M["rubber"], bevel=1.2 * MM)
-    bore = cyl("tyre_bore", 28.5 * MM, 30.0 * MM, (8 * MM, WY, 0), rot=(math.radians(90), 0, 0),
-               verts=96, mat=None)
-    cut(tyre, bore)
-    # tread blocks around the tyre
-    for i in range(24):
-        ang = 2 * math.pi * i / 24
-        x = 8 * MM + 31.6 * MM * math.cos(ang)
-        z = 31.6 * MM * math.sin(ang)
-        b = cube("tread%d" % i, (2.9 * MM, 21 * MM, 3.0 * MM), (x, WY, z),
-                 rot=(0, -ang, 0), bevel=0.4 * MM, mat=M["rubber"])
-    # rim: disc D57 with 5 curved spokes
-    rim = cyl("rim", 28.5 * MM, 22.0 * MM, (8 * MM, WY, 0), rot=(math.radians(90), 0, 0),
-              verts=96, mat=M["yellow2"], bevel=1.0 * MM)
-    # dished centre: shallow recess so the hub sits below the spoke face
-    dish = cyl("dish", 15.5 * MM, 3.0 * MM, (8 * MM, WY + 11.0 * MM, 0), rot=(math.radians(90), 0, 0),
-               verts=64, mat=None)
-    cut(rim, dish)
-    # windows between the spokes: 5 rounded cutters on a 34 mm circle
-    for i in range(5):
-        ang = 2 * math.pi * i / 5 + 0.3
-        cx = 8 * MM + 18.0 * MM * math.cos(ang)
-        cz = 18.0 * MM * math.sin(ang)
-        # teardrop window: round at the hub end, tapering outward
-        # curved slot: three overlapping bores along an arc, not a round hole
-        for j in (-1, 0, 1):
-            aj = ang + j * 0.235
-            cxj = 8 * MM + 18.0 * MM * math.cos(aj)
-            czj = 18.0 * MM * math.sin(aj)
-            w = cyl("win%d_%d" % (i, j), 6.0 * MM, 30.0 * MM, (cxj, WY, czj),
-                    rot=(math.radians(90), 0, 0), verts=40, mat=None)
-            cut(rim, w)
+        ring("shoulder%d" % sx, R_TYRE - 3.4 * MM, R_TYRE - 1.2 * MM,
+             (xf if sx < 0 else xi - 3.2 * MM), (xf + 3.2 * MM if sx < 0 else xi), M["rubber"], verts=96)
+    # rim: outboard lip, inboard lip, spokes, hub
+    ring("lip_out", R_RIM - 3.2 * MM, R_RIM, xf, xf + 6.5 * MM, M["yellow"], verts=96)
+    ring("lip_in", R_RIM - 3.2 * MM, R_RIM, xi - 6.5 * MM, xi, M["yellow"], verts=96)
+    for i in range(SPOKES):
+        th = i * 2 * math.pi / SPOKES
+        b = blade("spoke%d" % i, R_HUB - 1.5 * MM, R_RIM - 2.6 * MM,
+                  10.6 * MM, 8.2 * MM, xf + 0.6 * MM, xf + 5.2 * MM, M["yellow"], rib=2.4 * MM)
+        b.rotation_euler = (th, 0, 0)
+        # rib sits on the outboard face of the blade
+        for o in b.children:
+            pass
+    ring("hub_ring", R_HUB, R_HUB + 1.6 * MM, xf + 0.2 * MM, xf + 1.6 * MM, M["yellow"], verts=64)
+    # hub boss + D bore
+    hub = cyl("hub", R_HUB, 12.0 * MM, (xf + 6.0 * MM, 0, 0), rot=(0, math.pi / 2, 0),
+              verts=64, mat=M["yellow"], bevel=0.5 * MM)
+    bore = cyl("bore", 2.8 * MM, 16 * MM, (0, 0, 0), rot=(0, math.pi / 2, 0), verts=96)
+    flat = cube("flat", (16 * MM, 0.7 * MM, 5.9 * MM), (0, 0, 2.35 * MM))
+    cut(hub, bore)
+    cut(hub, flat)
 
-    # gearbox detail: side ribs and four case screws
-    for sz in (-1, 1):
-        for i in range(3):
-            cube("rib%d_%d" % (sz > 0, i), (1.6 * MM, 8.0 * MM, 0.8 * MM),
-                 (-17.2 * MM * sz, -12 * MM - i * 11 * MM, 0), bevel=0.2 * MM, mat=M["yellow"])
-        cyl("gscrew%d" % (sz > 0), 1.6 * MM, 1.2 * MM, (-18.4 * MM * sz, -8 * MM, 5 * MM),
-            rot=(0, math.radians(90), 0), verts=24, mat=M["steel"])
-    # shaft collar visible between the boss and the wheel
-    cyl("collar", 3.4 * MM, 6.0 * MM, (8 * MM, 7.5 * MM, 0), rot=(math.radians(90), 0, 0),
-        verts=48, mat=M["white"])
 
-    # hub and centre screw
-    hub = cyl("hub", 8.0 * MM, 26.5 * MM, (8 * MM, WY, 0), rot=(math.radians(90), 0, 0),
-              verts=64, mat=M["yellow2"], bevel=0.6 * MM)
-    scr = cyl("screw", 3.0 * MM, 27.5 * MM, (8 * MM, WY, 0), rot=(math.radians(90), 0, 0),
-              verts=32, mat=M["steel"])
-    cyl("screw_head", 2.6 * MM, 1.2 * MM, (8 * MM, WY + 13.6 * MM, 0), rot=(math.radians(90), 0, 0),
-        verts=32, mat=M["steel"])
+def build_motor():
+    x0 = X_WHEEL_IN + 1.0 * MM
+    x1 = x0 + GB_L
+    # gearbox body, chamfered along the top edge
+    gb = cube("gearbox", (GB_L, GB_W, GB_T), ((x0 + x1) / 2, 0, -2.0 * MM),
+              bevel=1.1 * MM, mat=M["yellow"])
+    ch = cube("gb_chamfer", (GB_L + 6 * MM, GB_W + 6 * MM, 12 * MM),
+              ((x0 + x1) / 2, 0, -2.0 * MM + GB_T / 2 + 5.4 * MM), rot=(0, 0, math.pi / 4))
+    cut(gb, ch)
+    cyl("gb_nose", GB_T / 2, 7.0 * MM, (x0 + 3.5 * MM, 0, -2.0 * MM),
+        rot=(0, math.pi / 2, 0), verts=64, mat=M["yellow"])
+    # output boss around the axle
+    cyl("gb_boss", 11.5 * MM, 7.0 * MM, (x0 - 2.0 * MM, 0, 0), rot=(0, math.pi / 2, 0),
+        verts=64, mat=M["yellow"], bevel=0.6 * MM)
+    # two small holes in the side wall near the output end
+    for zz in (-6.5 * MM, -11.0 * MM):
+        h = cyl("gh", 1.5 * MM, GB_W + 4 * MM, (x0 + 6.0 * MM, 0, zz), rot=(math.pi / 2, 0, 0), verts=24)
+        cut(gb, h)
+    cube("gb_spine", (GB_L * 0.72, 9.0 * MM, 2.6 * MM),
+         ((x0 + x1) / 2 - 1.0 * MM, 0, -2.0 * MM + GB_T / 2 + 0.6 * MM), bevel=0.5 * MM, mat=M["yellow"])
+    for yy in (-9.0 * MM, 9.0 * MM):
+        cut(gb, cyl("gh2%d" % int(yy * 1e5), 1.6 * MM, GB_T + 6 * MM,
+                    (x0 + 9.0 * MM, yy, -2.0 * MM), rot=(0, 0, 0), verts=24))
+    # axle with two flats, through the gearbox and out the far side
+    ax = cyl("axle", 2.7 * MM, 26.0 * MM, (x0 + 6.0 * MM, 0, 0), rot=(0, math.pi / 2, 0),
+             verts=48, mat=M["shaft"])
+    cut(ax, cube("ax_f1", (30 * MM, 12 * MM, 1.1 * MM), (x0 + 6 * MM, 0, 2.55 * MM)))
+    cut(ax, cube("ax_f2", (30 * MM, 12 * MM, 1.1 * MM), (x0 + 6 * MM, 0, -2.55 * MM)))
+    # white plastic stub on the far side (double shaft)
+    cyl("stub", 1.6 * MM, 9.0 * MM, (x1 + 4.5 * MM, 0, 3.0 * MM), rot=(0, math.pi / 2, 0),
+        verts=32, mat=M["white"], bevel=0.3 * MM)
+    # motor can + end cap + terminals
+    cx0 = x1 - 2.0 * MM
+    cyl("can", CAN_R, CAN_L, (cx0 + CAN_L / 2, 0, -7.0 * MM), rot=(0, math.pi / 2, 0),
+        verts=64, mat=M["can"])
+    cyl("cap", CAN_R + 0.2 * MM, 3.2 * MM, (cx0 + CAN_L + 1.2 * MM, 0, -7.0 * MM),
+        rot=(0, math.pi / 2, 0), verts=64, mat=M["cap"], bevel=0.3 * MM)
+    for yy in (-3.4 * MM, 3.4 * MM):
+        cube("term%d" % int(yy * 1e5), (1.2 * MM, 1.6 * MM, 3.0 * MM),
+             (cx0 + CAN_L + 2.8 * MM, yy, -7.0 * MM + 8.6 * MM), mat=M["tin"])
+
+
+def build():
+    build_wheel()
+    build_motor()
 
 
 def main():
@@ -200,11 +246,14 @@ def main():
     sc.render.resolution_y = W
     sc.view_settings.view_transform = 'Filmic'
     sc.view_settings.look = 'Medium High Contrast'
-    sc.view_settings.exposure = -0.55
+    sc.view_settings.exposure = -0.10
 
+    init()
     build()
+    bpy.context.view_layer.update()
     objs = [o for o in sc.objects if o.type == 'MESH']
     mn, mx = ml.bounds(objs)
+    print('BOUNDS', tuple(round(v, 4) for v in mn), tuple(round(v, 4) for v in mx))
     ctr = (mn + mx) / 2
     size = max(mx - mn)
 
@@ -216,25 +265,14 @@ def main():
             nt.nodes.remove(n)
     _out = [n for n in nt.nodes if n.type == 'OUTPUT_WORLD'][0]
     _bg = nt.nodes.new("ShaderNodeBackground")
-    _bg.inputs[0].default_value = (0.93, 0.93, 0.91, 1.0)
-    _bg.inputs[1].default_value = 0.75
+    _bg.inputs[0].default_value = (0.97, 0.97, 0.96, 1.0)
+    _bg.inputs[1].default_value = 1.25
     nt.links.new(_bg.outputs[0], _out.inputs[0])
 
-    # light sweep floor so the part sits on something
-    bpy.ops.mesh.primitive_plane_add(size=size * 14, location=(ctr[0], ctr[1], mn[2] - 0.0004))
-    _g = bpy.context.object
-    _g.name = "floor"
-    _gm = bpy.data.materials.new("floor_white")
-    _gm.use_nodes = True
-    _gb = _gm.node_tree.nodes["Principled BSDF"]
-    _gb.inputs["Base Color"].default_value = (0.80, 0.80, 0.78, 1.0)
-    _gb.inputs["Roughness"].default_value = 0.55
-    _g.data.materials.append(_gm)
-
-    ml.card(sc, "top",   ctr + Vector((0.0, 0.0, size * 3.0)), (size * 2.2, size * 2.2), 1.10, ctr)
-    ml.card(sc, "front", ctr + Vector((0.0, -size * 2.6, size * 1.4)), (size * 1.8, size * 1.2), 0.45, ctr)
-    ml.card(sc, "side",  ctr + Vector((size * 2.4, size * 0.6, size * 1.2)), (size * 1.4, size * 1.0), 0.30, ctr)
-    ml.frame(sc, ctr, size, elev=0.30, side=0.90, front=-0.55, dist=2.55, lens=85, fstop=16)
+    ml.card(sc, "top",   ctr + Vector((0.0, 0.0, size * 2.6)), (size * 2.0, size * 2.0), 1.05, ctr)
+    ml.card(sc, "front", ctr + Vector((0.0, -size * 2.4, size * 1.2)), (size * 1.7, size * 1.1), 0.50, ctr)
+    ml.card(sc, "side",  ctr + Vector((size * 2.2, size * 0.5, size * 1.1)), (size * 1.3, size * 0.9), 0.32, ctr)
+    ml.frame(sc, ctr, size, elev=0.50, side=-0.44, front=-0.84, dist=3.05, lens=85, fstop=16)
 
     sc.render.filepath = OUT
     bpy.ops.render.render(write_still=True)
