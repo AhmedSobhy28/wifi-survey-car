@@ -61,12 +61,28 @@ def mk(name, hexcolor, metallic=0.0, rough=0.4, bump=0.08, scale=700, aniso=0.0)
     return m
 
 
+def mk_clear(name, hexcolor, alpha, rough=0.28):
+    """Frosted translucent plastic: the metal can end reads through it."""
+    m = mk(name, hexcolor, 0.0, rough, 0.03, 900)
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Alpha"].default_value = alpha
+    b.inputs["IOR"].default_value = 1.46
+    for attr, val in (("blend_method", "BLEND"), ("surface_render_method", "BLENDED"),
+                      ("show_transparent_back", False)):
+        try:
+            setattr(m, attr, val)
+        except Exception:
+            pass
+    return m
+
+
 def init():
     M["rubber"] = mk("wh_rubber", "#141416", 0.0, 0.72, 0.22, 2400)
     M["yellow"] = mk("wh_yellow", "#f4d400", 0.0, 0.34, 0.05, 1400)
     M["yellow_d"] = mk("wh_yellow_dark", "#dcbd00", 0.0, 0.40, 0.05, 1200)
     M["can"] = mk("wh_can", "#c9c9c6", 1.0, 0.26, 0.04, 1600, 0.30)
     M["cap"] = mk("wh_cap", "#17171a", 0.0, 0.45, 0.05, 900)
+    M["cap_t"] = mk_clear("wh_cap_translucent", "#e6e8e6", 0.42, 0.30)
     M["tin"] = mk("wh_tin", "#bdbdb8", 1.0, 0.34, 0.04, 1500)
     M["shaft"] = mk("wh_shaft", "#d8d8d4", 1.0, 0.22, 0.03, 1600)
     M["white"] = mk("wh_white", "#e8e6e0", 0.0, 0.38, 0.04, 900)
@@ -158,7 +174,7 @@ def build_wheel():
     xf = -W_WHEEL / 2                      # outboard face
     xi = W_WHEEL / 2                       # inboard face
     # rubber sleeve: smooth carcass, then additive staggered lugs
-    tyre_ob = ring("tyre", R_RIM - 0.6 * MM, R_TYRE - 1.5 * MM, xf, xi, M["rubber"], verts=128)
+    tyre_ob = ring("tyre", R_RIM - 0.6 * MM, R_TYRE - 1.5 * MM, xf, xi, M["rubber"], verts=160)
     R_LUG = R_TYRE - 1.5 * MM + 0.55 * MM
     pitch = 2 * math.pi / N_LUG
     for i in range(N_LUG):
@@ -175,10 +191,10 @@ def build_wheel():
             place(lug, mtx)
     for sx in (-1, 1):
         ring("shoulder%d" % sx, R_TYRE - 3.4 * MM, R_TYRE - 1.2 * MM,
-             (xf if sx < 0 else xi - 3.2 * MM), (xf + 3.2 * MM if sx < 0 else xi), M["rubber"], verts=96)
+             (xf if sx < 0 else xi - 3.2 * MM), (xf + 3.2 * MM if sx < 0 else xi), M["rubber"], verts=144)
     # rim: outboard lip, inboard lip, spokes, hub
-    ring("lip_out", R_RIM - 5.0 * MM, R_RIM, xf, xf + 6.5 * MM, M["yellow"], verts=96)
-    ring("lip_in", R_RIM - 5.0 * MM, R_RIM, xi - 6.5 * MM, xi, M["yellow"], verts=96)
+    ring("lip_out", R_RIM - 5.0 * MM, R_RIM, xf, xf + 6.5 * MM, M["yellow"], verts=192)
+    ring("lip_in", R_RIM - 5.0 * MM, R_RIM, xi - 6.5 * MM, xi, M["yellow"], verts=192)
     for i in range(SPOKES):
         th = i * 2 * math.pi / SPOKES
         b = blade("spoke%d" % i, R_HUB - 1.0 * MM, R_RIM - 3.6 * MM,
@@ -187,10 +203,10 @@ def build_wheel():
         # rib sits on the outboard face of the blade
         for o in b.children:
             pass
-    ring("hub_ring", R_HUB, R_HUB + 1.6 * MM, xf + 0.2 * MM, xf + 1.6 * MM, M["yellow"], verts=64)
+    ring("hub_ring", R_HUB, R_HUB + 1.6 * MM, xf + 0.2 * MM, xf + 1.6 * MM, M["yellow"], verts=160)
     # hub boss + D bore
     hub = cyl("hub", R_HUB, 12.0 * MM, (xf + 6.0 * MM, 0, 0), rot=(0, math.pi / 2, 0),
-              verts=64, mat=M["yellow"], bevel=0.5 * MM)
+              verts=160, mat=M["yellow"], bevel=0.5 * MM)
     bore = cyl("bore", 2.8 * MM, 16 * MM, (0, 0, 0), rot=(0, math.pi / 2, 0), verts=96)
     flat = cube("flat", (16 * MM, 0.7 * MM, 5.9 * MM), (0, 0, 2.35 * MM))
     cut(hub, bore)
@@ -244,11 +260,16 @@ def build_motor():
     # motor can: perpendicular to the axle, in line with the gearbox long axis
     cyl("can", CAN_R, CAN_L, (XC, Y_BOT - CAN_L / 2, 0), rot=(math.pi / 2, 0, 0),
         verts=64, mat=M["can"])
-    cyl("can_cap", CAN_R + 0.15 * MM, 4.0 * MM, (XC, Y_CAN - 1.4 * MM, 0),
-        rot=(math.pi / 2, 0, 0), verts=64, mat=M["cap"], bevel=0.4 * MM)
+    # translucent end cap over the can end (motor_dual_1.jpg): the brushed metal
+    # can end and the black terminal block read through the frosted plastic.
+    cyl("can_cap", CAN_R + 0.45 * MM, 4.2 * MM, (XC, Y_CAN - 1.6 * MM, 0),
+        rot=(math.pi / 2, 0, 0), verts=64, mat=M["cap_t"], bevel=0.7 * MM)
+    cube("term_block", (5.6 * MM, 2.6 * MM, 3.4 * MM),
+         (XC, Y_CAN - 1.3 * MM, 0), bevel=0.3 * MM, mat=M["cap"])
     for sz in (-1, 1):
-        cube("term%d" % (sz + 1), (1.4 * MM, 3.0 * MM, 1.6 * MM),
-             (XC + sz * 3.2 * MM, Y_CAN - 4.2 * MM, 0), mat=M["tin"])
+        cyl("term%d" % (sz + 1), 0.55 * MM, 3.6 * MM,
+            (XC + sz * 1.8 * MM, Y_CAN - 2.6 * MM, 0),
+            rot=(math.pi / 2, 0, 0), verts=20, mat=M["tin"])
     # output shaft: 3.6 boss then 5.4 with two flats, 7.9 out of the face
     cyl("boss_w", 3.6 * MM, 3.6 * MM, (X0 - 1.8 * MM, 0, 0), rot=(0, math.pi / 2, 0),
         verts=48, mat=M["shaft"], bevel=0.3 * MM)

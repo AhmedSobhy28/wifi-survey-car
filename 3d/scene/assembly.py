@@ -238,7 +238,7 @@ def main():
     print('BOUNDS_MM', [round(v * 1000) for v in mn], [round(v * 1000) for v in mx])
     if GLB:
         import bmesh
-        DECR = {"wheel_l": 0.78, "wheel_r": 0.78, "board": 0.25, "chassis": 0.35}
+        DECR = {"wheel_l": 1.0, "wheel_r": 1.0, "board": 0.10, "chassis": 0.12, "mounts": 0.15, "battery_holder": 0.20, "hcsr04": 0.25, "esp32": 0.25, "motor_l": 0.40, "motor_r": 0.40}
         tot0 = sum(len(o.data.polygons) for o in objs)
         for e in [o for o in bpy.data.objects if o.type == 'EMPTY']:
             kids = [o for o in e.children if o.type == 'MESH']

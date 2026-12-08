@@ -27,3 +27,25 @@
 - encoder sensors matched (11:15): the right motor is the left one turned 180 deg about its axle, which carried the glued sensor 7 mm higher. Fixed in the part, not by nudging: the board is now level (ang=0) and the two towers straddle the board symmetrically in height, so the flip moves nothing. Both boards: z 28.1..37.1, centre 32.6 (axle height). Disc 19.6..45.6 unchanged. One honest departure: the real module's towers stand on one face of the PCB.
 - assembly-parts.glb (11:15): 5.59 MB, 18 nodes under identity root. Commit d8a0d8c. Hero: 3d/renders/assembly-14-hero.png.
 - NEXT: wheel tread pass (Main: still reads faceted, largest surface), motor end cap (clear cap over the can), MPU6050 and rocker switch (both in the parts list, but no reference photo saved yet for either - source a proper product shot first), then the glints pass at the very end, then the chassis comparison pair for the PDF.
+
+## 23:30 — wheel outline, motor end cap, export rebalance
+
+**Wheel radial segments.** The hub, hub ring and both rim lips were the last faceted
+outline on the model. Raised: hub 64 -> 160, hub_ring 64 -> 160, lip_out/lip_in 96 -> 192,
+shoulder rings 96 -> 144, tyre carcass 128 -> 160. Wheels now export undecimated
+(ratio 1.0) so the decimator cannot flatten those circles again.
+
+**Motor end cap** (`motor_hw.py`): translucent frosted cap over the can end, as in
+`3d/ref/encoder/motor_dual_1.jpg`. New material `mk_clear` sets Principled alpha 0.42,
+blend BLEND, IOR 1.46; the brushed metal can end and the black terminal block read
+through it. Terminals rebuilt as a black block inside the cap plus two tin pins poking
+out, instead of two floating cubes. GLB exports the cap as alphaMode BLEND.
+
+**Export rebalance** (budget: stay under 6 MB without Draco):
+wheel_l/r 1.0, board 0.10, chassis 0.12, mounts 0.15, battery_holder 0.20,
+hcsr04 0.25, esp32 0.25, motor_l/r 0.40, everything else 0.30.
+Result 5.33 MB / 96,917 triangles, leaving ~0.6 MB for the MPU6050 and the switch.
+
+Note for anyone running the exporter: decimation only happens when `DEC` is set below 1
+on the command line (`DEC=0.4 blender -b -P assembly.py -- ...`). Without it the ratios
+in `DECR` are ignored and the GLB comes out at 10.5 MB.
