@@ -109,8 +109,8 @@ def init():
     M["cop"] = mk("copper_under_mask", "#7d1a27", 0.0, 0.62, 0.02, 520, var=0.04, spec=0.10)
     M["ink"] = mk("silk_ink", "#e9e7e1", 0.0, 0.5, 0.02, 1200)
     M["inkworn"] = mk("silk_ink_worn", "#cfcac2", 0.0, 0.55, 0.02, 1200)
-    M["anod"] = mk("anodised_black", "#24262e", 0.60, 0.29, 0.05, 900, var=0.10, coat=0.45)
-    M["anod_d"] = mk("anodised_dark", "#191b21", 0.50, 0.34, 0.05, 900, coat=0.35)
+    M["anod"] = mk("anodised_black", "#2a2724", 0.55, 0.36, 0.05, 900, var=0.10, coat=0.22)
+    M["anod_d"] = mk("anodised_dark", "#1e1c1a", 0.45, 0.40, 0.05, 900, coat=0.16)
     M["blue"] = mk("nylon_blue", "#0f3468", 0.0, 0.46, 0.05, 620, var=0.06, spec=0.30, coat=0.18)
     M["steel"] = mk("steel_screw", "#8a8c8e", 1.0, 0.36, 0.03, 1400, var=0.10)
     M["tin"] = mk("solder_tin", "#b6b7b4", 1.0, 0.30, 0.05, 1600)
@@ -124,7 +124,7 @@ def init():
     M["fr4"] = mk("fr4_edge", "#b9a184", 0.0, 0.55, 0.05, 800)
     M["hole"] = mk("hole_dark", "#050506", 0.0, 0.8, 0.0)
     M["tan"] = mk("ceramic_tan", "#8d6b4a", 0.0, 0.5, 0.04, 900)
-    M["tab"] = mk("tab_metal", "#d9dad5", 0.35, 0.26, 0.02, 1300)
+    M["tab"] = mk("tab_metal", "#d6cdbe", 0.45, 0.34, 0.02, 1300)
     M["scuff"] = mk("mask_scuff", "#b05460", 0.0, 0.30, 0.03, 900)
     M["dust"] = mk("dust", "#2b2721", 0.0, 0.72, 0.05, 1400)
     M["steel_d"] = mk("steel_dark", "#7a7d80", 0.92, 0.33, 0.03, 1400, var=0.12)
@@ -607,6 +607,12 @@ def main():
         (CAM_R[0][2], -CAM_R[1][2], -CAM_R[2][2]),
     ))
     cam.rotation_euler = Rb.to_euler()
+    yaw = float(os.environ.get("YAW", "0") or 0.0)
+    if yaw:
+        ctrz = Vector(P(21.5, 21.5, 3.0))
+        Rz = Matrix.Rotation(math.radians(yaw), 4, 'Z')
+        cam.location = Rz @ (cam.location - ctrz) + ctrz
+        cam.rotation_euler = (ctrz - cam.location).to_track_quat('-Z', 'Y').to_euler()
 
     # ---------------- photo projection register test (PROJ=<photo path>)
     ph = os.environ.get("TEX") or os.environ.get("PROJ")
