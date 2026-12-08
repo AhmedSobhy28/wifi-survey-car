@@ -151,3 +151,8 @@ the viewer-facing side is v = cv + r; the first two attempts were behind the cap
 as a pale printed mark rather than legible glyphs at close-up range.
 
 Mount screws: heads down to 4.3 mm and darkened to #5e5e5a at rough 0.62, slots 2.6 mm.
+
+Mount-foot screws removed. Judged at hero scale twice: 5.5 mm bright steel and 4.3 mm dark
+steel both read as pale chips on the black deck, not as fasteners. They are behind
+MOUNT_SCREWS=1 if that call is ever reversed. Only visible hardware now: the screws through
+the HC-SR04 bracket.

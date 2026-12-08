@@ -235,11 +235,16 @@ def build_all():
         out.append(box("screwslot_%s" % tag, (2.6 * MM, 0.5 * MM, 0.26 * MM),
                        (x * MM, y * MM, (z + 0.47) * MM), "#1d1d1c", 0.65))
         return out
-    n = 0
-    for o in list(mt):
-        if o.name.endswith("_f"):
-            n += 1
-            mt += screw(o.location.x / MM, o.location.y / MM, o.location.z / MM + 1.4, "m%d" % n)
+    # Mount-foot screws are OFF. Two rounds (5.5 mm bright steel, then 4.3 mm dark steel)
+    # both read as pale chips at hero distance rather than as fasteners, so the clips go
+    # back to being plain and the only visible hardware is through the HC-SR04 bracket.
+    # Main's call, and mine: a chip that reads as an error is worse than no screw.
+    if os.environ.get("MOUNT_SCREWS"):
+        n = 0
+        for o in list(mt):
+            if o.name.endswith("_f"):
+                n += 1
+                mt += screw(o.location.x / MM, o.location.y / MM, o.location.z / MM + 1.4, "m%d" % n)
     group("mounts", mt, (0, 0), 0, 0)
     # The switch bezel is the same black plastic as the deck plate. Give it the deck's
     # own material so the two cannot drift apart in the page's lighting: a probe render
