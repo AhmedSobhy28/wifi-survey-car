@@ -1,2 +1,7 @@
 - chassis-02: plates rebuilt from SparkFun Shadow Chassis plate photo (cutouts, slots, corner clips traced). Scale assumed 120 mm plate width (SparkFun gives 196x126x44 overall; plate ratio in photo is 1.22, so overall dims not matched). Missing: motor mounts, struts' real shape, encoder/line-follower mounts, snap-on controller mounts, textured surface.
 - chassis-04: scaled to SparkFun 196x126 box; plates swapped (plate B with motor slots and hub holes is the TOP deck). Compared with product shot at an approximate camera (not solved). Plates look too long vs product (photo suggests plate ~1.3 ratio) and the plate gap is too tall (real looks ~25-28 mm). 196 mm may include the nub caster / motor mounts overhang.
+
+## QUEUE (Main, 9:00 PM)
+1. Chassis: fit plate length to product shot, gap about 25-28 mm, solve camera (solvePnP), curved side struts with hub-hole discs, ABS sparkle, then servo window/slots.
+2. Clean references (SparkFun/Adafruit white-background): ESP32 devkit, HC-SR04, 18650 holder. Solve camera for each, re-render, save in 3d/ref/<part>/ with URL + purpose. No "datasheet" claims unless a datasheet is opened and named; say "measured from photo" otherwise.
+3. Wheel: tread is discrete angled lugs in two staggered rows with gaps (not a ribbon): model one lug and repeat. Arms: wedge, wide at rim, step at the rim; raised hub boss with lip; dark recess between arms and tyre; count arms vs ref (5). Gearbox: rounded nose, two pin bosses, clear end cap over the can showing the metal can (last).
