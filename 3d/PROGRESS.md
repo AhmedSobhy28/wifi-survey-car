@@ -102,3 +102,12 @@ GLB 5,416,644 bytes, 20 part nodes, names unchanged. No lighting, exposure or fr
 Verdict: the plate bump reads on the hero; the can still shows a soft sheen rather than a
 glint, so the recommendation is to ship without glints. The bump is procedural, so it is in
 the PDF render only; the GLB carries flat-ish plate shading.
+
+## State: surface finish differs between the PDF and the page, on purpose
+
+The PDF hero carries the acrylic texture on the deck plate (procedural noise bump in
+`ch_acryl`). The live page does not, and that is deliberate, not a bug: glTF cannot carry a
+procedural bump, the page model is animated and nobody compares its surface finish against a
+photo, and baking a normal map this late would risk the GLB and the page wiring for a
+difference only two people would ever see. Do not "fix" it by baking a normal map unless
+that call is made again on purpose.
