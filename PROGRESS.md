@@ -235,3 +235,8 @@ Near-black pixels in the frame: 0. `3d/renders/hcsr04-gate-03.png` is the compar
 Remaining gaps on this part, honestly: the transducer mesh face should read as a big dark circle and currently
 reads as chrome; the silkscreen text is modelled but not showing at this exposure; the board red is a touch
 bright against the photo.
+
+Update 20:08 - the transducer mesh face now reads correctly: dark disc recessed inside the chrome rim,
+specular cut to 0.06 so the card stops sheening off it. `3d/renders/hcsr04-gate-04.png`.
+Still open on this part: no perforation pattern in the mesh (needs a hex texture, as the board agent did for
+the photo bake), the silkscreen does not show at this exposure, the board red is a touch bright.

@@ -210,7 +210,10 @@ def diode(prefix, x, y, rotz=0.0):
 def build():
     init()
     tame(M["epoxy"], 0.25)
-    M["mesh"] = mk("mesh_black", "#080808", 0.0, 0.62, 0.85, 2200)
+    M["mesh"] = mk("mesh_black", "#040404", 0.0, 0.86, 1.00, 2600)
+    _mb = M["mesh"].node_tree.nodes["Principled BSDF"]
+    if "Specular IOR Level" in _mb.inputs:
+        _mb.inputs["Specular IOR Level"].default_value = 0.06
     M["mask"] = mk("mask_red", "#9c0d15", 0.0, 0.44, 0.10, 520, var=0.10)
     M["can"] = mk("turned_alu", "#d9d9d6", 1.0, 0.11, 0.03, 1600, var=0.05)
     # ---------------- PCB 45 x 20 x 1.6
@@ -218,7 +221,7 @@ def build():
     # ---------------- two transducers, 16 mm cans, 12 mm tall
     for i, cx in enumerate((-0.0110, 0.0110)):
         can_mesh("tr%d_can" % i, 0.0080, 0.0116, (cx, 0.0010, TOP + 0.0058), M["can"])
-        cyl("tr%d_mesh" % i, 0.0070, 0.0003, (cx, 0.0010, TOP + 0.0119), verts=96, mat=M["mesh"])
+        cyl("tr%d_mesh" % i, 0.0070, 0.0003, (cx, 0.0010, TOP + 0.0121), verts=96, mat=M["mesh"])
         fillet("tr%d_rim" % i, 0.0077, 0.00045, (cx, 0.0010, TOP + 0.0117), M["can"])
     # ---------------- corner mounting holes
     for sx in (-1, 1):
