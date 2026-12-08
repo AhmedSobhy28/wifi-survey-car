@@ -203,9 +203,9 @@ def build_all():
         for s_ in (-1, 1):
             yy = (hy1 + 1.5) * s_ if s_ > 0 else (hy0 - 1.5)
             sgn = 1.0 if s_ > 0 else -1.0
-            mt.append(box("bracket_%d_p" % (s_ + 2), (3 * MM, 3 * MM, 13 * MM),
+            mt.append(box("bracket_%d_p" % (s_ + 2), (2.2 * MM, 2.4 * MM, 13 * MM),
                           ((hx0 + 3.0) * MM, yy * MM, (P["TOP_Z"] + 6.5) * MM), MOUNT, 0.42))
-            mt.append(box("bracket_%d_a" % (s_ + 2), (12 * MM, 3 * MM, 3 * MM),
+            mt.append(box("bracket_%d_a" % (s_ + 2), (12 * MM, 2.4 * MM, 2.4 * MM),
                           ((hx0 + 7.0) * MM, yy * MM, (P["TOP_Z"] + 11.5) * MM), MOUNT, 0.42))
             mt.append(box("bracket_%d_f" % (s_ + 2), (14 * MM, 9 * MM, 2.0 * MM),
                           ((hx0 + 5.0) * MM, (yy + sgn * 1.5) * MM, (P["TOP_Z"] + 1.0) * MM), MOUNT, 0.42))
@@ -238,7 +238,7 @@ def main():
     print('BOUNDS_MM', [round(v * 1000) for v in mn], [round(v * 1000) for v in mx])
     if GLB:
         import bmesh
-        DECR = {"wheel_l": 0.6, "wheel_r": 0.6, "board": 0.25, "chassis": 0.4}
+        DECR = {"wheel_l": 0.78, "wheel_r": 0.78, "board": 0.25, "chassis": 0.35}
         tot0 = sum(len(o.data.polygons) for o in objs)
         for e in [o for o in bpy.data.objects if o.type == 'EMPTY']:
             kids = [o for o in e.children if o.type == 'MESH']
