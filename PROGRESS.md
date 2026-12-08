@@ -185,3 +185,8 @@ Verdict against the user's 100% gate: much closer, still not passing. Side by si
 - Camera matched to the reference: elev 1.42, dist 3.25x, lens 85, whole board in frame with even margin.
 - Still not a pass: lower half of the board too empty, diode packages too small and grey, terminal blocks have
   no screw recesses, print density thin.
+
+## HC-SR04, first pass (new owner task: L298N handed off)
+- Built from scratch at 45 x 20 x 1.6 mm with two 16 mm cans, 4-pin header, crystal, IC, prints.
+- First render is poor: the cans read white instead of turned aluminium, the mesh face is a flat grey disc,
+  the mask is too pale, and the camera sits too far and from the wrong side. Fix those before judging.

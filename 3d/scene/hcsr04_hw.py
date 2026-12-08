@@ -1,0 +1,236 @@
+"""HC-SR04 ultrasonic module, built from scratch at real dimensions (45 x 20 x 15 mm).
+
+Reference: /downloads/parts/src/hcsr04.jpg (CC0).
+  blender -b -P hcsr04_hw.py -- <out.png> <width> <samples>
+"""
+import bpy, sys, math, importlib.util
+from mathutils import Vector
+
+spec = importlib.util.spec_from_file_location("matlib", "/downloads/blender/matlib.py")
+ml = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(ml)
+
+a = sys.argv[sys.argv.index("--")+1:]
+OUT, W, S = a[0], int(a[1]), int(a[2])
+
+MM = 0.001
+T = 1.6 * MM
+TOP = T
+M = {}
+
+def mk(name, hexcolor, metallic=0.0, rough=0.4, bump=0.08, scale=700, aniso=0.0, var=0.0):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*ml.srgb(hexcolor), 1)
+    b.inputs["Metallic"].default_value = metallic
+    b.inputs["Roughness"].default_value = rough
+    if metallic > 0.5:
+        b.inputs["Anisotropic"].default_value = aniso or 0.35
+    nt = m.node_tree
+    n = nt.nodes.new("ShaderNodeTexNoise")
+    n.inputs["Scale"].default_value = scale
+    n.inputs["Detail"].default_value = 9.0
+    n.inputs["Roughness"].default_value = 0.6
+    bp = nt.nodes.new("ShaderNodeBump")
+    bp.inputs["Strength"].default_value = bump
+    bp.inputs["Distance"].default_value = 0.00015
+    nt.links.new(n.outputs["Fac"], bp.inputs["Height"])
+    nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
+    if var:
+        # roughness and colour break-up so nothing is perfectly uniform
+        n2 = nt.nodes.new("ShaderNodeTexNoise")
+        n2.inputs["Scale"].default_value = scale * 0.12
+        n2.inputs["Detail"].default_value = 4.0
+        rng = nt.nodes.new("ShaderNodeMapRange")
+        rng.inputs["To Min"].default_value = max(0.02, rough - var)
+        rng.inputs["To Max"].default_value = rough + var
+        nt.links.new(n2.outputs["Fac"], rng.inputs["Value"])
+        nt.links.new(rng.outputs["Result"], b.inputs["Roughness"])
+    return m
+
+
+def init():
+    M["mask"] = mk("mask_red", "#660d13", 0.0, 0.50, 0.10, 520, var=0.10)
+    M["ink"] = mk("silk_ink", "#e8e6df", 0.0, 0.55, 0.02, 900)
+    M["black"] = mk("anodised_black", "#141417", 1.0, 0.55, 0.05, 950, 0.2, var=0.08)
+    M["blue"] = mk("nylon_blue", "#0d3358", 0.0, 0.46, 0.08, 640, var=0.06)
+    M["brass"] = mk("brass", "#a87a30", 1.0, 0.30, 0.03, 1100, var=0.12)
+    M["nickel"] = mk("nickel", "#a4a4a1", 1.0, 0.28, 0.04, 1200, var=0.08)
+    M["epoxy"] = mk("epoxy_black", "#050507", 0.0, 0.64, 0.02, 900)
+    M["alu"] = mk("alu_matte", "#9c9c98", 1.0, 0.52, 0.04, 1100, var=0.10)
+    M["tin"] = mk("solder_tin", "#b0b0ad", 1.0, 0.34, 0.07, 1500)
+    M["tan"] = mk("ceramic_tan", "#8a6a4a", 0.0, 0.5, 0.05, 900)
+    M["hole"] = mk("hole_dark", "#040404", 0.0, 0.75, 0.0)
+
+
+def tame(mat, spec):
+    try:
+        b = mat.node_tree.nodes["Principled BSDF"]
+        b.inputs["Specular IOR Level"].default_value = spec
+    except Exception:
+        pass
+    return mat
+
+
+def cube(name, size, loc, rot=(0, 0, 0), bevel=0.0, mat=None, seg=2):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc, rotation=rot)
+    ob = bpy.context.object
+    ob.name = name
+    ob.scale = size
+    bpy.ops.object.transform_apply(scale=True)
+    if bevel:
+        md = ob.modifiers.new("b", 'BEVEL')
+        md.width = bevel
+        md.segments = seg
+        md.limit_method = 'ANGLE'
+    if mat:
+        ob.data.materials.append(mat)
+    return ob
+
+
+def cyl(name, r, d, loc, rot=(0, 0, 0), verts=64, mat=None, bevel=0.0):
+    bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=d, location=loc, rotation=rot, vertices=verts)
+    ob = bpy.context.object
+    ob.name = name
+    if bevel:
+        md = ob.modifiers.new("b", 'BEVEL')
+        md.width = bevel
+        md.segments = 2
+    if mat:
+        ob.data.materials.append(mat)
+    return ob
+
+
+def cut(target, cutter):
+    """Boolean difference, applied, cutter removed."""
+    md = target.modifiers.new("cut", 'BOOLEAN')
+    md.operation = 'DIFFERENCE'
+    md.object = cutter
+    md.solver = 'EXACT'
+    bpy.context.view_layer.objects.active = target
+    bpy.ops.object.modifier_apply(modifier=md.name)
+    bpy.data.objects.remove(cutter, do_unlink=True)
+
+
+def text(body, size_mm, loc, rot=(0, 0, 0), mat=None):
+    bpy.ops.object.text_add(location=loc, rotation=rot)
+    ob = bpy.context.object
+    ob.data.body = body
+    ob.data.size = size_mm * MM
+    ob.data.extrude = 0.000015
+    ob.data.align_x = 'CENTER'
+    ob.data.align_y = 'CENTER'
+    if mat:
+        ob.data.materials.append(mat)
+    return ob
+
+
+def fillet(name, r, d, loc, mat):
+    bpy.ops.mesh.primitive_torus_add(major_radius=r, minor_radius=d, location=loc,
+                                     major_segments=20, minor_segments=8)
+    ob = bpy.context.object
+    ob.name = name
+    ob.data.materials.append(mat)
+    return ob
+
+
+def terminal(prefix, pins, cx, cy):
+    """KF301-style block, 8 x 9 mm per pin group, real holes cut with booleans."""
+    pitch, depth, h = 5.08 * MM, 7.2 * MM, 7.2 * MM
+    length = pins * pitch
+    body = cube(prefix + "_body", (depth, length, h), (cx, cy, TOP + h / 2), bevel=0.0004, mat=M["blue"])
+    outward = 1 if cx > 0 else -1
+    for i in range(pins):
+        off = (i - (pins - 1) / 2) * pitch
+        # screw well: real cylindrical hole from the top face, 4 mm deep
+        w = cyl(prefix + "_cut%d" % i, 0.0019, 0.0042, (cx, cy + off, TOP + h - 0.0021), verts=32)
+        cut(body, w)
+        # wire window: real rectangular hole through the outward face
+        win = cube(prefix + "_win%d" % i, (0.0090, 0.0034, 0.0034),
+                   (cx + outward * 0.0028, cy + off, TOP + 0.0034))
+        cut(body, win)
+    # screw heads sit inside the wells, a slot across each
+    for i in range(pins):
+        off = (i - (pins - 1) / 2) * pitch
+        cyl(prefix + "_head%d" % i, 0.0016, 0.0018, (cx, cy + off, TOP + h - 0.0026), verts=32, mat=M["brass"])
+        cube(prefix + "_slot%d" % i, (0.0028, 0.0006, 0.0008), (cx, cy + off, TOP + h - 0.0018), mat=M["hole"])
+    for i in range(pins):
+        off = (i - (pins - 1) / 2) * pitch
+        cube(prefix + "_winfill%d" % i, (0.0012, 0.0032, 0.0032),
+             (cx + outward * 0.0016, cy + off, TOP + 0.0034), mat=M["hole"])
+    # the wire clamp inside the window
+    cube(prefix + "_clamp%d" % 0, (0.0020, length * 0.8, 0.0022),
+         (cx - outward * 0.0005, cy, TOP + 0.0038), mat=M["nickel"])
+
+
+def diode(prefix, x, y, rotz=0.0):
+    cube(prefix, (0.0052, 0.0030, 0.0026), (x, y, TOP + 0.0013), rot=(0, 0, rotz), bevel=0.0002, mat=M["epoxy"])
+    cube(prefix + "_band", (0.0014, 0.0031, 0.0027),
+         (x + 0.0019 * math.cos(rotz), y + 0.0019 * math.sin(rotz), TOP + 0.0013), rot=(0, 0, rotz), mat=M["tin"])
+    cube(prefix + "_lead", (0.0014, 0.0020, 0.0005),
+         (x - 0.0030 * math.cos(rotz), y - 0.0030 * math.sin(rotz), TOP + 0.00025), rot=(0, 0, rotz), mat=M["tin"])
+
+
+
+def build():
+    init()
+    tame(M["epoxy"], 0.25)
+    M["mesh"] = mk("mesh_black", "#121212", 0.35, 0.62, 0.9, 900)
+    # ---------------- PCB 45 x 20 x 1.6
+    cube("pcb", (0.045, 0.020, T), (0.0, 0.0, T / 2), bevel=0.0004, mat=M["mask"])
+    # ---------------- two transducers, 16 mm cans, 12 mm tall
+    for i, cx in enumerate((-0.0110, 0.0110)):
+        cyl("tr%d_can" % i, 0.0080, 0.0120, (cx, 0.0010, TOP + 0.0060), verts=64, mat=M["alu"], bevel=0.0003)
+        cyl("tr%d_rim" % i, 0.0081, 0.0014, (cx, 0.0010, TOP + 0.0120), verts=64, mat=M["alu"], bevel=0.0004)
+        cyl("tr%d_mesh" % i, 0.0071, 0.0008, (cx, 0.0010, TOP + 0.0124), verts=64, mat=M["mesh"])
+        cyl("tr%d_inner" % i, 0.0062, 0.0006, (cx, 0.0010, TOP + 0.0126), verts=64, mat=M["hole"])
+    # ---------------- 4-pin header on the near edge
+    for i in range(4):
+        x = -0.00381 + i * 0.00254
+        cube("pin%d" % i, (0.00064, 0.00064, 0.0110), (x, -0.0072, TOP - 0.0030), mat=M["tin"])
+        cube("pad%d" % i, (0.0018, 0.0018, 0.0004), (x, -0.0072, TOP + 0.0002), mat=M["tin"])
+    cube("hdr_body", (0.0112, 0.0026, 0.0024), (0.0, -0.0072, TOP + 0.0012), bevel=0.0002, mat=M["epoxy"])
+    # ---------------- crystal and the small IC
+    cube("xtal", (0.0045, 0.0020, 0.0016), (0.0, 0.0032, TOP + 0.0008), bevel=0.0003, mat=M["alu"])
+    cube("ic", (0.0042, 0.0042, 0.0010), (0.0, -0.0022, TOP + 0.0005), bevel=0.0002, mat=M["epoxy"])
+    # ---------------- silkscreen
+    text("HC-SR04", 1.6, (0.0, 0.0084, TOP + 0.00002), mat=M["ink"])
+    text("T", 2.2, (-0.0195, 0.0006, TOP + 0.00002), mat=M["ink"])
+    text("R", 2.2, (0.0195, -0.0020, TOP + 0.00002), mat=M["ink"])
+    text("VCC GND", 1.0, (-0.0020, -0.0042, TOP + 0.00002), mat=M["ink"])
+    text("trig echo", 1.0, (0.0070, -0.0042, TOP + 0.00002), mat=M["ink"])
+
+
+def main():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.render.engine = 'CYCLES'
+    sc.cycles.device = 'CPU'
+    sc.cycles.samples = S
+    sc.cycles.use_denoising = True
+    sc.render.resolution_x = W
+    sc.render.resolution_y = int(W * 0.82)
+    sc.view_settings.view_transform = 'Filmic'
+    sc.view_settings.look = 'Medium High Contrast'
+    sc.view_settings.exposure = -0.35
+
+    build()
+    objs = [o for o in sc.objects if o.type == 'MESH']
+    mn, mx = ml.bounds(objs)
+    ctr = (mn + mx) / 2
+    size = max(mx - mn)
+    ml.setup_world(sc, 0.55)
+    ml.ground(sc, ctr, size, mn.z - size * 0.02)
+    ml.card(sc, "key",  ctr + Vector((-size*1.3, -size*1.5, size*1.8)), (size*1.3, size*0.9), 1.2, ctr)
+    ml.card(sc, "fill", ctr + Vector(( size*1.8, -size*1.2, size*0.9)), (size*1.5, size*1.0), 0.5, ctr)
+    ml.card(sc, "rim",  ctr + Vector(( size*0.5,  size*1.7, size*1.2)), (size*1.2, size*0.8), 0.6, ctr)
+    ml.frame(sc, ctr, size, elev=0.62, side=-0.42, front=-0.80, dist=3.1, lens=85, fstop=20)
+
+    sc.render.filepath = OUT
+    bpy.ops.wm.save_as_mainfile(filepath="/downloads/blender/lib/hcsr04.blend")
+    bpy.ops.render.render(write_still=True)
+    print("DONE", OUT)
+
+
+main()
