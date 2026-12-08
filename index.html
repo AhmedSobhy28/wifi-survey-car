@@ -9,7 +9,7 @@
   <meta name="author" content="Ahmed Sobhy">
 
   <title>Wi-Fi Survey Car - build log | Ahmed Sobhy</title>
-  <meta name="description" content="An ESP32 car that drives a route, logs the Wi-Fi networks it passes and turns the log into a signal map. Eight photographed build steps, from box of parts to first drive.">
+  <meta name="description" content="An ESP32 car that drives a route, logs the Wi-Fi networks it passes and turns the log into a signal map. Eight parts, photographed, from the board to the sonar.">
 
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Ahmed Sobhy">
@@ -22,6 +22,7 @@
   <link rel="canonical" href="https://ahmedsobhy28.github.io/wifi-survey-car/">
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="photos/step-01.jpg" as="image">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -43,7 +44,7 @@
       <h1>A car that maps the Wi-Fi around it.</h1>
       <p class="lede">An ESP32 on a two-wheel chassis drives a set route and logs every network it passes, with the signal strength at each point. The log becomes a signal map, so a room stops being guesswork.</p>
       <ul class="facts">
-        <li><b>08</b> build steps</li>
+        <li><b>08</b> parts</li>
         <li><b>2WD</b> chassis</li>
         <li><b>ESP32</b> + L298N</li>
         <li><b>2&times;18650</b> power</li>
@@ -69,31 +70,36 @@
         </div>
       </div>
     </section>
-
-    <section class="build-section" id="build">
-      <p class="eyebrow">The build</p>
-      <h2>Eight steps from a box of parts to a car that walks the room.</h2>
-      <p class="lede">Photographed as it goes together. Scroll and the picture changes with the step you are on.</p>
-
-      <div class="hw-build" id="hw-root">
-        <div class="hw-stage">
-          <div class="hw-frame" id="hw-frame">
-            <div id="hw-slots"></div>
-            <div class="hw-spots" id="hw-spots"></div>
-            <div class="hw-count"><b id="hw-cur">01</b><span> / <i id="hw-total">08</i></span></div>
-            <div class="hw-badge" id="hw-badge">Placeholder photos</div>
-            <div class="hw-calib" id="hw-calib">calibrate: click the photo</div>
-            <div class="hw-meter"><span id="hw-fill"></span></div>
-          </div>
-        </div>
-        <div class="hw-steps" id="hw-steps"></div>
-      </div>
-    </section>
   </main>
+
+  <section class="build" id="build">
+    <div class="build-intro">
+      <p class="eyebrow">The build</p>
+      <h2>Eight parts, in the order they go on the car.</h2>
+      <p class="lede">One photograph holds the frame while the parts pass over it. Scroll and the picture changes with the part you are on.</p>
+    </div>
+
+    <div class="stage-wrap">
+      <div class="stage" id="stage">
+        <div class="shots" id="shots"></div>
+        <div class="hud">
+          <b id="cur">01</b>
+          <span class="bar"><em id="fill"></em></span>
+          <span>/ 08</span>
+        </div>
+      </div>
+      <div class="chapters" id="chapters"></div>
+    </div>
+
+    <div class="build-out">
+      <p>The car is not built yet. Every photograph here is the real part, shot on its own and graded to match; the assembly shots replace them as the build happens.</p>
+    </div>
+  </section>
 
   <footer class="site-footer">
     <p>
-      Photos are placeholders until the car is built and shot; each slot is a fixed 4:3 frame, so the real photographs drop in with no layout shift.
+      Part photographs are open-licence images, credited with author and licence in
+      <a href="https://github.com/AhmedSobhy28/wifi-survey-car/blob/main/CREDITS.md">CREDITS.md</a>.
       Part of <a href="https://ahmedsobhy.vercel.app/">ahmed.sobhy</a>'s projects.
     </p>
   </footer>

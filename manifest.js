@@ -1,121 +1,111 @@
 /* ============================================================
-   Build section — photo slots
+   Build section — one chapter per part
    ------------------------------------------------------------
-   Swap path for real photos:
-   1. Drop your photo in build/photos/ with the same filename
-      (step-01.jpg ... step-08.jpg). Landscape, 4:3, 1600x1200
-      or bigger. Nothing else has to change.
-   2. If your shot is framed differently, set `focal` for that
-      step: "50% 50%" is centre, "60% 40%" moves the crop right
-      and up. It only changes what part of the photo is visible
-      when the frame crops it.
-   3. Hotspot dots are per step, in percentages of the photo:
-      x:0 is the left edge, y:0 the top. Re-pick them in a
-      browser by opening index.html?calibrate=1 and clicking
-      the photo — it prints the numbers to copy back here.
+   The stage is a single pinned frame. Chapters scroll over it
+   and the photograph changes with the chapter you are on, so
+   the change happens inside the image, not only in the text.
+
+   To swap a photograph: replace photos/step-01.jpg ... step-08.jpg
+   at 1600x1200 (4:3) or larger. Nothing else has to change.
+   Credits for the photographs are in CREDITS.md.
    ============================================================ */
 
 window.BUILD = {
-  placeholder: true,   // set to false once every photo is a real one — hides the badge and the file line
-  aspect: '4 / 3',
   steps: [
     {
-      id: '01',
       file: 'photos/step-01.jpg',
-      title: 'Kit check',
-      body: 'Every part on the table before anything gets screwed down. Two gear motors, the chassis plates, wheels and caster, the driver board, the ESP32, the IMU, the sonar, cells and holder.',
-      look: 'Nothing missing, nothing cracked, the ESP32 pins straight.',
-      focal: '50% 50%',
-      spots: [
-        { x: 26, y: 42, label: 'chassis plates' },
-        { x: 62, y: 55, label: 'motors + wheels' },
-        { x: 40, y: 72, label: 'electronics' }
+      alt: 'An ESP32-WROOM-32 development board on a dark surface.',
+      title: 'The board',
+      line: 'Everything else on the car is wired to this, so it comes out of the box first.',
+      list: [
+        'ESP32-WROOM-32 module, two rows of pins',
+        'Micro-USB at the end for flashing and serial',
+        'BOOT and EN buttons on the board itself',
+        'The 2.4 GHz radio is the sensor the whole project runs on'
       ]
     },
     {
-      id: '02',
       file: 'photos/step-02.jpg',
-      title: 'Motors and wheels',
-      body: 'Both gear motors clip into the chassis with the shafts pointing out the same side, then the wheels press onto the shafts and the caster goes on the tail.',
-      look: 'Both motors sit level and the wheels turn without rubbing the plate.',
-      focal: '50% 55%',
-      spots: [
-        { x: 33, y: 58, label: 'gear motor' },
-        { x: 71, y: 62, label: 'wheel' },
-        { x: 50, y: 82, label: 'caster' }
+      alt: 'A two-wheel-drive robot chassis with gear motors and yellow wheels.',
+      title: 'The chassis',
+      line: 'Two gear motors, two wheels, one plate: the whole footprint of the car.',
+      list: [
+        '2WD plate with the motors clamped underneath',
+        'Both shafts pointing out the same side',
+        'Wheels press straight onto the shafts',
+        'Caster on the tail so it can turn in place'
       ]
     },
     {
-      id: '03',
       file: 'photos/step-03.jpg',
-      title: 'Battery and switch',
-      body: 'The two-cell holder screws to the top plate and the switch goes in the gap beside it. Leads are cut to length here, not left coiled.',
-      look: 'The holder sits flat and the switch clicks cleanly.',
-      focal: '50% 50%',
-      spots: [
-        { x: 42, y: 46, label: '18650 holder' },
-        { x: 70, y: 38, label: 'switch' }
+      alt: 'Two 18650 lithium cells sitting in yellow holders.',
+      title: 'Power',
+      line: 'Two cells in a holder, and the board runs off them for the length of a survey.',
+      list: [
+        '2 x 18650 lithium cells',
+        'Holder screws down to the top plate',
+        'Cells come out for charging, so the holder stays wired',
+        'Weight sits low and between the wheels'
       ]
     },
     {
-      id: '04',
       file: 'photos/step-04.jpg',
-      title: 'Motor driver',
-      body: 'The L298N mounts on the deck and the two motors land on OUT1-OUT4. Motor A on one side, motor B on the other, so a straight command drives the car straight.',
-      look: 'Four motor wires, none crossed, and the terminal screws tight.',
-      focal: '50% 50%',
-      spots: [
-        { x: 50, y: 44, label: 'L298N' },
-        { x: 30, y: 62, label: 'OUT1 / OUT2' },
-        { x: 70, y: 62, label: 'OUT3 / OUT4' }
+      alt: 'A panel-mount slide switch with three solder legs.',
+      title: 'The switch',
+      line: 'One switch between the cells and everything else, where a finger can reach it.',
+      list: [
+        'Slide switch, three legs: common, on, off',
+        'In line with the positive lead from the cells',
+        'Has to carry the motors, not just the board',
+        'Mounted at the edge, not under a wheel'
       ]
     },
     {
-      id: '05',
       file: 'photos/step-05.jpg',
-      title: 'ESP32 mounted',
-      body: 'The board goes above the driver on standoffs, USB port facing an edge you can reach with a cable once the car is assembled.',
-      look: 'The USB end is reachable and no header pin is shorting on the deck.',
-      focal: '50% 45%',
-      spots: [
-        { x: 46, y: 40, label: 'ESP32' },
-        { x: 74, y: 52, label: 'USB end' }
+      alt: 'An L298N dual H-bridge motor driver board.',
+      title: 'The driver',
+      line: 'The board cannot push a motor on its own, so the L298N sits between them.',
+      list: [
+        'Dual H-bridge: two motors, forwards and back',
+        'OUT1 to OUT4 land the two motors, one side each',
+        'IN1 to IN4 take the logic from the ESP32',
+        'Same command to both sides drives the car straight'
       ]
     },
     {
-      id: '06',
       file: 'photos/step-06.jpg',
-      title: 'Logic wiring',
-      body: 'Four jumpers from the ESP32 to IN1-IN4, two for the IMU on I2C, two for the sonar. Colour per function so the next photo still makes sense.',
-      look: 'Every jumper seated, no wire crossing a wheel or the caster.',
-      focal: '50% 45%',
-      spots: [
-        { x: 38, y: 38, label: 'IN1-IN4' },
-        { x: 62, y: 34, label: 'I2C to IMU' },
-        { x: 62, y: 66, label: 'sonar trigger/echo' }
+      alt: 'A bundle of coloured jumper wires with female ends.',
+      title: 'Wiring',
+      line: 'Every connection is a jumper, so the car can be taken apart and put right.',
+      list: [
+        'Four jumpers from the ESP32 to IN1-IN4',
+        'Two for the IMU on the I2C bus',
+        'Two for the sonar: trigger and echo',
+        'One colour per job, so the next photo still makes sense'
       ]
     },
     {
-      id: '07',
       file: 'photos/step-07.jpg',
-      title: 'First power-up',
-      body: 'Switch on with the car on blocks, serial monitor open. The first sketch spins each motor forward, then back, so you can see a reversed pair before it drives.',
-      look: 'Both wheels spin the same way on the same command.',
-      focal: '50% 50%',
-      spots: [
-        { x: 30, y: 60, label: 'wheel direction' },
-        { x: 66, y: 36, label: 'serial monitor' }
+      alt: 'A GY-521 MPU-6050 gyroscope and accelerometer module.',
+      title: 'The IMU',
+      line: 'It knows how far the car has turned, so a route does not drift after a corner.',
+      list: [
+        'GY-521 board with the MPU-6050 on it',
+        'Four wires: power, ground, SDA, SCL',
+        'Mounted flat, because it measures the car, not the deck',
+        'Feeds the heading the survey log is written against'
       ]
     },
     {
-      id: '08',
       file: 'photos/step-08.jpg',
-      title: 'On the floor',
-      body: 'Cables tied down, car on the floor, first survey run. This is the shot that goes at the top of the page.',
-      look: 'It drives a straight line and turns without dragging a wire.',
-      focal: '50% 58%',
-      spots: [
-        { x: 50, y: 60, label: 'the car, finished' }
+      alt: 'An HC-SR04 ultrasonic distance sensor.',
+      title: 'The sonar',
+      line: 'The last part on, and the one that keeps the car out of walls.',
+      list: [
+        'HC-SR04: two transducers, one sends, one listens',
+        'Trigger and echo on two pins',
+        'Facing forward, clear of the wheels',
+        'Reads the gap ahead before each step of the route'
       ]
     }
   ]

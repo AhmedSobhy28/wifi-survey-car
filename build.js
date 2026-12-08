@@ -1,192 +1,120 @@
-/*
- * Hardware build section: the photo stage follows the step you are reading.
- *
- * Enhancement only. Without this file the section still lists every step with
- * its photo inline (see the media query in build.css); with it, the desktop
- * layout swaps the photo as you scroll. Nothing is set as an inline style
- * attribute, because the page's CSP only allows the site's own stylesheet.
- */
+/* Pinned stage, chapters passing over it.
+   One photograph holds the frame; the chapter you are on decides
+   which one, how it is scaled and where the light falls.
+   Everything is driven by scroll position, so the change is
+   continuous rather than a slide change. */
 (function () {
   'use strict';
+  var data = window.BUILD;
+  if (!data || !data.steps || !data.steps.length) return;
 
-  var B = window.BUILD;
-  var root = document.getElementById('hw-root');
-  if (!B || !B.steps || !root) return;
+  var steps = data.steps;
+  var shots = document.getElementById('shots');
+  var chapters = document.getElementById('chapters');
+  var stage = document.getElementById('stage');
+  var cur = document.getElementById('cur');
+  var fill = document.getElementById('fill');
+  if (!shots || !chapters || !stage) return;
 
-  var frame = document.getElementById('hw-frame');
-  var slotsBox = document.getElementById('hw-slots');
-  var spotsBox = document.getElementById('hw-spots');
-  var stepsBox = document.getElementById('hw-steps');
-  var curEl = document.getElementById('hw-cur');
-  var totalEl = document.getElementById('hw-total');
-  var fillEl = document.getElementById('hw-fill');
-  var badgeEl = document.getElementById('hw-badge');
-  var calibEl = document.getElementById('hw-calib');
+  var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
 
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var calibrate = /[?&]calibrate/.test(window.location.search);
-  var total = B.steps.length;
-  var shown = -1;
-  var slots = [];
-  var steps = [];
-
-  function pad(n) { return (n < 10 ? '0' : '') + n; }
-
-  frame.style.setProperty('--hw-ar', (B.aspect || '4 / 3').replace(/\s+/g, ' '));
-
-  if (B.placeholder === false) {
-    if (badgeEl && badgeEl.parentNode) badgeEl.parentNode.removeChild(badgeEl);
-    root.classList.add('hw-ready');
-  }
-  if (calibrate) root.classList.add('hw-calibrate');
-  if (totalEl) totalEl.textContent = pad(total);
-
-  function spotElement(spot, delayMs) {
-    var el = document.createElement('span');
-    el.className = 'hw-spot' + (spot.x > 66 ? ' hw-l' : '');
-    el.style.left = spot.x + '%';
-    el.style.top = spot.y + '%';
-    if (delayMs) el.style.transitionDelay = delayMs + 'ms';
-
-    var dot = document.createElement('i');
-    var label = document.createElement('b');
-    label.textContent = spot.label;
-    el.appendChild(dot);
-    el.appendChild(label);
-    return el;
-  }
-
-  B.steps.forEach(function (step, index) {
-    var slot = document.createElement('div');
-    slot.className = 'hw-slot';
-    var img = document.createElement('img');
-    img.src = step.file;
-    img.alt = step.title + ', step ' + step.id;
-    img.loading = index === 0 ? 'eager' : 'lazy';
+  steps.forEach(function (s, i) {
+    var img = new Image();
+    img.className = 'shot';
+    img.src = s.file;
+    img.alt = s.alt || '';
     img.decoding = 'async';
-    img.style.objectPosition = step.focal || '50% 50%';
-    slot.appendChild(img);
-    slotsBox.appendChild(slot);
-    slots.push(slot);
+    if (i === 0) { img.fetchPriority = 'high'; } else { img.loading = 'lazy'; }
+    shots.appendChild(img);
 
-    var article = document.createElement('article');
-    article.className = 'hw-step';
-
-    var figure = document.createElement('figure');
-    figure.className = 'hw-inline';
-    var figureImg = document.createElement('img');
-    figureImg.src = step.file;
-    figureImg.alt = step.title;
-    figureImg.loading = 'lazy';
-    figureImg.style.objectPosition = step.focal || '50% 50%';
-    var caption = document.createElement('figcaption');
-    caption.className = 'hw-ispots';
-    (step.spots || []).forEach(function (spot) {
-      var el = spotElement(spot, 0);
-      el.classList.add('is-on');
-      caption.appendChild(el);
-    });
-    figure.appendChild(figureImg);
-    figure.appendChild(caption);
-    article.appendChild(figure);
-
-    var n = document.createElement('p');
-    n.className = 'hw-n';
-    var rule = document.createElement('em');
-    n.appendChild(rule);
-    n.appendChild(document.createTextNode('Step ' + step.id));
-    article.appendChild(n);
-
-    var title = document.createElement('h3');
-    title.textContent = step.title;
-    article.appendChild(title);
-
-    var body = document.createElement('p');
-    body.textContent = step.body;
-    article.appendChild(body);
-
-    var look = document.createElement('p');
-    look.className = 'hw-look';
-    var dot = document.createElement('s');
-    var lookText = document.createElement('span');
-    lookText.textContent = step.look;
-    look.appendChild(dot);
-    look.appendChild(lookText);
-    article.appendChild(look);
-
-    var file = document.createElement('p');
-    file.className = 'hw-file';
-    file.textContent = step.file + ' · ' + (B.aspect || '4 / 3') + ' · focal ' + (step.focal || '50% 50%');
-    article.appendChild(file);
-
-    stepsBox.appendChild(article);
-    steps.push(article);
+    var ch = document.createElement('article');
+    ch.className = 'ch';
+    ch.innerHTML =
+      '<div class="ch-in">' +
+        '<p class="ch-k">Step ' + pad(i + 1) + '<span> / ' + pad(steps.length) + '</span></p>' +
+        '<h3 class="ch-t">' + s.title + '</h3>' +
+        '<p class="ch-l">' + s.line + '</p>' +
+        '<ul class="ch-list">' + s.list.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' +
+      '</div>';
+    chapters.appendChild(ch);
   });
 
-  function setStep(index) {
-    if (index === shown) return;
-    shown = index;
+  var shotEls = Array.prototype.slice.call(shots.children);
+  var chEls = Array.prototype.slice.call(chapters.children);
+  var ins = chEls.map(function (el) { return el.firstChild; });
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var vh = window.innerHeight;
+  var mx = 0.5, my = 0.42, px = 0, py = 0;
+  var ticking = false;
+  var active = -1;
 
-    slots.forEach(function (el, k) { el.classList.toggle('is-on', k === index); });
-    steps.forEach(function (el, k) {
-      el.classList.toggle('is-on', k === index);
-      if (k === index) el.setAttribute('aria-current', 'step');
-      else el.removeAttribute('aria-current');
-    });
+  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
-    if (curEl) curEl.textContent = B.steps[index].id;
-    if (fillEl) fillEl.style.width = ((index + 1) / total) * 100 + '%';
+  function frame() {
+    ticking = false;
+    vh = window.innerHeight;
+    var mid = vh / 2;
 
-    spotsBox.textContent = '';
-    (B.steps[index].spots || []).forEach(function (spot, k) {
-      var el = spotElement(spot, reduce.matches ? 0 : 90 + k * 70);
-      spotsBox.appendChild(el);
-      window.requestAnimationFrame(function () { el.classList.add('is-on'); });
-    });
-  }
+    var best = 9, bestI = -1;
+    for (var i = 0; i < chEls.length; i++) {
+      var r = chEls[i].getBoundingClientRect();
+      var q = clamp((mid - (r.top + r.height / 2)) / vh, -1.1, 1.1);
+      var a = clamp(1 - Math.abs(q) * 1.35, 0, 1);
+      var shot = shotEls[i];
 
-  var scheduled = false;
+      if (reduce) {
+        shot.style.opacity = a > 0.5 ? 1 : 0;
+        shot.style.transform = 'none';
+        ins[i].style.opacity = a > 0.5 ? 1 : 0;
+        ins[i].style.transform = 'none';
+      } else {
+        shot.style.opacity = a.toFixed(3);
+        if (a > 0.001) {
+          var sc = 1.0 + 0.06 * (0.5 - clamp(q, -0.5, 0.5));
+          var ty = clamp(q, -0.5, 0.5) * 2.4;
+          shot.style.transform =
+            'translate3d(' + px.toFixed(2) + 'px,' + (py + ty).toFixed(2) + 'px,0) scale(' + sc.toFixed(4) + ')';
+        }
+        var ta = clamp(1 - Math.abs(q) * 2.4, 0, 1);
+        ins[i].style.opacity = ta.toFixed(3);
+        ins[i].style.transform = 'translate3d(0,' + (clamp(q, -0.6, 0.6) * 34).toFixed(1) + 'px,0)';
+      }
 
-  function pickStep() {
-    scheduled = false;
-    var middle = window.innerHeight * 0.5;
-    var best = 0;
-    var bestDistance = Infinity;
-
-    for (var k = 0; k < steps.length; k++) {
-      var box = steps[k].getBoundingClientRect();
-      var distance = Math.abs(box.top + box.height / 2 - middle);
-      if (distance < bestDistance) { bestDistance = distance; best = k; }
+      if (Math.abs(q) < best) { best = Math.abs(q); bestI = i; }
     }
-    setStep(best);
+    if (bestI >= 0) active = bestI;
+
+    if (active >= 0) {
+      if (cur) cur.textContent = pad(active + 1);
+      if (fill) fill.style.transform = 'scaleX(' + ((active + 1) / steps.length).toFixed(4) + ')';
+    }
   }
 
-  window.addEventListener('scroll', function () {
-    if (scheduled) return;
-    scheduled = true;
-    window.requestAnimationFrame(pickStep);
-  }, { passive: true });
-  window.addEventListener('resize', function () {
-    if (scheduled) return;
-    scheduled = true;
-    window.requestAnimationFrame(pickStep);
-  });
-
-  steps.forEach(function (el) {
-    el.addEventListener('click', function () {
-      el.scrollIntoView({ behavior: reduce.matches ? 'auto' : 'smooth', block: 'center' });
-    });
-  });
-
-  if (calibrate) {
-    frame.addEventListener('click', function (event) {
-      var box = frame.getBoundingClientRect();
-      var x = ((event.clientX - box.left) / box.width * 100).toFixed(1);
-      var y = ((event.clientY - box.top) / box.height * 100).toFixed(1);
-      calibEl.textContent = 'x: ' + x + ', y: ' + y + '  (step ' + B.steps[shown].id + ')';
-    });
+  function request() {
+    if (!ticking) { ticking = true; window.requestAnimationFrame(frame); }
   }
 
-  setStep(0);
-  pickStep();
+  window.addEventListener('scroll', request, { passive: true });
+  window.addEventListener('resize', request);
+
+  if (!reduce) {
+    stage.addEventListener('pointermove', function (e) {
+      var r = stage.getBoundingClientRect();
+      mx = clamp((e.clientX - r.left) / r.width, 0, 1);
+      my = clamp((e.clientY - r.top) / r.height, 0, 1);
+      px = (mx - 0.5) * 14;
+      py = (my - 0.5) * 9;
+      stage.style.setProperty('--mx', (mx * 100).toFixed(1) + '%');
+      stage.style.setProperty('--my', (my * 100).toFixed(1) + '%');
+      request();
+    }, { passive: true });
+    stage.addEventListener('pointerleave', function () {
+      px = 0; py = 0; mx = 0.5; my = 0.42;
+      stage.style.setProperty('--mx', '50%');
+      stage.style.setProperty('--my', '42%');
+      request();
+    }, { passive: true });
+  }
+
+  frame();
 })();
