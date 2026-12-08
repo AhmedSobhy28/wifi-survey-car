@@ -136,6 +136,27 @@ for i, (x, y, sx, sy) in enumerate([(-L/2 + 20*MM, 6.0*MM, 3.0, 2.4),
     for s in (-1, 1):
         box('smdt%d%d' % (i, s), 0.35*MM, sy*MM*0.9, 0.25*MM, (x + s*sx*MM*0.45, y, T/2 + 0.15*MM), TIN, bevel=0.03*MM)
 
+# ---------- dense passive field ----------
+import random
+random.seed(11)
+k = 0
+for xi in range(6):
+    for yi in range(3):
+        x = -22.0*MM + xi*3.5*MM
+        y = -7.0*MM + yi*6.8*MM
+        if x < -18.5*MM and abs(y) < 4.5*MM:   # keep clear of the USB
+            continue
+        if abs(y) > 8.6*MM:                     # keep clear of the headers
+            continue
+        sx = random.choice((1.6, 2.0, 2.6))*MM
+        sy = random.choice((0.8, 1.25))*MM
+        box('r%d' % k, sx, sy, 0.45*MM, (x, y, T/2 + 0.23*MM), CHIP, bevel=0.05*MM)
+        for sgn in (-1, 1):
+            box('rt%d%d' % (k, sgn), 0.30*MM, sy*0.92, 0.22*MM,
+                (x + sgn*sx*0.45, y, T/2 + 0.12*MM), TIN, bevel=0.03*MM)
+        k += 1
+print('passives', k)
+
 # ---------- silkscreen ----------
 def label(txt, size, loc, rot=(0,0,0)):
     bpy.ops.object.text_add(location=loc, rotation=rot)
@@ -175,13 +196,18 @@ light('rim',  1.0, 0.40, ( 0.05,  0.19, 0.11), (0.85,0.90,1.0))
 for nm in ('shield', 'shield_lip'):
     ob = bpy.data.objects[nm]; m = ob.data.materials[0]; nt = m.node_tree
     b = nt.nodes['Principled BSDF']
-    n1 = nt.nodes.new('ShaderNodeTexNoise'); n1.inputs['Scale'].default_value = 2200
-    n1.inputs['Detail'].default_value = 8; n1.inputs['Roughness'].default_value = 0.7
-    mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (1.0, 26.0, 1.0)
-    tc = nt.nodes.new('ShaderNodeTexCoord')
-    nt.links.new(tc.outputs['Object'], mp.inputs['Vector']); nt.links.new(mp.outputs['Vector'], n1.inputs['Vector'])
-    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.35
+    n1 = nt.nodes.new('ShaderNodeTexWave'); n1.wave_type = 'BANDS'; n1.bands_direction = 'Y'
+    n1.inputs['Scale'].default_value = 340.0; n1.inputs['Distortion'].default_value = 0.6
+    n1.inputs['Detail'].default_value = 2.0
+    bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.14
     nt.links.new(n1.outputs['Fac'], bp.inputs['Height']); nt.links.new(bp.outputs['Normal'], b.inputs['Normal'])
+
+pcb = bpy.data.objects['pcb']; m = pcb.data.materials[0]; nt = m.node_tree
+b = nt.nodes['Principled BSDF']
+nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 5200
+nz.inputs['Detail'].default_value = 4
+bp2 = nt.nodes.new('ShaderNodeBump'); bp2.inputs['Strength'].default_value = 0.05
+nt.links.new(nz.outputs['Fac'], bp2.inputs['Height']); nt.links.new(bp2.outputs['Normal'], b.inputs['Normal'])
 
 bpy.ops.wm.save_as_mainfile(filepath='/downloads/blender/lib/esp32-board-hi.blend')
 sc.render.filepath = OUT; sc.render.image_settings.file_format = 'PNG'
