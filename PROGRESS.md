@@ -1,0 +1,71 @@
+# Progress
+
+Written for whoever picks this up next, with no memory of the session that produced it.
+
+## What this is
+
+A Wi-Fi survey car, and a page about it. The car does not exist yet: it is a design, a parts list and a build plan. The page is being rebuilt as a scroll-driven 3D film of the car coming apart and going back together.
+
+The current live page is a placeholder that gets replaced, not extended. The repo and the URL stay: https://ahmedsobhy28.github.io/wifi-survey-car/
+
+## The direction, as he described it
+
+1. Landing: the project name and what it does, nothing competing.
+2. Scroll: the finished car appears.
+3. Scroll: the car comes apart, piece by piece, until only the ESP32 board is left.
+4. An arrow comes out of the board, the board turns in 3D, and the arrow points at what the board does.
+5. Scroll: the components arrive in build order, one per step, down to the wheels.
+6. Then how it works, then other uses.
+7. A parts-list download and a PDF explaining how to build the project.
+8. It ends on the car.
+
+Everything is real 3D geometry with materials, rendered in Blender. No photo cut-outs, no textured planes. He rejected the cut-out version explicitly.
+
+## Environment
+
+- Blender 4.2.1 LTS, downloaded and extracted to `/downloads/blender/blender-4.2.1-linux-x64/`. If it is missing, re-download `https://download.blender.org/release/Blender4.2/blender-4.2.1-linux-x64.tar.xz` and extract it there.
+- Headless Cycles on CPU. Two cores. No display needed.
+- Run a scene: `/downloads/blender/blender-4.2.1-linux-x64/blender -b -P 3d/scene/board.py -- <out.png> <width> <samples>`
+
+### Measured render times (2 cores, CPU, denoised)
+
+| Scene | Resolution | Samples | Time |
+| --- | --- | --- | --- |
+| ESP32 board, ~80 objects | 1024x576 | 40 | 35 s |
+| ESP32 board, ~80 objects | 1280x720 | 48 | 62 s |
+
+Budget roughly 60 to 90 seconds a frame at 1280x720 with real geometry. A 48-frame sequence is therefore about an hour of render, which fits in one session.
+
+## What exists
+
+- `3d/scene/board.py` - builds the ESP32-WROOM-32 DevKit board from primitives, sets materials, camera, three lights, and saves `3d/lib/esp32-board.blend`. Real dimensions: 51 x 25.5 x 1.6 mm board, 18 x 25.5 mm module, 2.54 mm pin pitch, 2x15 headers, micro-USB, two tactile buttons, four SMD parts, silkscreen.
+- `3d/lib/esp32-board.blend` - the saved model, opens standalone.
+- `3d/renders/board-03.png` - the current look: dark FR4, gold plating, black headers, brushed steel shield can.
+- `3d/renders/board-01-first-pass.png` - kept only to show what went wrong first: the lights were ten times too hot and every material read as white plastic.
+
+## Verified
+
+- Blender installs and renders headless on this box.
+- The board geometry builds and renders in 62 s at 1280x720/48 samples.
+- Materials read correctly at the exposure now in the script (AgX Base Contrast, exposure -0.4, key 2.2 W at 0.2 m).
+
+## Broken or not right yet
+
+- The shield can still blows out white on its top face at this key angle. It needs either a softer key or a rougher steel.
+- The USB connector reads as a pale block; the real part has a dark inner tongue that is not modelled.
+- No silkscreen beyond three labels, no copper traces, no vias, no solder fillets on the pins. At the distances the page will show it, that is probably fine; at macro it is not.
+- The board has no underside.
+
+## Next
+
+1. L298N module, then the TT gear motor, the wheel, the chassis plate, the 18650 cell and holder, the MPU6050, the HC-SR04, the jumper wires. One file per component in `3d/scene/`, one `.blend` in `3d/lib/`, one render in `3d/renders/`.
+2. The assembly scene: all components in the car's layout, on a shared ground and light rig.
+3. The progressive disassembly: one component leaving per scroll step, ending on the board alone.
+4. Only then the page rebuild, the parts-list download and the PDF.
+
+## Rules that came from him
+
+- Real 3D geometry and realistic materials. Not photo cut-outs.
+- No invented materials: FR4, gold, steel, rubber, plastic, copper.
+- Report per component as it lands, with a render.
+- The photograph audit of the old page is moot now; the old eight photographs stay in `photos/` only as reference for proportion and colour.
