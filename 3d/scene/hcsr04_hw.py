@@ -89,8 +89,8 @@ def cube(name, size, loc, rot=(0, 0, 0), bevel=0.0, mat=None, seg=2):
     return ob
 
 
-def cyl(name, r, d, loc, rot=(0, 0, 0), verts=64, mat=None, bevel=0.0):
-    bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=d, location=loc, rotation=rot, vertices=verts)
+def cyl(name, r, d, loc, rot=(0, 0, 0), verts=64, mat=None, bevel=0.0, fill='NGON'):
+    bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=d, location=loc, rotation=rot, vertices=verts, end_fill_type=fill)
     ob = bpy.context.object
     ob.name = name
     if bevel:
@@ -123,6 +123,40 @@ def text(body, size_mm, loc, rot=(0, 0, 0), mat=None):
     ob.data.align_y = 'CENTER'
     if mat:
         ob.data.materials.append(mat)
+    return ob
+
+
+def can_mesh(name, r, h, loc, mat, segs=96):
+    """Explicit closed cylinder: two rings plus triangle-fan caps, no primitives."""
+    import bmesh, math
+    verts = []
+    for i in range(segs):
+        a = 2.0 * math.pi * i / segs
+        verts.append((r * math.cos(a), r * math.sin(a), -h / 2.0))
+    for i in range(segs):
+        a = 2.0 * math.pi * i / segs
+        verts.append((r * math.cos(a), r * math.sin(a), h / 2.0))
+    cb = len(verts); verts.append((0.0, 0.0, -h / 2.0))
+    ct = len(verts); verts.append((0.0, 0.0, h / 2.0))
+    faces = []
+    for i in range(segs):
+        j = (i + 1) % segs
+        faces.append((i, j, segs + j, segs + i))
+        faces.append((cb, j, i))
+        faces.append((ct, segs + i, segs + j))
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(verts, [], faces)
+    me.validate()
+    me.update()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.location = loc
+    bm = bmesh.new(); bm.from_mesh(me)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    bm.to_mesh(me); bm.free()
+    me.update()
+    if mat:
+        me.materials.append(mat)
     return ob
 
 
@@ -183,7 +217,7 @@ def build():
     cube("pcb", (0.045, 0.020, T), (0.0, 0.0, T / 2), bevel=0.0004, mat=M["mask"])
     # ---------------- two transducers, 16 mm cans, 12 mm tall
     for i, cx in enumerate((-0.0110, 0.0110)):
-        cyl("tr%d_can" % i, 0.0080, 0.0116, (cx, 0.0010, TOP + 0.0058), verts=96, mat=M["can"])
+        can_mesh("tr%d_can" % i, 0.0080, 0.0116, (cx, 0.0010, TOP + 0.0058), M["can"])
         cyl("tr%d_mesh" % i, 0.0070, 0.0003, (cx, 0.0010, TOP + 0.0119), verts=96, mat=M["mesh"])
         fillet("tr%d_rim" % i, 0.0077, 0.00045, (cx, 0.0010, TOP + 0.0117), M["can"])
     # ---------------- 4-pin header on the near edge
@@ -232,6 +266,17 @@ def main():
     ctr = (mn + mx) / 2
     size = max(mx - mn)
     ml.setup_world(sc, 0.60)
+    # replace the Nishita sky with a plain even studio world: the reference is a white sweep
+    w = sc.world
+    nt = w.node_tree
+    for n in list(nt.nodes):
+        if n.type != 'OUTPUT_WORLD':
+            nt.nodes.remove(n)
+    _out = [n for n in nt.nodes if n.type == 'OUTPUT_WORLD'][0]
+    _bg = nt.nodes.new("ShaderNodeBackground")
+    _bg.inputs[0].default_value = (0.92, 0.92, 0.90, 1.0)
+    _bg.inputs[1].default_value = 0.85
+    nt.links.new(_bg.outputs[0], _out.inputs[0])
     ml.ground(sc, ctr, size, mn.z - size * 0.02)
     ml.card(sc, "top",   ctr + Vector(( 0.0,       0.0,       size*3.0)), (size*2.2, size*2.2), 1.10, ctr)
     ml.card(sc, "front", ctr + Vector(( 0.0,      -size*2.6,  size*1.4)), (size*1.8, size*1.2), 0.45, ctr)

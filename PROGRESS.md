@@ -203,5 +203,11 @@ Verdict against the user's 100% gate: much closer, still not passing. Side by si
     * not the material: a pure emission can renders flat and clean, so the surface is there
     * the mesh is closed (0 boundary edges), one material, no modifiers, normals recalculated
     * a material-ID pass confirms the black pixel belongs to `turned_alu` (the can itself)
-  Next: rebuild the can as an explicit closed cylinder (from_pydata) instead of the primitive.
+  Also ruled out since: degenerate/zero-area faces (min area 6.1e-6 m2, none tiny), flipped normals
+  (0 inward-facing polys), the cap ngon (TRIFAN caps: identical), a hand-built closed cylinder
+  (from_pydata with triangle-fan caps: identical), the Nishita sky world (replaced with a plain
+  even studio world: identical), the material (diffuse white: identical), all area cards off
+  (identical). A material-ID pass at the same framing confirms the black pixels are turned_alu.
+  PARKED on instruction (19:50) so the eight-part critical path keeps moving; TT motor and wheel next.
+  `3d/renders/hcsr04-wip-02.png` is the state at parking.
 - `3d/renders/hcsr04-wip-01.png`: the current state, defect visible on the right transducer.
