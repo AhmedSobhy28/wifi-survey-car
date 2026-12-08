@@ -77,14 +77,37 @@
     pmrem.dispose();
   })();
 
+  // a soft halo behind the car: without it the black chassis disappears
+  // into the black page and the silhouette is unreadable
+  (function backdrop() {
+    var c = document.createElement('canvas');
+    c.width = c.height = 256;
+    var g = c.getContext('2d');
+    var grd = g.createRadialGradient(128, 128, 8, 128, 128, 126);
+    grd.addColorStop(0.00, 'rgba(255,255,255,0.20)');
+    grd.addColorStop(0.38, 'rgba(150,175,205,0.10)');
+    grd.addColorStop(0.70, 'rgba(70,85,105,0.04)');
+    grd.addColorStop(1.00, 'rgba(0,0,0,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 256, 256);
+    var t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    var m = new THREE.Mesh(
+      new THREE.PlaneGeometry(2400, 2400),
+      new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false })
+    );
+    m.position.set(0, 140, -460);
+    scene.add(m);
+  })();
+
   var key = new THREE.DirectionalLight(0xfff3e2, 1.9);
   key.position.set(-180, 320, 220);
   scene.add(key);
   var fill = new THREE.DirectionalLight(0xcfe0ff, 0.45);
   fill.position.set(240, 120, -160);
   scene.add(fill);
-  var rim = new THREE.DirectionalLight(0xffffff, 0.6);
-  rim.position.set(0, 90, -320);
+  var rim = new THREE.DirectionalLight(0xffffff, 1.15);
+  rim.position.set(0, 300, -430);
   scene.add(rim);
   scene.add(new THREE.HemisphereLight(0x46505c, 0x0a0b0c, 0.95));
 
@@ -121,6 +144,7 @@
     var el = document.createElement('div');
     el.className = 'lab';
     el.innerHTML = '<b>' + p.name + '</b>' + (p.real ? '' : '<span class="ph">placeholder</span>');
+    el.style.fontSize = '15px';
     labelHost.appendChild(el);
     labels[p.id] = el;
   });
@@ -205,17 +229,38 @@
   }
   function mix(a, b, t) { return a + (b - a) * t; }
 
-  var KF = [
-    { p: 0.00, cam: [0, 180, 420], tgt: [0, 26, 0], yaw: -24 },
-    { p: 0.08, cam: [0, 172, 400], tgt: [0, 26, 0], yaw: -18 },
-    { p: 0.22, cam: [0, 350, 690], tgt: [0, 34, 0], yaw: -22 },
-    { p: 0.30, cam: [0, 165, 380], tgt: [0, 16, 0], yaw: -16 },
-    { p: 0.42, cam: [0, 120, 265], tgt: [0, 2, 0],  yaw: -12 },
-    { p: 0.56, cam: [0, 80, 215],  tgt: [0, 0, 0],  yaw: -16 },
-    { p: 0.86, cam: [0, 90, 235],  tgt: [0, 0, 0],  yaw: -16 },
-    { p: 0.93, cam: [0, 215, 480], tgt: [0, 26, 0], yaw: -10 },
-    { p: 1.00, cam: [0, 245, 525], tgt: [0, 26, 0], yaw: -22 }
-  ];
+  // camera presets, in mm, named by what the car is doing rather than by a
+  // scroll number: the phase boundaries are measured from the real chapter
+  // positions on the page, so the camera is placed from them too
+  var CAM = {
+    rest:   { cam: [0, 180, 420], tgt: [0, 26, 0], yaw: -24 },
+    settle: { cam: [0, 172, 400], tgt: [0, 26, 0], yaw: -18 },
+    wide:   { cam: [0, 350, 690], tgt: [0, 34, 0], yaw: -22 },
+    deck:   { cam: [0, 165, 380], tgt: [0, 16, 0], yaw: -16 },
+    board:  { cam: [0, 120, 265], tgt: [0, 2, 0],  yaw: -12 },
+    part:   { cam: [0, 80, 215],  tgt: [0, 0, 0],  yaw: -16 },
+    end:    { cam: [0, 215, 480], tgt: [0, 26, 0], yaw: -10 },
+    close:  { cam: [0, 245, 525], tgt: [0, 26, 0], yaw: -22 }
+  };
+  var KF = [];
+  function buildKF() {
+    var a = PH.apart[0], b = PH.apart[1], c = PH.board[0], d = PH.board[1];
+    var e = PH.comp[0], f = PH.comp[1], g = PH.end[0];
+    var at = function (p, k) {
+      return { p: p, cam: k.cam.slice(), tgt: k.tgt.slice(), yaw: k.yaw };
+    };
+    KF = [
+      at(0, CAM.rest),
+      at(Math.min(a * 0.5, 0.05), CAM.settle),
+      at(a + (b - a) * 0.6, CAM.wide),
+      at(b + (c - b) * 0.25, CAM.deck),
+      at(c + (d - c) * 0.45, CAM.board),
+      at(d + (e - d) * 0.5, CAM.part),
+      at(e + (f - e) * 0.9, CAM.part),
+      at(Math.min(f + (g - f) * 0.35, g), CAM.end),
+      at(1, CAM.close)
+    ];
+  }
 
   function sampleKF(p) {
     var i = 0;
@@ -264,6 +309,22 @@
   var tmpV = new THREE.Vector3();
   var UP = new THREE.Vector3(0, 1, 0);
   var viewFit = 1;   // a tall phone screen needs the camera further back
+  var sceneBox = new THREE.Box3();
+  var fitCentre = new THREE.Vector3();
+
+  // distance at which a box fills the part of the frame the stage may use
+  function fitBox(box, dir) {
+    var tgt = box && !box.isEmpty() ? box.getCenter(fitCentre).clone() : new THREE.Vector3(0, 26, 0);
+    if (!box || box.isEmpty()) return { centre: tgt, distance: 460 };
+    var radius = box.getBoundingSphere(new THREE.Sphere()).radius;
+    var vHalf = THREE.MathUtils.degToRad(camera.fov * 0.5);
+    // the left of a wide screen carries the chapter copy, so only part of the
+    // width is the stage's; a phone uses nearly all of it
+    var usable = window.innerWidth < 900 ? 0.84 : 0.52;
+    var hHalf = Math.atan(Math.tan(vHalf) * camera.aspect * usable);
+    var distance = radius / Math.sin(Math.min(vHalf, hHalf)) * 1.06;
+    return { centre: tgt, distance: distance };
+  }
 
   function draw(p) {
     var k = sampleKF(p);
@@ -278,6 +339,7 @@
     var boardTurn = smooth(PH.board[0] + 0.06, PH.board[1] - 0.02, p) * 24 - 12;
 
     var anyPart = false;
+    sceneBox.makeEmpty();
 
     PARTS.forEach(function (part, i) {
       var g = groups[part.id];
@@ -330,7 +392,7 @@
       g.rotation.set(rotX, rotY, 0);
       g.visible = vis > 0.02;
       g.scale.setScalar(scale * (0.6 + 0.4 * vis));
-      if (g.visible) anyPart = true;
+      if (g.visible) { anyPart = true; sceneBox.expandByObject(g); }
 
       // labels: only while the parts are spread out, or on the part in focus
       var el = labels[part.id];
@@ -352,8 +414,13 @@
     var tgtV = new THREE.Vector3(k.tgt[0], k.tgt[1], k.tgt[2]);
     var offV = new THREE.Vector3(k.cam[0] - k.tgt[0], k.cam[1] - k.tgt[1], k.cam[2] - k.tgt[2]);
     offV.applyAxisAngle(UP, THREE.MathUtils.degToRad(k.yaw));
-    camera.position.copy(tgtV).add(offV.multiplyScalar(viewFit));
-    camera.lookAt(tgtV);
+    offV.normalize();
+
+    // then pull back far enough that everything on screen sits inside the
+    // stage's own box: the car never crops, and never runs into the copy
+    var fit = fitBox(anyPart ? sceneBox : null, offV);
+    camera.position.copy(fit.centre).addScaledVector(offV, fit.distance);
+    camera.lookAt(fit.centre);
 
     noteEl.textContent = (assemblyState === 'ready') ? NOTE_PARTIAL : NOTE_PLACEHOLDER;
     noteEl.classList.toggle('on', (explode > 0.2 && comp < 0) || comp >= 0);
@@ -364,6 +431,7 @@
   /* ---------- sizing ---------- */
   function resize() {
     measurePhases();
+    buildKF();
     var w = window.innerWidth, h = window.innerHeight;
     var dpr = Math.min(window.devicePixelRatio || 1, w < 900 ? 1.75 : 2);
     renderer.setPixelRatio(dpr);
@@ -423,6 +491,7 @@
   }
 
   measurePhases();
+  buildKF();
   resize();
   fadeChapters();
   draw(progress());
