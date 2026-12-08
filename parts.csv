@@ -1,11 +1,12 @@
-part,qty,note
-ESP32-WROOM-32 DevKit,1,The board everything is wired to
-L298N motor driver (HW-095),1,Two H-bridges on one heatsink
-2WD robot chassis kit,1,Two gear motors and a caster on one plate
-TT gear motor,2,Double shaft, yellow gearbox
-Wheel,2,Press fit on the motor shaft
-2 x 18650 cell holder,1,Screws to the top plate
-18650 lithium cell,2,Removed for charging
-HC-SR04 ultrasonic sensor,1,Forward distance
-MPU-6050 IMU breakout,1,Heading for the route log
-Jumper wires,1,Set of 10
+Part,What to buy,Qty,Unit price (EGP),Line total (EGP),Store,Link,Status
+ESP32 board,ESP32-S 30-pin dev board with CP2102 (micro USB),1,299.00,299.00,Most Electronics,https://mostelectronic.com/shop/arduino-development-boards/esp-32-development-board-wifi-bluetooth/,Price seen Dec 8. Stock not confirmed on the live page; check before paying. Fallback: ElectroHub 38-pin ESP32 320.00 in stock https://electrohub-eg.com/product/esp32-38-pin-development-board-wifi-and-bluetooth/
+Motor driver,L298 motor driver module (L298N),1,75.00,75.00,Makers Electronics,https://makerselectronics.com/product/l298-motor-driver-module/,Verified Dec 8: in stock
+Chassis,2WD smart robot car chassis kit with TT motors and wheels,1,265.00,265.00,Makers Electronics,https://makerselectronics.com/product/2wd-smart-robot-car-chassis-kit/,Verified Dec 8: in stock
+Gyro/accelerometer,GY-521 MPU6050 module,1,110.00,110.00,ElectroHub,https://electrohub-eg.com/product/gy-521-mpu6050-6-axis-gyroscope-accelerometer-module/,Verified Dec 8: in stock
+Ultrasonic sensor (optional),HC-SR04 ultrasonic distance sensor,1,40.00,40.00,Makers Electronics,https://makerselectronics.com/product/hc-sr04-ultrasonic-sensor-detector/,Verified Dec 8: in stock
+Battery cells,Samsung INR18650-30Q 3000mAh 15A,2,200.00,400.00,ElectroHub,https://electrohub-eg.com/product/samsung-inr18650-30q-rechargeable-18650-li-ion-battery-high-drain-3-6v-15a-3000mah,Verified Dec 8: in stock
+Battery holder,18650 battery holder 2-slot with wire leads,1,12.00,12.00,Makers Electronics,https://makerselectronics.com/product/18650-battery-holder-2-slot/,Verified Dec 8: in stock
+Power switch,KCD1-11 on/off rocker switch 2-pin,1,2.50,2.50,Makers Electronics,https://makerselectronics.com/product/kcd1-11-on-off-black-switch-2-pins/,Verified Dec 8: in stock
+Jumper wires,20cm male-to-female jumper wire (buy 40),40,0.75,30.00,Makers Electronics,https://makerselectronics.com/product/jumper-wire-20-cm-male-to-female-pin/,Verified Dec 8: in stock
+18650 charger,2-slot 18650 charger,1,unverified,unverified,Makers Electronics,,Unverified: price range 75-119 seen in a search listing only; pick a model and check the live page
+Shipping,Courier fee per store ordered from,,unverified,unverified,,,ElectroHub 100 flat to Beheira (shipping policy https://electrohub-eg.com/shipping-policy/). Makers and Most fees only shown at checkout: unverified
