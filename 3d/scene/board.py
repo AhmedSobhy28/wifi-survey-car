@@ -79,17 +79,17 @@ for i in range(11):
         cyl('cast%d%d' % (i, sx), 0.42*MM, 0.9*MM,
             (cx + sx*(ml/2 - 0.2*MM), yy, T/2 + 0.4*MM), GOLD, verts=14, rot=(0, math.radians(90), 0))
 # shield can, brushed, with etched face
-can_l = 17.2*MM
-can_x = cx + (ml - can_l)/2 - 0.9*MM
+can_l = 14.6*MM
+can_x = cx - (ml - can_l)/2 + 0.6*MM
 box('shield', can_l, mw - 0.7*MM, 2.7*MM, (can_x, 0, T/2 + 0.8*MM + 1.35*MM), NICK, bevel=0.22*MM)
 box('shield_lip', can_l - 0.9*MM, mw - 1.6*MM, 0.30*MM, (can_x, 0, T/2 + 0.8*MM + 2.72*MM), NICK, bevel=0.12*MM)
 # antenna keep-out: bare meander at the open end
+for i in range(7):
+    box('ant%d' % i, 6.4*MM, 0.30*MM, 0.09*MM,
+        (cx + ml/2 - 5.0*MM, -mw/2 + 2.4*MM + i*1.9*MM, T/2 + 0.82*MM), GOLD, bevel=0.03*MM)
 for i in range(6):
-    box('ant%d' % i, 0.9*MM, 0.32*MM, 0.10*MM,
-        (cx + ml/2 - 3.6*MM, -mw/2 + 3.0*MM + i*2.1*MM, T/2 + 0.82*MM), GOLD, bevel=0.04*MM)
-for i in range(5):
-    box('antv%d' % i, 0.32*MM, 2.1*MM, 0.10*MM,
-        (cx + ml/2 - 4.1*MM + (i % 2)*1.0*MM, -mw/2 + 4.05*MM + i*2.1*MM, T/2 + 0.82*MM), GOLD, bevel=0.04*MM)
+    box('antv%d' % i, 0.30*MM, 1.9*MM, 0.09*MM,
+        (cx + ml/2 - 8.2*MM + (i % 2)*6.4*MM, -mw/2 + 3.35*MM + i*1.9*MM, T/2 + 0.82*MM), GOLD, bevel=0.03*MM)
 
 def etch(txt, size, loc, rot=(0,0,0), depth=0.03*MM):
     bpy.ops.object.text_add(location=loc, rotation=rot)
@@ -113,7 +113,8 @@ for side, y in (('a', -Wd/2 + 1.9*MM), ('b', Wd/2 - 1.9*MM)):
         cyl('solder_%s%d' % (side, i), 0.55*MM, 0.30*MM, (px, y, T/2 + 0.16*MM), TIN, verts=14)
 
 # ---------- micro USB: shell, tongue, interior ----------
-box('usb_shell', 7.4*MM, 5.6*MM, 2.5*MM, (-L/2 + 4.2*MM, 0, T/2 + 1.15*MM), NICK, bevel=0.30*MM)
+USBM = mat('USBmetal', (0.44, 0.45, 0.46), 0.38, 1.0)
+box('usb_shell', 7.4*MM, 5.6*MM, 2.5*MM, (-L/2 + 4.2*MM, 0, T/2 + 1.15*MM), USBM, bevel=0.30*MM)
 box('usb_mouth', 1.4*MM, 4.2*MM, 1.5*MM, (-L/2 + 0.95*MM, 0, T/2 + 1.15*MM), PLAST, bevel=0.10*MM)
 box('usb_tongue', 1.2*MM, 3.0*MM, 0.45*MM, (-L/2 + 0.75*MM, 0, T/2 + 1.05*MM), mat('Tongue',(0.06,0.05,0.05),0.5), bevel=0.05*MM)
 for i in range(5):
