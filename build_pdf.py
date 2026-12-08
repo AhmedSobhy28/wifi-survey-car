@@ -104,8 +104,8 @@ esp32_row = (
     "<div class=cap>Model - ESP32 dev board</div></div>"
     "<div class=cell empty><div class=cap>No reference photograph in hand</div></div>"
     "</div><p class=note>No reference photograph has been checked against this model yet. Treat it as a "
-    "shape at real dimensions, not as a likeness of the board you would buy. The model is the 30-pin "
-    "shape; the board on the shopping list is the 38-pin version: same chip, two extra pins, and the same "
+    "shape at real dimensions, not as a likeness of the board you would buy. The model is the 30-pin shape; "
+    "the board on the shopping list is the 38-pin version: same chip, two extra pins, and the same "
     "wiring.</p></div>"
 )
 
