@@ -321,8 +321,8 @@ def build():
          P((HSX0 + HSX1) / 2, (HSV0 + 5.0) / 2, TOP + 0.8), bevel=0.10 * MM, mat=M["anod"])
     for i in range(7):
         x = 6.35 + i * 4.70
-        cube("hs_fin%d" % i, (1.00 * MM, (5.0 - HSV0) * MM, (HS_TOP - 3.2) * MM),
-             P(x, (HSV0 + 5.0) / 2, 3.2 + (HS_TOP - 3.2) / 2), bevel=0.34 * MM, seg=3, mat=M["anod"])
+        cube("hs_fin%d" % i, (1.00 * MM, (5.0 - HSV0) * MM, (HS_TOP - 2.6) * MM),
+             P(x, (HSV0 + 5.0) / 2, 2.6 + (HS_TOP - 2.6) / 2), bevel=0.34 * MM, seg=3, mat=M["anod"])
     # the two outer walls run forward past the fins, the chip sits between them
     for x0, x1 in ((HSX0, 6.9), (34.6, HSX1)):
         cube("hs_wall", ((x1 - x0) * MM, (13.4 - HSV0) * MM, (HS_TOP - 1.6) * MM),
@@ -412,10 +412,10 @@ def build():
         for (wx, wv) in wells:
             cut(body, cyl(name + "_well", 2.28 * MM, 4.6 * MM, P(wx, wv, TOP + h - 2.3), verts=40))
             # the screw head sits sunk in the well
-            cyl(name + "_head", 1.62 * MM, 1.35 * MM, P(wx, wv, TOP + h - 3.85), verts=40, mat=M["steel_d"],
+            cyl(name + "_head", 1.62 * MM, 1.35 * MM, P(wx, wv, TOP + h - 1.95), verts=40, mat=M["steel_d"],
                 bevel=0.06 * MM)
             for ang in (0.0, math.pi / 2):
-                cube(name + "_slot", (1.45 * MM, 0.30 * MM, 0.26 * MM), P(wx, wv, TOP + h - 3.30), rotz=ang,
+                cube(name + "_slot", (1.45 * MM, 0.30 * MM, 0.26 * MM), P(wx, wv, TOP + h - 1.42), rotz=ang,
                      mat=M["hole"])
             cyl(name + "_csk", 1.72 * MM, 0.35 * MM, P(wx, wv, TOP + h - 4.35), verts=40, mat=M["hole"])
         for (wx, wv) in wires:

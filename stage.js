@@ -147,7 +147,7 @@
         var m = new THREE.MeshStandardMaterial({ roughness: 0.45, metalness: 0, side: THREE.DoubleSide });
         o.material = m;
         if (flatTex) { m.map = flatTex; m.needsUpdate = true; return; }
-        new THREE.TextureLoader().load('assets/board_top.jpg?v=1', function (t) {
+        new THREE.TextureLoader().load('assets/board_top.jpg?v=2', function (t) {
           t.encoding = THREE.sRGBEncoding;
           t.flipY = false;
           t.anisotropy = 4;
