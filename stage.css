@@ -202,6 +202,9 @@ main#film .ch-in { margin-left: 0 !important; margin-right: auto !important; }
 
 /* the honesty line under the hero lede */
 .ch-hero .status {
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: inherit;
   max-width: 34rem;
   margin: 1.1rem 0 0;
   padding: 0.85rem 0 0 1rem;
