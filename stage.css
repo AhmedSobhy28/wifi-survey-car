@@ -199,3 +199,17 @@ main#film .ch-in { margin-left: 0 !important; margin-right: auto !important; }
 @media (max-width: 899px) {
   main#film .ch { padding-left: 20px !important; padding-right: 20px !important; }
 }
+
+/* the honesty line under the hero lede */
+.ch-hero .status {
+  max-width: 34rem;
+  margin: 1.1rem 0 0;
+  padding: 0.85rem 0 0 1rem;
+  border-left: 2px solid rgba(255, 255, 255, 0.16);
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: rgba(233, 233, 236, 0.66);
+}
+@media (max-width: 700px) {
+  .ch-hero .status { font-size: 0.88rem; margin-top: 0.9rem; }
+}

@@ -12,7 +12,7 @@
   <link rel="icon" href="logo.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/space-grotesk.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="stage.css?v=5">
+  <link rel="stylesheet" href="stage.css?v=6">
 </head>
 <body class="stage-page">
 
@@ -39,6 +39,7 @@
       <p class="eyebrow">Project &middot; Wi-Fi survey car</p>
       <h1>A car that maps the Wi-Fi around it.</h1>
       <p class="lede">An ESP32 on a two-wheel chassis drives a set route and logs every network it passes, with the signal strength at each point. The log becomes a signal map.</p>
+      <p class="status">This is a design study. The parts are modelled to their real dimensions and the bill of materials is priced from three shops, but the firmware and the dashboard are not written yet, and the car is not built. What follows is the design, part by part.</p>
       <p class="scroll-hint">Scroll &darr;</p>
     </div>
   </section>
@@ -70,11 +71,13 @@
   <section class="ch" data-chapter="how">
     <div class="ch-in">
       <p class="ch-k">04 &middot; How it works</p>
-      <h2>Drive, scan, map.</h2>
+      <h2>The radio goes to the signal.</h2>
       <ul class="ch-list">
-        <li><b>Drive</b> A set route across the floor, so every reading comes from a known point.</li>
-        <li><b>Scan</b> The ESP32 sweeps 2.4 GHz and records the name, the channel and the signal at that spot.</li>
-        <li><b>Map</b> The log lands in a dashboard that lays the signal over the route.</li>
+        <li><b>Drive</b> The L298N takes the ESP32's logic pins and switches the two motors. The car drives the route the operator steers it along, and every reading is tagged with where along that route it was taken. Position comes from the route, not from the wheels: there are no encoders on this build, so the car has no way to know where it is by itself.</li>
+        <li><b>Scan</b> The ESP32 is the radio. It leaves its own network, sweeps the 2.4 GHz channels and writes down every access point it hears: the name, the channel and the signal strength at that point.</li>
+        <li><b>Report</b> Results come back over Wi-Fi to a dashboard, which lays them over the route. A weak corner stops being a number in a log and becomes a colour on the map.</li>
+        <li><b>Why a car</b> A laptop surveys where a person can stand. The car goes under the desks, down the aisle and around the back of the rack, and the same route can be driven again by hand so two passes can be put side by side.</li>
+        <li><b>What is real</b> The parts, their dimensions and the bill of materials are real. The firmware that scans, the dashboard that draws the map and the car itself are not built yet.</li>
       </ul>
     </div>
   </section>
@@ -82,11 +85,13 @@
   <section class="ch" data-chapter="uses">
     <div class="ch-in">
       <p class="ch-k">05 &middot; Other uses</p>
-      <h2>The same car, three other jobs.</h2>
+      <h2>The same car, five other jobs.</h2>
       <ul class="ch-list">
-        <li>Walk a floor before a mesh goes in, and place the nodes where the signal actually is.</li>
-        <li>Log the dead spots in a workshop so the robots stop dropping off the network there.</li>
-        <li>Turn the same route into a heat map of interference, one pass per channel.</li>
+        <li><b>Before a mesh goes in</b> Drive the floor first and put the nodes where the signal actually reaches, instead of where the plan says they should go.</li>
+        <li><b>Dead spots before a fit-out</b> An exam hall, an office, a workshop: the coverage is checked on the map before the furniture arrives, not discovered on the first morning it matters.</li>
+        <li><b>Checking a repeater</b> Drive the route, add the repeater, drive it again, and put the two maps side by side. If the second map shows no new coverage, the repeater is not earning its place.</li>
+        <li><b>Your own network, over time</b> The same route, repeated. On networks you own, that is the cheapest way to see what changed after an access point moved.</li>
+        <li><b>Teaching radio</b> Signal falls with distance, a wall costs more than open air, and channels overlap. The car makes all three visible on a screen in an afternoon.</li>
       </ul>
     </div>
   </section>
@@ -109,6 +114,6 @@
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
 <script src="vendor/draco/draco_wasm_wrapper.js"></script>
-<script src="stage.js?v=17"></script>
+<script src="stage.js?v=18"></script>
 </body>
 </html>
