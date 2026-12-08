@@ -38,6 +38,28 @@
     { id: 'wires',    name: 'Jumper wires',    size: [40, 10, 30],   pos: [20, 70, 26],   color: 0x6b6b6b }
   ];
 
+  // How each part leaves the car. A real exploded view travels on a few clean
+  // axes: the boards lift straight up, the deck lifts under them, and the drive
+  // gear slides straight out along the axle, staying upright. layer 0 leaves
+  // first, so the eye reads a machine coming apart rather than a bang.
+  var MOVE = {
+    chassis:  { ax: 'none', layer: 9, lift: 0 },
+    driver:   { ax: 'y',    layer: 0, lift: 330 },
+    imu:      { ax: 'y',    layer: 0, lift: 400 },
+    wires:    { ax: 'y',    layer: 0, lift: 330 },
+    esp32:    { ax: 'y',    layer: 0, lift: 262 },
+    sonar:    { ax: 'y',    layer: 0, lift: 262 },
+    power:    { ax: 'y',    layer: 1, lift: 196 },
+    buck:     { ax: 'y',    layer: 1, lift: 196 },
+    switch:   { ax: 'y',    layer: 1, lift: 196 },
+    mounts:   { ax: 'y',    layer: 2, lift: 118 },
+    motors:   { ax: 'axle', layer: 3, lift: 150 },
+    encoders: { ax: 'axle', layer: 3, lift: 190 },
+    wheels:   { ax: 'axle', layer: 3, lift: 250 }
+  };
+  var AXLE = new THREE.Vector3(0, 0, 1);
+  var apartBox = null;
+
   var NOTE_PLACEHOLDER = 'Labelled boxes are placeholders for parts still being modelled';
   var NOTE_PARTIAL = 'One part is still a labelled box: the jumper wires';
   var ASSEMBLY_URL = '3d/glb/assembly-parts.glb?v=b3bd152';
@@ -251,6 +273,23 @@
           part.model = outer;
           labels[part.id].innerHTML = '<b>' + part.name + '</b>';
         });
+        // the axle is the line through the two wheels: the drive gear leaves
+        // along it, so the wheels come off sideways instead of fanning out
+        var wl = root.getObjectByName('wheel_l'), wr = root.getObjectByName('wheel_r');
+        if (wl && wr) {
+          var cl = new THREE.Box3().setFromObject(wl).getCenter(new THREE.Vector3());
+          var cr = new THREE.Box3().setFromObject(wr).getCenter(new THREE.Vector3());
+          AXLE.copy(cl).sub(cr); AXLE.y = 0;
+          if (AXLE.lengthSq() > 1e-9) AXLE.normalize();
+        }
+        var carC = new THREE.Vector3();
+        PARTS.forEach(function (p) { carC.x += p.pos[0]; carC.y += p.pos[1]; carC.z += p.pos[2]; });
+        carC.multiplyScalar(1 / PARTS.length);
+        PARTS.forEach(function (p) {
+          var d = new THREE.Vector3(p.pos[0] - carC.x, 0, p.pos[2] - carC.z);
+          p.side = d.dot(AXLE) >= 0 ? 1 : -1;
+        });
+        measureApart();
         assemblyState = 'ready';
         document.body.dataset.assembly = 'ready';
         document.body.dataset.missing = missing.join(',') || 'none';
@@ -272,6 +311,9 @@
     return t * t * (3 - 2 * t);
   }
   function mix(a, b, t) { return a + (b - a) * t; }
+  // a small overshoot at the end of a part's travel, so it arrives instead of
+  // stopping dead
+  function backOut(t) { var s = 1.18; t = t - 1; return t * t * ((s + 1) * t + s) + 1; }
 
   // camera presets, in mm, named by what the car is doing rather than by a
   // scroll number: the phase boundaries are measured from the real chapter
@@ -355,6 +397,9 @@
   var UP = new THREE.Vector3(0, 1, 0);
   var viewFit = 1;   // a tall phone screen needs the camera further back
   var narrow = false;  // under 640 px: numbered dots and a list, not labels
+  var arrived = false;  // every part has finished travelling this frame
+  var STAGE_POS = {};
+  window.STAGE_POS = STAGE_POS;
   var sceneBox = new THREE.Box3();
   var fitCentre = new THREE.Vector3();
 
@@ -452,13 +497,39 @@
     return { centre: tgt, distance: distance };
   }
 
+  // the box the parts occupy once they are all fully out. Measured once from
+  // the geometry at rest plus each part's travel, so the camera can be framed
+  // from the exploded state and then held still instead of chasing the parts.
+  function measureApart() {
+    var box = new THREE.Box3(), tmp = new THREE.Box3(), off = new THREE.Vector3();
+    PARTS.forEach(function (part) {
+      var g = groups[part.id], mv = MOVE[part.id];
+      if (!g || !mv || !mv.lift) return;
+      g.updateMatrixWorld(true);
+      tmp.setFromObject(g);
+      if (tmp.isEmpty()) return;
+      off.set(0, 0, 0);
+      if (mv.ax === 'y') off.set(0, mv.lift, 0);
+      else if (mv.ax === 'axle') off.copy(AXLE).multiplyScalar((part.side || 1) * mv.lift);
+      tmp.translate(off);
+      box.union(tmp);
+    });
+    apartBox = box.isEmpty() ? null : box;
+  }
+
   function draw(p) {
     var k = sampleKF(p);
 
     // how far the parts are scattered, and how much of the car is left
-    var explode = smooth(PH.apart[0], PH.apart[0] + (PH.apart[1] - PH.apart[0]) * 0.75, p);
+    var apartSpan = PH.apart[1] - PH.apart[0];
+    var explode = smooth(PH.apart[0], PH.apart[1], p);
     var carFade = 1 - smooth(PH.board[0], PH.board[0] + 0.05, p);
-    var backTogether = smooth(PH.comp[1] - 0.02, PH.comp[1] + 0.05, p);
+    // the car goes back together over the same scroll distance it came apart
+    // in, instead of a third of it
+    var retEnd = PH.comp[1] + 0.05;
+    var retStart = retEnd - apartSpan;
+    var backTogether = smooth(retStart, retEnd, p);
+    var minE = 1;
     var comp = componentIndex(p);
 
     // the come-together beat is about the assembly, not the naming: the labels
@@ -479,17 +550,24 @@
       var isHero = !!part.hero;
       var isModel = !!part.model;
       var base = new THREE.Vector3(part.pos[0], part.pos[1], part.pos[2]);
-      var dir = new THREE.Vector3(part.pos[0], part.pos[1] * 0.35 + 10, part.pos[2]).normalize();
-      // the chassis is the base plate: it stays put while the rest lifts off it
-      var spread = (part.id === 'chassis') ? 0 : (narrow ? 104 : 150);
-
-      if (backTogether > 0) explode = mix(explode, 0, backTogether);
+      var mv = MOVE[part.id] || { ax: 'none', layer: 9, lift: 0 };
+      // layered departure: boards first, then the modules, then the deck, then
+      // the drive gear. The return runs the same stagger in reverse.
+      var d0 = PH.apart[0] + mv.layer * 0.10 * apartSpan;
+      var outE = backOut(smooth(d0, Math.min(PH.apart[1], d0 + 0.60 * apartSpan), p));
+      var rank = 3 - Math.min(3, mv.layer);
+      var r0 = retStart + rank * 0.10 * apartSpan;
+      var backE = smooth(r0, Math.min(retEnd, r0 + 0.60 * apartSpan), p);
+      var e = clamp(outE - backE, 0, 1.04);
+      if (mv.lift > 0 && e < minE) minE = e;
 
       var vis = carFade;
       var scale = 1;
       var rotY = 0, rotX = 0;
 
-      g.position.copy(base).addScaledVector(dir, explode * spread);
+      if (mv.ax === 'y') g.position.set(base.x, base.y + mv.lift * e, base.z);
+      else if (mv.ax === 'axle') g.position.copy(base).addScaledVector(AXLE, (part.side || 1) * mv.lift * e);
+      else g.position.copy(base);
 
       if (comp >= 0) {
         vis = (i === comp) ? 1 : 0;
@@ -508,10 +586,14 @@
         var rise = smooth(PH.board[0] - 0.04, PH.board[0] + 0.03, p)
                  * (1 - smooth(PH.comp[1] - 0.02, PH.comp[1] + 0.06, p));
         if (comp < 0) {
-          g.position.set(mix(base.x, 0, rise), mix(base.y, 0, rise), mix(base.z, 0, rise));
+          // the board keeps its place in the stack until its own beat, then
+          // rises to the centre from wherever the explode left it
+          if (rise > 0.001) {
+            g.position.set(mix(g.position.x, 0, rise), mix(g.position.y, 0, rise), mix(g.position.z, 0, rise));
+            rotX = mix(0, 0.30, smooth(PH.board[0], PH.board[0] + 0.06, p)) * rise;
+            scale = mix(1, 1.9, rise);
+          }
           rotY = THREE.MathUtils.degToRad(boardTurn);
-          rotX = mix(0, 0.30, smooth(PH.board[0], PH.board[0] + 0.06, p)) * rise;
-          scale = mix(1, 1.9, rise);
           vis = (smooth(0.25, 0.30, p) > 0.02 || carFade > 0.02) ? 1 : 0;
         } else if (i === comp) {
           vis = 1;
@@ -530,19 +612,19 @@
       // explode camera, so the label names something the eye cannot read as a
       // board. While the parts are spread, tilt each flat part toward the
       // camera until its face is legible again.
-      if (part.flat && part.id !== 'chassis' && comp < 0 && explode > 0.02) {
+      if (part.flat && part.id !== 'chassis' && comp < 0 && e > 0.02) {
         tmpV2.subVectors(camera.position, g.position).normalize();
         var upN = new THREE.Vector3(0, 1, 0);
         var axisN = new THREE.Vector3().crossVectors(upN, tmpV2);
         if (axisN.lengthSq() > 1e-6) {
           axisN.normalize();
           var angN = Math.acos(clamp(upN.dot(tmpV2), -1, 1));
-          var tiltN = Math.min(angN, 1.15) * clamp(explode * 1.5, 0, 1);
+          var tiltN = Math.min(angN, 1.15) * clamp(e * 1.5, 0, 1);
           g.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(axisN, tiltN));
         }
       }
       g.visible = vis > 0.02;
-      g.scale.setScalar(scale * (0.6 + 0.4 * vis));
+      g.scale.setScalar(scale);
       if (g.visible) { anyPart = true; sceneBox.expandByObject(g); }
 
       // labels: only while the parts are spread out, or on the part in focus.
@@ -550,7 +632,7 @@
       // label is placed against the view it will actually be seen in
       var el = labels[part.id];
       var dot = dots[part.id];
-      var showLabel = g.visible && (explode > 0.25 || i === comp) && labelFade > 0.02;
+      var showLabel = g.visible && (arrived || i === comp) && labelFade > 0.02;
       if (showLabel) {
         labelQueue.push({ id: part.id, g: g, el: el, dot: dot });
       } else {
@@ -572,6 +654,15 @@
     var spreadAmt = clamp(Math.max(explode, comp >= 0 ? 1 : 0) * (1 - backTogether), 0, 1);
     lowRim.intensity = 3.4 * spreadAmt;
     var fit = fitBox(anyPart ? sceneBox : null, offV, spreadAmt);
+    // while the parts are apart the frame is set from the fully exploded box
+    // and held: a camera driven by the moving parts is what made it pump
+    if (p > PH.apart[0] - 0.01 && p < retEnd + 0.01 && apartBox) {
+      var af = fitBox(apartBox, offV, 1);
+      var wHold = smooth(PH.apart[0] - 0.01, PH.apart[0] + 0.05, p)
+                * (1 - smooth(retEnd - 0.05, retEnd + 0.01, p));
+      fit = { centre: fit.centre.clone().lerp(af.centre, wHold),
+              distance: mix(fit.distance, af.distance, wHold) };
+    }
     camera.position.copy(fit.centre).addScaledVector(offV, fit.distance);
     camera.lookAt(fit.centre);
 
@@ -584,6 +675,7 @@
       var x = (tmpV.x * 0.5 + 0.5) * window.innerWidth;
       var y = (-tmpV.y * 0.5 + 0.5) * window.innerHeight;
       var onScreen = tmpV.z < 1 && x > 20 && x < window.innerWidth - 20 && y > 20 && y < window.innerHeight - 20;
+      STAGE_POS[q.id] = [Math.round(x), Math.round(y)];
       if (narrow) {
         var ddx0 = x - window.innerWidth * 0.5, ddy0 = y - window.innerHeight * 0.30;
         var dl0 = Math.sqrt(ddx0 * ddx0 + ddy0 * ddy0) || 1;
@@ -615,7 +707,7 @@
       var placed = [], dbg = [];
       var clearAt = function (lx, ly, w, h) {
         if (lx - w / 2 < 10 || lx + w / 2 > window.innerWidth - 10) return false;
-        if (ly - h / 2 < 10 || ly + h / 2 > window.innerHeight - 10) return false;
+        if (ly - h / 2 < 10 || ly + h / 2 > window.innerHeight * 0.80) return false;
         for (var oi = 0; oi < obs.length; oi++) {
           var p = obs[oi];
           if (lx + w / 2 > p.x0 - 8 && lx - w / 2 < p.x1 + 8 &&
@@ -667,13 +759,31 @@
     } else {
       window.STAGE_LABELS = [];
     }
+    // two leaders crossing reads as a tangle, so the later label yields
+    (function () {
+      var segs = pending.map(function (a) { return { a: a, x1: a.x, y1: a.y, x2: a.lx, y2: a.ly }; });
+      var cross = function (q, r) {
+        var d1 = (q.x2 - q.x1) * (r.y1 - q.y1) - (q.y2 - q.y1) * (r.x1 - q.x1);
+        var d2 = (q.x2 - q.x1) * (r.y2 - q.y1) - (q.y2 - q.y1) * (r.x2 - q.x1);
+        var d3 = (r.x2 - r.x1) * (q.y1 - r.y1) - (r.y2 - r.y1) * (q.x1 - r.x1);
+        var d4 = (r.x2 - r.x1) * (q.y2 - r.y1) - (r.y2 - r.y1) * (q.x2 - r.x1);
+        return ((d1 > 0) !== (d2 > 0)) && ((d3 > 0) !== (d4 > 0));
+      };
+      for (var i1 = 0; i1 < segs.length; i1++) {
+        if (segs[i1].a.hide) continue;
+        for (var j1 = i1 + 1; j1 < segs.length; j1++) {
+          if (segs[j1].a.hide) continue;
+          if (cross(segs[i1], segs[j1])) segs[j1].a.hide = true;
+        }
+      }
+    })();
     pending.forEach(function (lab) {
       var dx = lab.x - lab.lx, dy = lab.y - lab.ly;
       var reach = Math.sqrt(dx * dx + dy * dy);
       lab.el.style.transform = 'translate(-50%,-50%) translate(' + lab.lx.toFixed(1) + 'px,' + lab.ly.toFixed(1) + 'px)';
       lab.el.style.setProperty('--llen', reach.toFixed(1) + 'px');
       lab.el.style.setProperty('--lang', Math.atan2(dy, dx).toFixed(3) + 'rad');
-      var labOn = lab.on && labelFade > 0.02;
+      var labOn = lab.on && !lab.hide && labelFade > 0.02;
       lab.el.classList.toggle('on', labOn);
       lab.el.style.opacity = labOn ? labelFade.toFixed(3) : '0';
     });
@@ -720,6 +830,7 @@
 
     noteEl.textContent = (assemblyState === 'ready') ? NOTE_PARTIAL : NOTE_PLACEHOLDER;
     noteEl.classList.toggle('on', (explode > 0.2 && comp < 0) || comp >= 0);
+    arrived = (minE > 0.985);
 
     renderer.render(scene, camera);
   }
