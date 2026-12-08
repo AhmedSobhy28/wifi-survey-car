@@ -12,7 +12,7 @@ Plate 176 x 122 x 4.2 mm, clipped corners 18 mm, 6 M3 standoffs at 34 mm, motor 
 
   blender -b -P chassis_hw.py -- <out.png> <width> <samples>
 """
-import bpy, sys, math, importlib.util
+import bpy, os, sys, math, importlib.util
 from mathutils import Vector
 
 spec = importlib.util.spec_from_file_location("matlib", "/downloads/blender/matlib.py")
@@ -45,14 +45,18 @@ def mk(name, hexcolor, metallic=0.0, rough=0.4, bump=0.06, scale=900):
     n.inputs["Detail"].default_value = 6.0
     bp = nt.nodes.new("ShaderNodeBump")
     bp.inputs["Strength"].default_value = bump
-    bp.inputs["Distance"].default_value = 0.0001
+    bp.inputs["Distance"].default_value = 0.0015
     nt.links.new(n.outputs[0], bp.inputs["Height"])
+    try:
+        b.inputs["Specular IOR Level"].default_value = 0.25
+    except KeyError:
+        pass
     nt.links.new(bp.outputs[0], b.inputs["Normal"])
     return m
 
 
 def init():
-    M["acryl"] = mk("ch_acryl", "#111113", 0.0, 0.30, 0.04, 1100)
+    M["acryl"] = mk("ch_acryl", "#0b0b0d", 0.0, 0.55, 1.0, 900)
     M["brass"] = mk("ch_stand", "#8d7a4e", 1.0, 0.38, 0.05, 1400)
     M["steel"] = mk("ch_steel", "#b9b9b6", 1.0, 0.30, 0.04, 1500)
     M["hole"] = mk("ch_hole", "#050506", 0.0, 0.9, 0.0, 900)
@@ -163,8 +167,8 @@ def build():
     # side struts: upright acrylic plates between the decks with a hub-hole disc (8-hole ring + centre hole)
     PW_half = 126.0 / 2 * MM
     for sy in (-1, 1):
-        for (xc, ln) in ((58.0, 26.0), (-18.0, 22.0)):
-            yc = sy * (PW_half - 3.0 * MM)
+        for (xc, ln) in ((42.0, 26.0), (-18.0, 22.0)):
+            yc = sy * (PW_half - 7.0 * MM)
             st = cube("strut", (ln * MM, PT, STAND_H + 2 * PT * 0.0), (xc * MM, yc, PT + STAND_H / 2), mat=M["acryl"], bevel=0.5 * MM)
             if xc > 0:
                 hz = PT + STAND_H / 2
@@ -213,6 +217,10 @@ def main():
     ml.card(sc, "front", ctr + Vector((0.0, -size * 2.4, size * 1.0)), (size * 1.7, size * 1.0), 0.50, ctr)
     ml.card(sc, "side",  ctr + Vector((size * 2.2, size * 0.5, size * 1.0)), (size * 1.3, size * 0.9), 0.32, ctr)
     ml.frame(sc, ctr, size, elev=0.95, side=0.9, front=0.45, dist=2.30, lens=85, fstop=16)
+    if not os.environ.get("NOKEY"):
+        bpy.ops.object.light_add(type='SUN', location=(0, 0, 1))
+        k = bpy.context.object; k.data.energy = 2.2; k.data.angle = math.radians(8)
+        k.rotation_euler = (math.radians(40), math.radians(-25), math.radians(-35))
     sc.render.filepath = OUT
     bpy.ops.render.render(write_still=True)
     print("DONE", OUT)
