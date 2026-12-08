@@ -128,10 +128,39 @@ def main():
     print('BOUNDS_MM', [round(v * 1000) for v in mn], [round(v * 1000) for v in mx])
     if GLB:
         import bmesh
+        # merge by material (world transforms baked), then weld
+        for o in list(bpy.data.objects):
+            if o.type == 'MESH' and o.parent is not None:
+                mw = o.matrix_world.copy(); o.parent = None; o.matrix_world = mw
+        by = {}
+        for o in [o for o in bpy.data.objects if o.type == 'MESH']:
+            bpy.context.view_layer.objects.active = o
+            for md in list(o.modifiers):
+                try:
+                    bpy.ops.object.modifier_apply(modifier=md.name)
+                except Exception:
+                    pass
+            if len(o.material_slots) == 1 and o.material_slots[0].material:
+                by.setdefault(o.material_slots[0].material.name, []).append(o)
+        for mname, lst in by.items():
+            if len(lst) < 2:
+                continue
+            bpy.ops.object.select_all(action='DESELECT')
+            for o in lst:
+                o.select_set(True)
+            bpy.context.view_layer.objects.active = lst[0]
+            bpy.ops.object.join()
+        for o in [o for o in bpy.data.objects if o.type == 'MESH']:
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+            bpy.ops.mesh.remove_doubles(threshold=2e-6)
+            bpy.ops.object.mode_set(mode='OBJECT')
+        objs = [o for o in bpy.data.objects if o.type == 'MESH']
+        print("MESHES_AFTER", len(objs))
         tot0 = sum(len(o.data.polygons) for o in objs)
         for o in objs:
             n = len(o.data.polygons)
-            if n > 200:
+            if n > 200 and float(os.environ.get('DEC', '1')) < 1.0:
                 md = o.modifiers.new("dec", 'DECIMATE'); md.ratio = float(os.environ.get("DEC", "0.4"))
         print("POLYS_BEFORE", tot0)
         bpy.ops.export_scene.gltf(filepath=GLB, export_format='GLB', export_apply=True, export_draco_mesh_compression_enable=bool(os.environ.get('DRACO')))
