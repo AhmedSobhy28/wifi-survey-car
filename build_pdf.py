@@ -1,7 +1,7 @@
 import csv, html, os
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-SRC = "/downloads/parts-list-bcc22499.csv"
+SRC = "/downloads/parts-list-fa1c8f9c.csv"
 
 def esc(s):
     return html.escape(s, quote=False)
