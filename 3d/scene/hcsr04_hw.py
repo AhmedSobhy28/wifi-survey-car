@@ -176,15 +176,16 @@ def diode(prefix, x, y, rotz=0.0):
 def build():
     init()
     tame(M["epoxy"], 0.25)
-    M["mesh"] = mk("mesh_black", "#121212", 0.35, 0.62, 0.9, 900)
+    M["mesh"] = mk("mesh_black", "#070707", 0.15, 0.80, 1.4, 2600)
+    M["mask"] = mk("mask_red", "#7c0f17", 0.0, 0.44, 0.10, 520, var=0.10)
+    M["can"] = mk("turned_alu", "#b6b6b2", 1.0, 0.34, 0.05, 1400, var=0.10)
     # ---------------- PCB 45 x 20 x 1.6
     cube("pcb", (0.045, 0.020, T), (0.0, 0.0, T / 2), bevel=0.0004, mat=M["mask"])
     # ---------------- two transducers, 16 mm cans, 12 mm tall
     for i, cx in enumerate((-0.0110, 0.0110)):
-        cyl("tr%d_can" % i, 0.0080, 0.0120, (cx, 0.0010, TOP + 0.0060), verts=64, mat=M["alu"], bevel=0.0003)
-        cyl("tr%d_rim" % i, 0.0081, 0.0014, (cx, 0.0010, TOP + 0.0120), verts=64, mat=M["alu"], bevel=0.0004)
-        cyl("tr%d_mesh" % i, 0.0071, 0.0008, (cx, 0.0010, TOP + 0.0124), verts=64, mat=M["mesh"])
-        cyl("tr%d_inner" % i, 0.0062, 0.0006, (cx, 0.0010, TOP + 0.0126), verts=64, mat=M["hole"])
+        cyl("tr%d_can" % i, 0.0080, 0.0120, (cx, 0.0010, TOP + 0.0060), verts=64, mat=M["can"], bevel=0.0003)
+        fillet("tr%d_rim" % i, 0.0076, 0.0006, (cx, 0.0010, TOP + 0.0121), M["can"])
+        cyl("tr%d_mesh" % i, 0.0073, 0.0005, (cx, 0.0010, TOP + 0.0120), verts=64, mat=M["mesh"])
     # ---------------- 4-pin header on the near edge
     for i in range(4):
         x = -0.00381 + i * 0.00254
@@ -213,19 +214,19 @@ def main():
     sc.render.resolution_y = int(W * 0.82)
     sc.view_settings.view_transform = 'Filmic'
     sc.view_settings.look = 'Medium High Contrast'
-    sc.view_settings.exposure = -0.35
+    sc.view_settings.exposure = -0.75
 
     build()
     objs = [o for o in sc.objects if o.type == 'MESH']
     mn, mx = ml.bounds(objs)
     ctr = (mn + mx) / 2
     size = max(mx - mn)
-    ml.setup_world(sc, 0.55)
+    ml.setup_world(sc, 0.32)
     ml.ground(sc, ctr, size, mn.z - size * 0.02)
     ml.card(sc, "key",  ctr + Vector((-size*1.3, -size*1.5, size*1.8)), (size*1.3, size*0.9), 1.2, ctr)
     ml.card(sc, "fill", ctr + Vector(( size*1.8, -size*1.2, size*0.9)), (size*1.5, size*1.0), 0.5, ctr)
     ml.card(sc, "rim",  ctr + Vector(( size*0.5,  size*1.7, size*1.2)), (size*1.2, size*0.8), 0.6, ctr)
-    ml.frame(sc, ctr, size, elev=0.62, side=-0.42, front=-0.80, dist=3.1, lens=85, fstop=20)
+    ml.frame(sc, ctr, size, elev=0.70, side=-0.52, front=-0.74, dist=2.55, lens=85, fstop=18)
 
     sc.render.filepath = OUT
     bpy.ops.wm.save_as_mainfile(filepath="/downloads/blender/lib/hcsr04.blend")
