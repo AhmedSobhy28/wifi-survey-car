@@ -148,12 +148,12 @@ esp32_row = (
 
 chassis_row = (
     "<div class=part><div class=row>"
-    "<div class=cell empty><div class=cap>Model in progress - not ready to show</div></div>"
-    "<div class=cell empty><div class=cap>No reference photograph in hand</div></div>"
-    "</div><p class=note>The chassis is modelled and being corrected tonight, not unmodelled. It is the "
-    "SparkFun RedBot shape, taken from SparkFun's own product shot and plate photo; the outline and the "
-    "plate proportions are still being corrected against them. It is not ready to show, which is why "
-    "there is no frame here yet.</p></div>"
+    "<div class='cell wide'>" + img("3d/renders/chassis-compare-2.png") +
+    "<div class=cap>The SparkFun Shadow chassis product photo on the left, the chassis node on the right</div>"
+    "</div></div>"
+    "<p class=note>The reference shows a battery-holder clip and a power-jack lead that the chassis node "
+    "does not, because those are separate parts in the assembly. The real plate is bumpy acrylic and the "
+    "render's is flatter. And the camera is matched by eye, not solved.</p></div>"
 )
 
 hcsr04_row = (
@@ -235,6 +235,8 @@ tr.total td { border-bottom:none; border-top:1px solid #15161a; font-weight:700;
 .cell.empty { border:1px dashed #c8cbd3; border-radius:2px; display:flex; align-items:center; justify-content:center; min-height:50mm; }
 img.ph { display:block; max-height:50mm; max-width:100%; width:auto; margin:0 auto; background:#f2f3f5; }
 .cap { font-size:8pt; color:#6a6d78; margin-top:4px; }
+.cell.wide { flex:0 0 100%; }
+.cell.wide img.ph { width:100%; max-width:100%; max-height:none; }
 .note { font-size:9.2pt; color:#3b3e47; }
 .warn { border-left:3px solid #b0472e; padding:5px 0 5px 10px; margin:10px 0 6px; font-size:9.4pt; color:#3b3e47; }
 ul { margin:0 0 8px; padding-left:16px; }
@@ -305,7 +307,7 @@ s4 = (
     "<p>Each part, its model beside its reference. Only the board has a reference photograph in hand so "
     "far; the other rows say in words how far to trust them rather than showing a picture that is not the "
     "same part.</p>"
-    + board_row + esp32_row + chassis_row + hcsr04_row + bill_only + "</section>"
+    + board_row + chassis_row + esp32_row + hcsr04_row + bill_only + "</section>"
 )
 
 s5 = (
