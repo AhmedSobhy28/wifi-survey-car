@@ -23,14 +23,18 @@
 
   /* ---------- the parts, in build order (mm, y up) ---------- */
   var PARTS = [
-    { id: 'chassis',   name: 'Chassis',        size: [161, 36, 126], pos: [0, 33, 0],      color: 0x24272b, nodes: ['chassis', 'caster'] },
-    { id: 'motors',    name: 'Gear motors',    size: [36, 29, 78],   pos: [-50, 30, 0],    color: 0x3a3f45, nodes: ['motor_l', 'motor_r'] },
-    { id: 'power',     name: '2 x 18650 + BMS', size: [78, 22, 85],  pos: [41, 29, 0],     color: 0x8a6a2f, nodes: ['battery_holder', 'cells', 'bms'] },
-    { id: 'esp32',     name: 'ESP32 board',    size: [52, 11, 25],   pos: [30, 56, 0],     color: 0x1d3b2a, nodes: ['esp32'] },
-    { id: 'driver',    name: 'L298N driver',   size: [45, 18, 45],   pos: [-20, 60, 0],    color: 0x8e2433, nodes: ['board'], hero: true },
-    { id: 'sonar',     name: 'HC-SR04',        size: [21, 20, 45],   pos: [65, 62, 0],     color: 0x1f3f6b, nodes: ['hcsr04'] },
-    { id: 'imu',       name: 'IMU breakout',   size: [22, 4, 16],    pos: [30, 68, -18],   color: 0x2b2f6b },
-    { id: 'wires',     name: 'Jumper wires',   size: [40, 10, 30],   pos: [20, 70, 26],    color: 0x6b6b6b }
+    { id: 'chassis',  name: 'Chassis',         size: [161, 36, 126], pos: [0, 33, 0],     color: 0x24272b, nodes: ['chassis', 'caster'] },
+    { id: 'motors',   name: 'Gear motors',     size: [73, 23, 37],   pos: [-28, 33, 53],  color: 0x3a3f45, nodes: ['motor_l', 'motor_r'] },
+    { id: 'wheels',   name: 'Wheels',          size: [83, 65, 75],   pos: [-50, 33, 0],   color: 0x1a1c1f, nodes: ['wheel_l', 'wheel_r'] },
+    { id: 'encoders', name: 'Wheel encoders',  size: [30, 30, 70],   pos: [-50, 33, 35],  color: 0x2f4a6b, nodes: ['encoder_disc_l', 'encoder_disc_r', 'encoder_sensor_l', 'encoder_sensor_r'] },
+    { id: 'power',    name: '2 x 18650 + BMS', size: [78, 22, 85],   pos: [41, 29, 0],    color: 0x8a6a2f, nodes: ['battery_holder', 'cells', 'bms'] },
+    { id: 'buck',     name: '5 V buck',        size: [46, 10, 21],   pos: [-51, 56, -46], color: 0x1d3b2a, nodes: ['buck'] },
+    { id: 'esp32',    name: 'ESP32 board',     size: [52, 11, 25],   pos: [30, 56, 0],    color: 0x1d3b2a, nodes: ['esp32'] },
+    { id: 'driver',   name: 'L298N driver',    size: [45, 18, 45],   pos: [-20, 60, 0],   color: 0x8e2433, nodes: ['board'], hero: true },
+    { id: 'sonar',    name: 'HC-SR04',         size: [21, 20, 45],   pos: [53, 62, 0],    color: 0x1f3f6b, nodes: ['hcsr04'] },
+    { id: 'mounts',   name: 'Snap-on mounts',  size: [120, 8, 105],  pos: [-23, 56, 0],   color: 0x3a3f45, nodes: ['mounts'] },
+    { id: 'imu',      name: 'IMU breakout',    size: [22, 4, 16],    pos: [30, 68, -18],  color: 0x2b2f6b },
+    { id: 'wires',    name: 'Jumper wires',    size: [40, 10, 30],   pos: [20, 70, 26],   color: 0x6b6b6b }
   ];
 
   var NOTE_PLACEHOLDER = 'Labelled boxes are placeholders for parts still being modelled';
@@ -348,7 +352,7 @@
       var base = new THREE.Vector3(part.pos[0], part.pos[1], part.pos[2]);
       var dir = new THREE.Vector3(part.pos[0], part.pos[1] * 0.35 + 10, part.pos[2]).normalize();
       // the chassis is the base plate: it stays put while the rest lifts off it
-      var spread = (part.id === 'chassis') ? 0 : 190;
+      var spread = (part.id === 'chassis') ? 0 : 215;
 
       if (backTogether > 0) explode = mix(explode, 0, backTogether);
 
@@ -405,7 +409,15 @@
         var x = (tmpV.x * 0.5 + 0.5) * window.innerWidth;
         var y = (-tmpV.y * 0.5 + 0.5) * window.innerHeight;
         var onScreen = tmpV.z < 1 && x > 20 && x < window.innerWidth - 20 && y > 20 && y < window.innerHeight - 20;
-        el.style.transform = 'translate(-50%,-50%) translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+        // the label sits clear of its part and a leader line runs back to it
+        var cx = window.innerWidth * 0.72, cy = window.innerHeight * 0.46;
+        var vx = x - cx, vy = y - cy;
+        var len = Math.sqrt(vx * vx + vy * vy) || 1;
+        var out = 46;
+        var lx = x + (vx / len) * out, ly = y + (vy / len) * out;
+        el.style.transform = 'translate(-50%,-50%) translate(' + lx.toFixed(1) + 'px,' + ly.toFixed(1) + 'px)';
+        el.style.setProperty('--llen', Math.round(len * 0 + out) + 'px');
+        el.style.setProperty('--lang', Math.atan2(y - ly, x - lx).toFixed(3) + 'rad');
         el.classList.toggle('on', onScreen);
       } else {
         el.classList.remove('on');

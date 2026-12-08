@@ -104,8 +104,12 @@ notes = [
     "two dual-axis motors at 60, two 20-slot discs at 10 and two IR sensors at 80. The two motors may be "
     "unnecessary: the chassis already includes a pair of plain TT motors, and if those turn out to have a "
     "rear shaft when the box arrives, the kit drops from 150 to 90. That is 60 kept for the price of one look.",
-    "The encoder sensor has no ready-made mount. It is fixed with a small bracket or a dab of glue, and the "
-    "gap between sensor and disc has to stay small enough to count cleanly.",
+    "The encoder sensor has no bracket, clip or standoff anywhere in the parts list: it is glued to the "
+    "motor's rear face. The 20-slot disc clears the bottom plate by 1.1 mm and the top deck by 2.9 mm, so "
+    "it fits with no room to shim, and that gap is worth checking with a rule before the glue sets.",
+    "The snap-on clips in the 3D model are the modeller's own design, not a measured RedBot part. The "
+    "SparkFun photo shows their general shape but gives no dimensions, so the clips that arrive with the "
+    "chassis will not be these exact shapes.",
 ]
 notes_html = "".join("<li>" + esc(n) + "</li>" for n in notes)
 
@@ -184,7 +188,7 @@ steps = [
     ("Wire the protection board and the power path", "Battery holder to the protection board (B-, BM, B+, load from P+/P-), solder the midpoint wire to the holder's series link, then the switch, then the driver's supply input. Fit the 470uF electrolytic across the motor supply at the driver, watching the polarity stripe. Leave the ESP32 unpowered until this path is checked with a meter."),
     ("Power the ESP32 from the buck module", "Pack positive after the protection board to VIN+, pack negative to VIN-, 5 V out to the ESP32's 5V pin, grounds common. The L298N's +5V terminal stays unused."),
     ("Wire the motors", "One motor per output pair, with a 100nF ceramic soldered across each motor's two terminals. Lift the car off the bench before the first powered test, so a wrong direction cannot run it off the table."),
-    ("Fit the encoder discs and sensors", "Press a 20-slot disc on each motor's rear shaft and fix the IR sensor to read it. There is no ready-made mount, so the sensor needs a small bracket or a dab of glue, and the gap has to stay small enough to count cleanly."),
+    ("Fit the encoder discs and sensors", "Press a 20-slot disc on each motor's rear shaft. The sensor has no bracket, clip or standoff in the parts list, so glue it to the back of the motor with the disc edge running between its two black towers. There is no bracket for this part. Check the clearance before the glue sets: the disc sits 1.1 mm above the bottom plate's top face and 2.9 mm below the top deck, with no room to shim it."),
     ("Wire the logic", "ESP32 to the driver's inputs, then the MPU6050, then the HC-SR04 if fitted. Check each connection before moving to the next."),
     ("Power up and test one thing at a time", "First that the ESP32 boots and joins Wi-Fi, then that each wheel turns the way the firmware asks, then that a scan comes back."),
     ("Fit the battery pack last", "Once the car drives and scans on the bench, mount the cells so the weight sits over the driven axle."),

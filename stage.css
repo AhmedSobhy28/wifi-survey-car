@@ -44,6 +44,19 @@ html { scrollbar-gutter: stable; }
   will-change: transform, opacity;
 }
 .lab.on { opacity: 1; }
+.lab::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--llen, 0px);
+  height: 1px;
+  background: rgba(255,255,255,0.32);
+  transform-origin: 0 50%;
+  transform: rotate(var(--lang, 0rad));
+  z-index: -1;
+  pointer-events: none;
+}
 .lab b { font-weight: 600; color: #fff; }
 .lab .ph {
   display: inline-block;
