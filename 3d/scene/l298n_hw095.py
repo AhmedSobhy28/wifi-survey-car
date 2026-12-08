@@ -249,15 +249,29 @@ def build():
 
     # ---------------- eight M7 diodes, two columns above the blocks
     for i in range(4):
-        y = 0.0195 - i * 0.0048
-        diode("D_L%d" % i, -0.0140, y, rotz=math.pi / 2)
-        diode("D_R%d" % i, 0.0140, y, rotz=math.pi / 2)
+        y = 0.0182 - i * 0.0064
+        diode("D_L%d" % i, -0.0126, y, rotz=math.pi / 2)
+        diode("D_R%d" % i, 0.0126, y, rotz=math.pi / 2)
 
     # ---------------- 6-pin programming header
     for i in range(6):
         x = -0.00635 + i * 0.00254
         cube("hdr_pin%d" % i, (0.00064, 0.00064, 0.0030), (x, -0.0192, TOP + 0.0015), mat=M["tin"])
     cube("hdr_body", (0.0154, 0.0026, 0.0024), (0.0, -0.0192, TOP + 0.0012), bevel=0.0002, mat=M["epoxy"])
+
+    # ---------------- second L298N package mid-board, as on the real module
+    cube("ic2_body", (0.0052, 0.0092, 0.0016), (0.0012, -0.0088, TOP + 0.0008), bevel=0.0002, mat=M["epoxy"])
+    for i in range(4):
+        yy = -0.0124 + i * 0.0024
+        for sx in (-1, 1):
+            cube("ic2_lead%d_%d" % (i, sx), (0.0014, 0.0006, 0.0004),
+                 (0.0012 + sx * 0.0031, yy, TOP + 0.0003), mat=M["tin"])
+    cube("ic2_band", (0.0012, 0.0012, 0.0004), (0.0012 - 0.0019, -0.0088, TOP + 0.0017), mat=M["ink"])
+    # small 2-pin header, bottom left
+    cube("hdr2_body", (0.0054, 0.0026, 0.0022), (-0.0112, -0.0138, TOP + 0.0011), bevel=0.0002, mat=M["epoxy"])
+    for i in range(2):
+        cube("hdr2_pin%d" % i, (0.0006, 0.0006, 0.0032),
+             (-0.0125 + i * 0.0026, -0.0138, TOP + 0.0016), mat=M["tin"])
 
     # ---------------- passives
     for i, (x, y) in enumerate(((-0.0110, -0.0170), (-0.0070, -0.0170), (0.0105, -0.0170),
@@ -268,8 +282,8 @@ def build():
 
     # ---------------- silkscreen, placed clear of the capacitors
     text("ENA ENB IN1 IN2 IN3 IN4", 1.1, (0.0, -0.0166, TOP + 0.00002), mat=M["ink"])
-    text("HW-095", 1.5, (0.0150, -0.0128, TOP + 0.00002), mat=M["ink"])
-    text("L298N", 1.3, (0.0018, -0.0050, TOP + 0.00002), mat=M["ink"])
+    text("HW-095", 1.4, (0.0118, -0.0142, TOP + 0.00002), mat=M["ink"])
+    text("L298N", 1.3, (-0.0038, -0.0062, TOP + 0.00002), mat=M["ink"])
     text("+12V GND +5V", 1.2, (-0.0130, -0.0175, TOP + 0.00002), rot=(0, 0, math.pi / 2), mat=M["ink"])
     text("MOTOR A", 1.2, (-0.0130, 0.0175, TOP + 0.00002), rot=(0, 0, math.pi / 2), mat=M["ink"])
     text("MOTOR B", 1.2, (0.0130, 0.0175, TOP + 0.00002), rot=(0, 0, -math.pi / 2), mat=M["ink"])
@@ -299,7 +313,7 @@ def main():
     ml.card(sc, "key",  ctr + Vector((-size*1.2, -size*1.6, size*1.7)), (size*1.2, size*0.8), 1.3, ctr)
     ml.card(sc, "fill", ctr + Vector(( size*1.9, -size*1.0, size*0.7)), (size*1.6, size*1.1), 0.45, ctr)
     ml.card(sc, "rim",  ctr + Vector(( size*0.6,  size*1.8, size*1.2)), (size*1.2, size*0.8), 0.7, ctr)
-    ml.frame(sc, ctr, size, elev=1.30, side=0.32, front=-0.62, dist=2.9, lens=100, fstop=22)
+    ml.frame(sc, ctr, size, elev=1.42, side=0.10, front=-0.30, dist=3.25, lens=85, fstop=22)
 
     sc.render.filepath = OUT
     bpy.ops.wm.save_as_mainfile(filepath="/downloads/blender/lib/l298n-hw095.blend")

@@ -180,3 +180,8 @@ Verdict against the user's 100% gate: much closer, still not passing. Side by si
 - Remaining gap: part density. The reference board carries two rows of SMD diodes, a mid-board L298N chip,
   a 2-pin header, SMD resistors and several prints that are not modelled yet; the heatsink base plate and
   the terminal screw recesses still read flatter than the photo.
+- Density pass: second L298N package mid-board with leads and band, 2-pin header, SMD resistors, diode rows
+  moved inboard so they read on both edges.
+- Camera matched to the reference: elev 1.42, dist 3.25x, lens 85, whole board in frame with even margin.
+- Still not a pass: lower half of the board too empty, diode packages too small and grey, terminal blocks have
+  no screw recesses, print density thin.
