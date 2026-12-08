@@ -33,12 +33,12 @@
     { id: 'driver',   name: 'L298N driver',    size: [45, 18, 45],   pos: [-20, 60, 0],   color: 0x8e2433, nodes: ['board'], hero: true },
     { id: 'sonar',    name: 'HC-SR04',         size: [21, 20, 45],   pos: [53, 62, 0],    color: 0x1f3f6b, nodes: ['hcsr04'] },
     { id: 'mounts',   name: 'Snap-on mounts',  size: [120, 8, 105],  pos: [-23, 56, 0],   color: 0x3a3f45, nodes: ['mounts'] },
-    { id: 'imu',      name: 'IMU breakout',    size: [22, 4, 16],    pos: [30, 68, -18],  color: 0x2b2f6b },
+    { id: 'imu',      name: 'IMU breakout',    size: [22, 4, 16],    pos: [30, 68, -18],  color: 0x2b2f6b, nodes: ['mpu6050'] },
     { id: 'wires',    name: 'Jumper wires',    size: [40, 10, 30],   pos: [20, 70, 26],   color: 0x6b6b6b }
   ];
 
   var NOTE_PLACEHOLDER = 'Labelled boxes are placeholders for parts still being modelled';
-  var NOTE_PARTIAL = 'Two parts are still labelled boxes: the IMU and the jumper wires';
+  var NOTE_PARTIAL = 'One part is still a labelled box: the jumper wires';
   var ASSEMBLY_URL = '3d/glb/assembly-parts.glb';
 
   /* ---------- renderer, scene, camera ---------- */
@@ -153,7 +153,7 @@
     labels[p.id] = el;
   });
 
-  /* a phone cannot hold twelve floating labels around the car at 390 px, so
+  /* a phone cannot hold thirteen floating labels around the car at 390 px, so
      below 640 px the parts carry a numbered dot and one numbered line per
      part sits under the stage: nothing can overflow or collide there */
   var dots = {};

@@ -110,6 +110,10 @@ notes = [
     "The snap-on clips in the 3D model are the modeller's own design, not a measured RedBot part. The "
     "SparkFun photo shows their general shape but gives no dimensions, so the clips that arrive with the "
     "chassis will not be these exact shapes.",
+    "The GY-521 is drawn at 21 x 16 mm, which is the standard footprint of that module, not a dimension "
+    "measured off the listing: the shop page does not state the board size. Where the IMU and the rocker "
+    "switch sit on the deck is the modeller's choice, because the parts list does not say where either "
+    "mounts. Treat those two positions as illustrative, in the same way as the clips above.",
 ]
 notes_html = "".join("<li>" + esc(n) + "</li>" for n in notes)
 
@@ -162,9 +166,9 @@ hcsr04_row = (
 )
 
 bill_only = (
-    "<p class=note>Three parts are on the bill only, with no model yet: the MPU6050, the two battery cells "
-    "and the rocker switch. The 18650 holder has a first-pass model that is not shown here yet. Nothing is "
-    "padded to fill the gap.</p>"
+    "<p class=note>The two battery cells are the only lines on the bill with no model yet. The MPU6050 and the "
+    "rocker switch are modelled now, and no render of either is in this document; the 18650 holder has a "
+    "first-pass model that is not shown here yet. Nothing is padded to fill the gap.</p>"
 )
 
 connections = [
