@@ -317,16 +317,59 @@
   var fitCentre = new THREE.Vector3();
 
   // distance at which a box fills the part of the frame the stage may use
+  // the box the car has to live in: on a wide screen the left half carries
+  // the chapter copy, on a phone the car keeps the top two thirds
+  function stageBoxPx() {
+    var w = window.innerWidth, h = window.innerHeight;
+    if (w < 900) return { x0: w * 0.07, x1: w * 0.93, y0: h * 0.05, y1: h * 0.60 };
+    return { x0: w * 0.44, x1: w * 0.96, y0: h * 0.12, y1: h * 0.88 };
+  }
+
   function fitBox(box, dir) {
+    var w = window.innerWidth, h = window.innerHeight;
+    var sb = stageBoxPx();
     var tgt = box && !box.isEmpty() ? box.getCenter(fitCentre).clone() : new THREE.Vector3(0, 26, 0);
     if (!box || box.isEmpty()) return { centre: tgt, distance: 460 };
-    var radius = box.getBoundingSphere(new THREE.Sphere()).radius;
+
     var vHalf = THREE.MathUtils.degToRad(camera.fov * 0.5);
-    // the left of a wide screen carries the chapter copy, so only part of the
-    // width is the stage's; a phone uses nearly all of it
-    var usable = window.innerWidth < 900 ? 0.84 : 0.52;
-    var hHalf = Math.atan(Math.tan(vHalf) * camera.aspect * usable);
-    var distance = radius / Math.sin(Math.min(vHalf, hHalf)) * 1.06;
+    var focal = (h * 0.5) / Math.tan(vHalf);
+    var radius = box.getBoundingSphere(new THREE.Sphere()).radius;
+    var distance = (radius * focal) / Math.min(sb.x1 - sb.x0, sb.y1 - sb.y0) * 1.2;
+
+    var cx = (sb.x0 + sb.x1) * 0.5, cy = (sb.y0 + sb.y1) * 0.5;
+    var boxW = (sb.x1 - sb.x0) * 0.5, boxH = (sb.y1 - sb.y0) * 0.5;
+    var right = new THREE.Vector3(), up = new THREE.Vector3();
+    var v = new THREE.Vector3();
+
+    // fit and centre by what the parts actually cover on screen, not by a
+    // bounding sphere, which overstates a flat car and leaves it small
+    for (var pass = 0; pass < 3; pass++) {
+      camera.position.copy(tgt).addScaledVector(dir, distance);
+      camera.lookAt(tgt);
+      camera.updateMatrixWorld(true);
+      camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+
+      var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+      for (var i = 0; i < 8; i++) {
+        v.set(i & 1 ? box.max.x : box.min.x,
+              i & 2 ? box.max.y : box.min.y,
+              i & 4 ? box.max.z : box.min.z).project(camera);
+        var px = (v.x * 0.5 + 0.5) * w, py = (-v.y * 0.5 + 0.5) * h;
+        if (px < minX) minX = px;
+        if (px > maxX) maxX = px;
+        if (py < minY) minY = py;
+        if (py > maxY) maxY = py;
+      }
+      var halfW = (maxX - minX) * 0.5, halfH = (maxY - minY) * 0.5;
+      distance *= Math.max(halfW / boxW, halfH / boxH);
+
+      var sx = (minX + maxX) * 0.5, sy = (minY + maxY) * 0.5;
+      var perPx = (2 * distance * Math.tan(vHalf)) / h;
+      right.setFromMatrixColumn(camera.matrixWorld, 0);
+      up.setFromMatrixColumn(camera.matrixWorld, 1);
+      tgt.addScaledVector(right, (sx - cx) * perPx);
+      tgt.addScaledVector(up, -(sy - cy) * perPx);
+    }
     return { centre: tgt, distance: distance };
   }
 
