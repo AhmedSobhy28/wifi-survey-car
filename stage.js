@@ -436,6 +436,7 @@
     var anyPart = false;
     var pending = [];
     var pendingDots = [];
+    var labelQueue = [];
     sceneBox.makeEmpty();
 
     PARTS.forEach(function (part, i) {
@@ -445,7 +446,7 @@
       var base = new THREE.Vector3(part.pos[0], part.pos[1], part.pos[2]);
       var dir = new THREE.Vector3(part.pos[0], part.pos[1] * 0.35 + 10, part.pos[2]).normalize();
       // the chassis is the base plate: it stays put while the rest lifts off it
-      var spread = (part.id === 'chassis') ? 0 : 215;
+      var spread = (part.id === 'chassis') ? 0 : 150;
 
       if (backTogether > 0) explode = mix(explode, 0, backTogether);
 
@@ -493,36 +494,14 @@
       g.scale.setScalar(scale * (0.6 + 0.4 * vis));
       if (g.visible) { anyPart = true; sceneBox.expandByObject(g); }
 
-      // labels: only while the parts are spread out, or on the part in focus
+      // labels: only while the parts are spread out, or on the part in focus.
+      // the projection happens after the camera is fitted for this frame, so a
+      // label is placed against the view it will actually be seen in
       var el = labels[part.id];
       var dot = dots[part.id];
       var showLabel = g.visible && (explode > 0.25 || i === comp) && labelFade > 0.02;
       if (showLabel) {
-        g.getWorldPosition(tmpV);
-        tmpV.project(camera);
-        var x = (tmpV.x * 0.5 + 0.5) * window.innerWidth;
-        var y = (-tmpV.y * 0.5 + 0.5) * window.innerHeight;
-        var onScreen = tmpV.z < 1 && x > 20 && x < window.innerWidth - 20 && y > 20 && y < window.innerHeight - 20;
-        if (narrow) {
-          // the dot sits just clear of its part on a short leader, so it never
-          // covers a small part; the set is separated below so two numbers a
-          // few pixels apart cannot stack
-          var ddx0 = x - window.innerWidth * 0.5, ddy0 = y - window.innerHeight * 0.30;
-          var dl0 = Math.sqrt(ddx0 * ddx0 + ddy0 * ddy0) || 1;
-          dot.style.opacity = labelFade.toFixed(3);
-          dot.classList.toggle('on', onScreen);
-          pendingDots.push({ el: dot, x: x, y: y,
-                             ax: x + (ddx0 / dl0) * 22, ay: y + (ddy0 / dl0) * 22 });
-        } else {
-          // the label sits clear of its part, and the whole set is placed once
-          // every part has been measured so neighbours can be staggered
-          var cx = window.innerWidth * 0.72, cy = window.innerHeight * 0.46;
-          var vx = x - cx, vy = y - cy;
-          var len = Math.sqrt(vx * vx + vy * vy) || 1;
-          var out = 46;
-          pending.push({ el: el, id: part.id, x: x, y: y, w: labW[part.id] || 130,
-                         lx: x + (vx / len) * out, ly: y + (vy / len) * out, on: onScreen });
-        }
+        labelQueue.push({ id: part.id, g: g, el: el, dot: dot });
       } else {
         el.classList.remove('on');
         el.style.opacity = '0';   // a part that is not on screen keeps no ghost label
@@ -531,23 +510,109 @@
       }
     });
 
-    // stagger the labels so two parts a few millimetres apart do not read as
-    // one grey block of text: same column pushes the lower one down
-    pending.sort(function (a, b) { return a.ly - b.ly; });
-    for (var li = 0; li < pending.length; li++) {
-      var a1 = pending[li], moved = true, guard = 0;
-      while (moved && guard++ < 40) {
-        moved = false;
-        for (var lj = 0; lj < li; lj++) {
-          var b1 = pending[lj];
-          var needW = (a1.w + b1.w) * 0.5 + 10;
-          var needH = ((labH[a1.id] || 30) + (labH[b1.id] || 30)) * 0.5 + 6;
-          if (Math.abs(a1.lx - b1.lx) < needW && Math.abs(a1.ly - b1.ly) < needH) {
-            a1.ly = b1.ly + needH + 2;
-            moved = true;
+    // yaw swings the camera around the car, so it is never seen dead-on flat
+    var tgtV = new THREE.Vector3(k.tgt[0], k.tgt[1], k.tgt[2]);
+    var offV = new THREE.Vector3(k.cam[0] - k.tgt[0], k.cam[1] - k.tgt[1], k.cam[2] - k.tgt[2]);
+    offV.applyAxisAngle(UP, THREE.MathUtils.degToRad(k.yaw));
+    offV.normalize();
+
+    // then pull back far enough that everything on screen sits inside the
+    // stage's own box: the car never crops, and never runs into the copy
+    var spreadAmt = clamp(Math.max(explode, comp >= 0 ? 1 : 0) * (1 - backTogether), 0, 1);
+    var fit = fitBox(anyPart ? sceneBox : null, offV, spreadAmt);
+    camera.position.copy(fit.centre).addScaledVector(offV, fit.distance);
+    camera.lookAt(fit.centre);
+
+    // project the parts with the camera this frame actually uses, then place
+    // the labels and dots against that view
+    labelQueue.forEach(function (q) {
+      q.g.getWorldPosition(tmpV);
+      tmpV.project(camera);
+      var x = (tmpV.x * 0.5 + 0.5) * window.innerWidth;
+      var y = (-tmpV.y * 0.5 + 0.5) * window.innerHeight;
+      var onScreen = tmpV.z < 1 && x > 20 && x < window.innerWidth - 20 && y > 20 && y < window.innerHeight - 20;
+      if (narrow) {
+        var ddx0 = x - window.innerWidth * 0.5, ddy0 = y - window.innerHeight * 0.30;
+        var dl0 = Math.sqrt(ddx0 * ddx0 + ddy0 * ddy0) || 1;
+        q.dot.style.opacity = labelFade.toFixed(3);
+        q.dot.classList.toggle('on', onScreen);
+        pendingDots.push({ el: q.dot, x: x, y: y,
+                           ax: x + (ddx0 / dl0) * 34, ay: y + (ddy0 / dl0) * 34 });
+      } else {
+        pending.push({ el: q.el, id: q.id, x: x, y: y, w: labW[q.id] || 130,
+                       lx: x, ly: y, on: onScreen });
+      }
+    });
+
+    // Labels live outside the car. Each one goes to the nearest free slot
+    // around its part: clear of every part's screen box, clear of the chapter
+    // copy, and clear of every label already placed. A coarse grid sweep is the
+    // last resort, so a label can never end up sitting on the geometry.
+    if (pending.length) {
+      var prs = partRects();
+      var obs = prs.slice();
+      [].slice.call(document.querySelectorAll('.ch-in')).forEach(function (el) {
+        var op = parseFloat(el.style.opacity || '1');
+        if (op < 0.06) return;
+        var r0 = el.getBoundingClientRect();
+        if (r0.width < 4 || r0.height < 4) return;
+        obs.push({ id: 'text', x0: r0.left, y0: r0.top, x1: r0.right, y1: r0.bottom });
+      });
+
+      var placed = [], dbg = [];
+      var clearAt = function (lx, ly, w, h) {
+        if (lx - w / 2 < 10 || lx + w / 2 > window.innerWidth - 10) return false;
+        if (ly - h / 2 < 10 || ly + h / 2 > window.innerHeight - 10) return false;
+        for (var oi = 0; oi < obs.length; oi++) {
+          var p = obs[oi];
+          if (lx + w / 2 > p.x0 - 8 && lx - w / 2 < p.x1 + 8 &&
+              ly + h / 2 > p.y0 - 8 && ly - h / 2 < p.y1 + 8) return false;
+        }
+        for (var pj = 0; pj < placed.length; pj++) {
+          var b = placed[pj];
+          if (Math.abs(lx - b.lx) < (w + b.w) / 2 + 8 &&
+              Math.abs(ly - b.ly) < (h + b.h) / 2 + 6) return false;
+        }
+        return true;
+      };
+
+      var ccx = 0, ccy = 0;
+      prs.forEach(function (p) { ccx += (p.x0 + p.x1) / 2; ccy += (p.y0 + p.y1) / 2; });
+      if (prs.length) { ccx /= prs.length; ccy /= prs.length; }
+      else { ccx = window.innerWidth * 0.72; ccy = window.innerHeight * 0.46; }
+
+      pending.sort(function (a, b) { return (b.w * b.w) - (a.w * a.w); });
+      pending.forEach(function (a1) {
+        var w = a1.w, h = labH[a1.id] || 30;
+        var base = Math.atan2(a1.y - ccy, a1.x - ccx);
+        var ok = false;
+        for (var rr = 18; rr <= 720 && !ok; rr += 12) {
+          for (var ai = 0; ai < 17 && !ok; ai++) {
+            var side = (ai % 2) ? -1 : 1, mag = Math.ceil(ai / 2);
+            var ang = base + side * mag * (Math.PI / 8);
+            var lx = a1.x + Math.cos(ang) * rr, ly = a1.y + Math.sin(ang) * rr;
+            if (clearAt(lx, ly, w, h)) { a1.lx = lx; a1.ly = ly; ok = true; }
           }
         }
-      }
+        if (!ok) {
+          var best = null, bestD = 1e9;
+          for (var gx = 12 + w / 2; gx <= window.innerWidth - 12 - w / 2; gx += 14) {
+            for (var gy = 12 + h / 2; gy <= window.innerHeight - 12 - h / 2; gy += 14) {
+              if (!clearAt(gx, gy, w, h)) continue;
+              var dd = (gx - a1.x) * (gx - a1.x) + (gy - a1.y) * (gy - a1.y);
+              if (dd < bestD) { bestD = dd; best = { x: gx, y: gy }; }
+            }
+          }
+          if (best) { a1.lx = best.x; a1.ly = best.y; ok = true; }
+        }
+        if (!ok) { a1.lx = a1.x; a1.ly = a1.y; }
+        placed.push({ lx: a1.lx, ly: a1.ly, w: w, h: h });
+        dbg.push(a1.id + (ok ? '' : '!'));
+      });
+      window.STAGE_LABELS = dbg;
+      window.STAGE_OBS = obs;
+    } else {
+      window.STAGE_LABELS = [];
     }
     pending.forEach(function (lab) {
       var dx = lab.x - lab.lx, dy = lab.y - lab.ly;
@@ -595,18 +660,6 @@
       listCur = comp;
     }
 
-    // yaw swings the camera around the car, so it is never seen dead-on flat
-    var tgtV = new THREE.Vector3(k.tgt[0], k.tgt[1], k.tgt[2]);
-    var offV = new THREE.Vector3(k.cam[0] - k.tgt[0], k.cam[1] - k.tgt[1], k.cam[2] - k.tgt[2]);
-    offV.applyAxisAngle(UP, THREE.MathUtils.degToRad(k.yaw));
-    offV.normalize();
-
-    // then pull back far enough that everything on screen sits inside the
-    // stage's own box: the car never crops, and never runs into the copy
-    var spreadAmt = clamp(Math.max(explode, comp >= 0 ? 1 : 0) * (1 - backTogether), 0, 1);
-    var fit = fitBox(anyPart ? sceneBox : null, offV, spreadAmt);
-    camera.position.copy(fit.centre).addScaledVector(offV, fit.distance);
-    camera.lookAt(fit.centre);
 
     noteEl.textContent = (assemblyState === 'ready') ? NOTE_PARTIAL : NOTE_PLACEHOLDER;
     noteEl.classList.toggle('on', (explode > 0.2 && comp < 0) || comp >= 0);
@@ -688,7 +741,34 @@
   resize();
   fadeChapters();
   draw(progress());
-  window.STAGE = { draw: draw, progress: progress, jump: jumpFromHash };
+  // screen-space box of every visible part, so a label can be checked against
+  // the geometry itself and not only against the other labels
+  function partRects() {
+    var out = [];
+    PARTS.forEach(function (part) {
+      var g = groups[part.id];
+      if (!g || !g.visible) return;
+      g.updateWorldMatrix(true, true);   // this frame's transform, not the last one
+      var box = new THREE.Box3().setFromObject(g);
+      if (box.isEmpty()) return;
+      var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      for (var c = 0; c < 8; c++) {
+        var v = new THREE.Vector3(
+          (c & 1) ? box.max.x : box.min.x,
+          (c & 2) ? box.max.y : box.min.y,
+          (c & 4) ? box.max.z : box.min.z
+        ).project(camera);
+        var sx = (v.x * 0.5 + 0.5) * window.innerWidth;
+        var sy = (-v.y * 0.5 + 0.5) * window.innerHeight;
+        x0 = Math.min(x0, sx); x1 = Math.max(x1, sx);
+        y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+      }
+      out.push({ id: part.id, x0: x0, y0: y0, x1: x1, y1: y1 });
+    });
+    return out;
+  }
+
+  window.STAGE = { draw: draw, progress: progress, jump: jumpFromHash, partRects: partRects };
   jumpFromHash();
   window.addEventListener('hashchange', jumpFromHash);
 
