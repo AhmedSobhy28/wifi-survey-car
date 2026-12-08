@@ -157,6 +157,7 @@
   /* a phone cannot hold thirteen floating labels around the car at 390 px, so
      below 640 px the parts carry a numbered dot and one numbered line per
      part sits under the stage: nothing can overflow or collide there */
+  var anchorBox = new THREE.Box3();
   var dots = {};
   var labW = {};   // measured label size, so the stagger spaces by real size
   var labH = {};
@@ -570,7 +571,8 @@
     // project the parts with the camera this frame actually uses, then place
     // the labels and dots against that view
     labelQueue.forEach(function (q) {
-      q.g.getWorldPosition(tmpV);
+      anchorBox.setFromObject(q.g);
+      anchorBox.getCenter(tmpV);
       tmpV.project(camera);
       var x = (tmpV.x * 0.5 + 0.5) * window.innerWidth;
       var y = (-tmpV.y * 0.5 + 0.5) * window.innerHeight;
@@ -686,8 +688,8 @@
         }
       }
       pendingDots.forEach(function (d) {
-        d.ax = Math.max(20, Math.min(window.innerWidth - 20, d.ax));
-        d.ay = Math.max(20, Math.min(window.innerHeight - 20, d.ay));
+        d.ax = Math.max(26, Math.min(window.innerWidth - 26, d.ax));
+        d.ay = Math.max(26, Math.min(window.innerHeight - 26, d.ay));
       });
       if (!movedAny) break;
     }
