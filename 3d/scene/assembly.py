@@ -23,7 +23,7 @@ MM = 0.001
 PARAMS = dict(
     CHASSIS_Z0=15.5,          # bottom of bottom plate above ground
     AXLE_Z=32.6,              # wheel centre height = tyre radius
-    MOT_Y=86.0,               # wheel centre distance from centreline
+    MOT_Y=81.0,               # wheel centre distance from centreline
     MOT_X=-50.0,              # axle position along the car
     TOP_Z=15.5 + 3.0 + 30.0 + 3.0,        # top face of the top deck
     DECK_Z=15.5 + 3.0,        # top face of the bottom plate
@@ -41,7 +41,7 @@ PARAMS = dict(
 ROOT = None
 
 
-def group(name, objs, loc, rotz=0.0, z=0.0):
+def group(name, objs, loc, rotz=0.0, z=0.0, rotx=0.0):
     global ROOT
     if ROOT is None:
         ROOT = bpy.data.objects.new("root", None)
@@ -55,7 +55,7 @@ def group(name, objs, loc, rotz=0.0, z=0.0):
         e.rotation_mode = 'QUATERNION'
         e.rotation_quaternion = Quaternion(Vector((1, 1, 1)).normalized(), math.radians(120))
     else:
-        e.rotation_euler = Euler((0, 0, math.radians(rotz)))
+        e.rotation_euler = Euler((math.radians(rotx), 0, math.radians(rotz)))
     for o in objs:
         if o.parent is None:
             o.parent = e
@@ -93,7 +93,9 @@ def build_all():
         wh = al.load_part("motor_hw.py", ("build_wheel",))
         group("wheel_" + side, wh, loc, rz, P["AXLE_Z"])
         mo = al.load_part("motor_hw.py", ("build_motor",))
-        group("motor_" + side, mo, loc, rz, P["AXLE_Z"])
+        # the can sits perpendicular to the axle, so the right motor is the same part
+        # turned 180 deg about its own axle to keep both cans pointing forward
+        group("motor_" + side, mo, loc, rz, P["AXLE_Z"], rotx=(180.0 if side == "r" else 0.0))
     for key, fn in (("board", "l298n_hw095.py"), ("esp32", "esp32_hw.py"), ("hcsr04", "hcsr04_hw.py"),
                     ("battery_holder", "battery_hw.py")):
         objs = al.load_part(fn)

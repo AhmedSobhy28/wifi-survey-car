@@ -70,6 +70,10 @@ def init():
     M["tin"] = mk("wh_tin", "#bdbdb8", 1.0, 0.34, 0.04, 1500)
     M["shaft"] = mk("wh_shaft", "#d8d8d4", 1.0, 0.22, 0.03, 1600)
     M["white"] = mk("wh_white", "#e8e6e0", 0.0, 0.38, 0.04, 900)
+    M["disc"] = mk("wh_disc", "#e9e9e4", 0.0, 0.30, 0.03, 1500)
+    M["disc_d"] = mk("wh_disc_dark", "#cfcfca", 0.0, 0.40, 0.04, 1200)
+    M["pcb"] = mk("wh_pcb", "#1c4f8c", 0.0, 0.45, 0.05, 1800)
+    M["black"] = mk("wh_black", "#141416", 0.0, 0.42, 0.05, 1100)
 
 
 def cube(name, dims, loc, rot=(0, 0, 0), bevel=0.0, mat=None):
@@ -194,45 +198,119 @@ def build_wheel():
 
 
 def build_motor():
-    x0 = X_WHEEL_IN + 1.0 * MM
-    x1 = x0 + GB_L
-    # gearbox body, chamfered along the top edge
-    gb = cube("gearbox", (GB_L, GB_W, GB_T), ((x0 + x1) / 2, 0, -2.0 * MM),
-              bevel=1.1 * MM, mat=M["yellow"])
-    ch = cube("gb_chamfer", (GB_L + 6 * MM, GB_W + 6 * MM, 12 * MM),
-              ((x0 + x1) / 2, 0, -2.0 * MM + GB_T / 2 + 5.4 * MM), rot=(0, 0, math.pi / 4))
-    cut(gb, ch)
-    cyl("gb_nose", GB_T / 2, 7.0 * MM, (x0 + 3.5 * MM, 0, -2.0 * MM),
-        rot=(0, math.pi / 2, 0), verts=64, mat=M["yellow"])
-    # output boss around the axle
-    cyl("gb_boss", 11.5 * MM, 7.0 * MM, (x0 - 2.0 * MM, 0, 0), rot=(0, math.pi / 2, 0),
-        verts=64, mat=M["yellow"], bevel=0.6 * MM)
-    # two small holes in the side wall near the output end
-    for zz in (-6.5 * MM, -11.0 * MM):
-        h = cyl("gh", 1.5 * MM, GB_W + 4 * MM, (x0 + 6.0 * MM, 0, zz), rot=(math.pi / 2, 0, 0), verts=24)
-        cut(gb, h)
-    cube("gb_spine", (GB_L * 0.72, 9.0 * MM, 2.6 * MM),
-         ((x0 + x1) / 2 - 1.0 * MM, 0, -2.0 * MM + GB_T / 2 + 0.6 * MM), bevel=0.5 * MM, mat=M["yellow"])
-    for yy in (-9.0 * MM, 9.0 * MM):
-        cut(gb, cyl("gh2%d" % int(yy * 1e5), 1.6 * MM, GB_T + 6 * MM,
-                    (x0 + 9.0 * MM, yy, -2.0 * MM), rot=(0, 0, 0), verts=24))
-    # axle with two flats, through the gearbox and out the far side
-    ax = cyl("axle", 2.7 * MM, 26.0 * MM, (x0 + 6.0 * MM, 0, 0), rot=(0, math.pi / 2, 0),
-             verts=48, mat=M["shaft"])
-    cut(ax, cube("ax_f1", (30 * MM, 12 * MM, 1.1 * MM), (x0 + 6 * MM, 0, 2.55 * MM)))
-    cut(ax, cube("ax_f2", (30 * MM, 12 * MM, 1.1 * MM), (x0 + 6 * MM, 0, -2.55 * MM)))
-    # white plastic stub on the far side (double shaft)
-    cyl("stub", 1.6 * MM, 9.0 * MM, (x1 + 4.5 * MM, 0, 3.0 * MM), rot=(0, math.pi / 2, 0),
-        verts=32, mat=M["white"], bevel=0.3 * MM)
-    # motor can + end cap + terminals
-    cx0 = x1 - 2.0 * MM
-    cyl("can", CAN_R, CAN_L, (cx0 + CAN_L / 2, 0, -7.0 * MM), rot=(0, math.pi / 2, 0),
+    """1:48 TT gearbox, dual shaft, encoder disc + IR sensor.
+
+    Dimensions from the dimensioned drawing on the Makers Electronics product page
+    (3d/ref/encoder/motor_dual_4.jpg): gearbox 18.8 thick along the axle, 22.5 wide,
+    shaft 11.2 from the top face and 31.8 from the lower mounting-hole row, 64.2 overall
+    to the end of the can; shaft 5.4 mm with two flats, protruding 7.9 (wheel side) and
+    9.8 (rear side), boss 7.2 x 3.6 at each face.
+    The can axis is PERPENDICULAR to the axle (see motor_dual_1.jpg), in line with the
+    gearbox's long axis: the gearbox runs from +11.2 to -32 along that axis, the can
+    beyond it. Local frame: axle along x, +x inboard toward the chassis centre.
+    """
+    X0, X1 = 18.0 * MM, 36.8 * MM          # gearbox faces: outboard, inboard
+    XC = (X0 + X1) / 2
+    Y_TOP, Y_BOT = 11.2 * MM, -32.0 * MM   # gearbox along the can axis
+    HZ = 11.25 * MM                        # half of the 22.5 mm width
+    CAN_L = 21.0 * MM
+    Y_CAN = Y_BOT - CAN_L                  # -53
+    CAN_R = 11.25 * MM
+    # gearbox body, chamfered on the two long edges
+    gb = cube("gearbox", (X1 - X0, Y_TOP - Y_BOT, 2 * HZ),
+              (XC, (Y_TOP + Y_BOT) / 2, 0), bevel=0.9 * MM, mat=M["yellow"])
+    for sy in (-1, 1):
+        ch = cube("gb_ch%d" % (sy + 1), ((X1 - X0) + 6 * MM, 12 * MM, 12 * MM),
+                  (XC, Y_TOP + 2.2 * MM, sy * (HZ + 1.2 * MM)), rot=(math.pi / 4, 0, 0))
+        cut(gb, ch)
+    # rounded shoulder at the output end and the ring round the shaft boss
+    for sy in (-1, 1):
+        cyl("gb_round%d" % (sy + 1), 4.2 * MM, (X1 - X0) - 2.0 * MM,
+            (XC, Y_TOP - 1.0 * MM, sy * (HZ - 4.2 * MM)),
+            rot=(0, math.pi / 2, 0), verts=48, mat=M["yellow"])
+    cyl("gb_ring", 7.6 * MM, 2.2 * MM, (X0 + 1.1 * MM, 0, 0),
+        rot=(0, math.pi / 2, 0), verts=64, mat=M["yellow"], bevel=0.4 * MM)
+    # two pin bosses and the 17.5 mm mounting-hole pair on the large face
+    for sz in (-1, 1):
+        cyl("gb_pin%d" % (sz + 1), 1.6 * MM, 4.0 * MM,
+            (XC + 1.0 * MM, Y_BOT + 1.2 * MM, sz * 9.0 * MM),
+            rot=(0, math.pi / 2, 0), verts=24, mat=M["yellow"])
+    for sz in (-1, 1):
+        cut(gb, cyl("gh%d" % (sz + 1), 0.95 * MM, (X1 - X0) + 4 * MM,
+                    (XC, Y_BOT + 0.0 * MM, sz * 8.75 * MM), rot=(0, math.pi / 2, 0), verts=24))
+    # moulded rib down the middle of the outer face
+    cube("gb_spine", (1.6 * MM, (Y_TOP - Y_BOT) * 0.62, 8.0 * MM),
+         (X1 - 0.8 * MM, (Y_TOP + Y_BOT) / 2, 0), bevel=0.4 * MM, mat=M["yellow"])
+    # motor can: perpendicular to the axle, in line with the gearbox long axis
+    cyl("can", CAN_R, CAN_L, (XC, Y_BOT - CAN_L / 2, 0), rot=(math.pi / 2, 0, 0),
         verts=64, mat=M["can"])
-    cyl("cap", CAN_R + 0.2 * MM, 3.2 * MM, (cx0 + CAN_L + 1.2 * MM, 0, -7.0 * MM),
-        rot=(0, math.pi / 2, 0), verts=64, mat=M["cap"], bevel=0.3 * MM)
-    for yy in (-3.4 * MM, 3.4 * MM):
-        cube("term%d" % int(yy * 1e5), (1.2 * MM, 1.6 * MM, 3.0 * MM),
-             (cx0 + CAN_L + 2.8 * MM, yy, -7.0 * MM + 8.6 * MM), mat=M["tin"])
+    cyl("can_cap", CAN_R + 0.15 * MM, 4.0 * MM, (XC, Y_CAN - 1.4 * MM, 0),
+        rot=(math.pi / 2, 0, 0), verts=64, mat=M["cap"], bevel=0.4 * MM)
+    for sz in (-1, 1):
+        cube("term%d" % (sz + 1), (1.4 * MM, 3.0 * MM, 1.6 * MM),
+             (XC + sz * 3.2 * MM, Y_CAN - 4.2 * MM, 0), mat=M["tin"])
+    # output shaft: 3.6 boss then 5.4 with two flats, 7.9 out of the face
+    cyl("boss_w", 3.6 * MM, 3.6 * MM, (X0 - 1.8 * MM, 0, 0), rot=(0, math.pi / 2, 0),
+        verts=48, mat=M["shaft"], bevel=0.3 * MM)
+    ax = cyl("shaft_w", 2.7 * MM, 7.9 * MM, (X0 - 3.95 * MM, 0, 0), rot=(0, math.pi / 2, 0),
+             verts=48, mat=M["shaft"])
+    for sz in (-1, 1):
+        cut(ax, cube("axf%d" % (sz + 1), (12 * MM, 12 * MM, 0.7 * MM),
+                     (X0 - 4.0 * MM, 0, sz * 2.35 * MM)))
+    # rear shaft (encoder end): 9.8 out of the back face
+    cyl("boss_r", 3.6 * MM, 3.6 * MM, (X1 + 1.8 * MM, 0, 0), rot=(0, math.pi / 2, 0),
+        verts=48, mat=M["shaft"], bevel=0.3 * MM)
+    ar = cyl("shaft_r", 2.7 * MM, 9.8 * MM, (X1 + 4.9 * MM, 0, 0), rot=(0, math.pi / 2, 0),
+             verts=48, mat=M["shaft"])
+    for sz in (-1, 1):
+        cut(ar, cube("arf%d" % (sz + 1), (12 * MM, 12 * MM, 0.7 * MM),
+                     (X1 + 5.0 * MM, 0, sz * 2.35 * MM)))
+    build_encoder(X1)
+
+
+DISC_R = 13.0 * MM
+DISC_X = 46.0 * MM          # disc plane, on the rear shaft
+DISC_T = 1.5 * MM
+N_SLOT = 20
+
+
+def build_encoder(x1):
+    """26 mm / 20 slot disc on the rear shaft + 4-pin IR sensor board straddling it."""
+    # disc: annulus, 20 radial slots, hub
+    d = cyl("encoder_disc", DISC_R, DISC_T, (DISC_X, 0, 0), rot=(0, math.pi / 2, 0),
+            verts=128, mat=M["disc"])
+    cut(d, cyl("dc", 2.4 * MM, DISC_T + 2 * MM, (DISC_X, 0, 0), rot=(0, math.pi / 2, 0), verts=48))
+    for i in range(N_SLOT):
+        th = i * 2 * math.pi / N_SLOT
+        c = cube("sl%d" % i, (DISC_T + 2 * MM, 1.7 * MM, 6.0 * MM), (DISC_X, 0, 0))
+        c.rotation_euler = (th, 0, 0)
+        c.location = (DISC_X, -9.6 * MM * math.sin(th), 9.6 * MM * math.cos(th))
+        bpy.context.view_layer.update()
+        cut(d, c)
+    cyl("encoder_hub", 4.4 * MM, 4.4 * MM, (DISC_X, 0, 0), rot=(0, math.pi / 2, 0),
+        verts=48, mat=M["disc_d"], bevel=0.4 * MM)
+    # sensor board: 12 wide along the axle, 30 long, tipped 16 deg down so the board's
+    # edge lands flat on the gearbox back face and clears the can.
+    ang = math.radians(16.0)
+    R = 13.0 * MM                      # the board starts at the disc rim
+    board = cube("enc_pcb", (12.0 * MM, 30.0 * MM, 1.6 * MM),
+                 (0, -15.0 * MM, 0), bevel=0.3 * MM, mat=M["pcb"])
+    for sx in (-1, 1):
+        cube("enc_tower%d" % (sx + 1), (3.8 * MM, 6.5 * MM, 9.0 * MM),
+             (sx * 4.0 * MM, -3.25 * MM, 5.3 * MM), bevel=0.35 * MM, mat=M["black"])
+    cube("enc_ic", (3.0 * MM, 4.0 * MM, 1.2 * MM), (-2.6 * MM, -13.0 * MM, 1.4 * MM), mat=M["black"])
+    for i, sy in enumerate((-9.5, -17.0)):
+        cube("enc_res%d" % i, (1.6 * MM, 2.0 * MM, 0.6 * MM),
+             (3.4 * MM, sy * MM, 1.1 * MM), mat=M["black"])
+    for i in range(4):
+        cube("enc_pin%d" % i, (0.64 * MM, 5.5 * MM, 0.64 * MM),
+             ((-2.1 + i * 1.4) * MM, -27.6 * MM, -0.5 * MM), mat=M["tin"])
+    bpy.context.view_layer.update()
+    M4 = (Matrix.Translation((DISC_X, -R * math.cos(ang), -R * math.sin(ang)))
+          @ Matrix.Rotation(ang, 4, 'X'))
+    for o in [o for o in bpy.data.objects if o.name.startswith("enc_")]:
+        o.matrix_world = M4 @ o.matrix_world
+    bpy.context.view_layer.update()
 
 
 def build():
