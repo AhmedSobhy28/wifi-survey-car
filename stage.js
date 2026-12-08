@@ -158,10 +158,12 @@
      below 640 px the parts carry a numbered dot and one numbered line per
      part sits under the stage: nothing can overflow or collide there */
   var dots = {};
-  var labW = {};   // measured label widths, so the stagger spaces by real size
+  var labW = {};   // measured label size, so the stagger spaces by real size
+  var labH = {};
   function measureLabW() {
     for (var lid in labels) {
       labW[lid] = labels[lid].offsetWidth || Math.round(labels[lid].textContent.length * 7.2 + 18);
+      labH[lid] = labels[lid].offsetHeight || 30;
     }
   }
   var listEl = document.createElement('ol');
@@ -433,6 +435,7 @@
 
     var anyPart = false;
     var pending = [];
+    var pendingDots = [];
     sceneBox.makeEmpty();
 
     PARTS.forEach(function (part, i) {
@@ -501,9 +504,15 @@
         var y = (-tmpV.y * 0.5 + 0.5) * window.innerHeight;
         var onScreen = tmpV.z < 1 && x > 20 && x < window.innerWidth - 20 && y > 20 && y < window.innerHeight - 20;
         if (narrow) {
-          dot.style.transform = 'translate(-50%,-50%) translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+          // the dot sits just clear of its part on a short leader, so it never
+          // covers a small part; the set is separated below so two numbers a
+          // few pixels apart cannot stack
+          var ddx0 = x - window.innerWidth * 0.5, ddy0 = y - window.innerHeight * 0.30;
+          var dl0 = Math.sqrt(ddx0 * ddx0 + ddy0 * ddy0) || 1;
           dot.style.opacity = labelFade.toFixed(3);
           dot.classList.toggle('on', onScreen);
+          pendingDots.push({ el: dot, x: x, y: y,
+                             ax: x + (ddx0 / dl0) * 22, ay: y + (ddy0 / dl0) * 22 });
         } else {
           // the label sits clear of its part, and the whole set is placed once
           // every part has been measured so neighbours can be staggered
@@ -527,13 +536,14 @@
     pending.sort(function (a, b) { return a.ly - b.ly; });
     for (var li = 0; li < pending.length; li++) {
       var a1 = pending[li], moved = true, guard = 0;
-      while (moved && guard++ < 12) {
+      while (moved && guard++ < 40) {
         moved = false;
         for (var lj = 0; lj < li; lj++) {
           var b1 = pending[lj];
-          var needW = Math.max((a1.w + b1.w) * 0.5 + 10, 190);
-          if (Math.abs(a1.lx - b1.lx) < needW && Math.abs(a1.ly - b1.ly) < 26) {
-            a1.ly = b1.ly + 28;
+          var needW = (a1.w + b1.w) * 0.5 + 10;
+          var needH = ((labH[a1.id] || 30) + (labH[b1.id] || 30)) * 0.5 + 6;
+          if (Math.abs(a1.lx - b1.lx) < needW && Math.abs(a1.ly - b1.ly) < needH) {
+            a1.ly = b1.ly + needH + 2;
             moved = true;
           }
         }
@@ -548,6 +558,32 @@
       var labOn = lab.on && labelFade > 0.02;
       lab.el.classList.toggle('on', labOn);
       lab.el.style.opacity = labOn ? labelFade.toFixed(3) : '0';
+    });
+
+    for (var it = 0; it < 10; it++) {
+      var movedAny = false;
+      for (var di = 0; di < pendingDots.length; di++) {
+        for (var dj = di + 1; dj < pendingDots.length; dj++) {
+          var A = pendingDots[di], B = pendingDots[dj];
+          var ddx = B.ax - A.ax, ddy = B.ay - A.ay;
+          var dist = Math.sqrt(ddx * ddx + ddy * ddy);
+          if (dist < 26) {
+            movedAny = true;
+            if (dist < 0.5) { ddx = 0; ddy = -1; dist = 1; }
+            var push = (26 - dist) * 0.5 + 0.5;
+            A.ax -= (ddx / dist) * push; A.ay -= (ddy / dist) * push;
+            B.ax += (ddx / dist) * push; B.ay += (ddy / dist) * push;
+          }
+        }
+      }
+      if (!movedAny) break;
+    }
+    pendingDots.forEach(function (d) {
+      d.el.style.transform = 'translate(-50%,-50%) translate(' + d.ax.toFixed(1) + 'px,' + d.ay.toFixed(1) + 'px)';
+      var lx = d.x - d.ax, ly = d.y - d.ay;
+      var reach = Math.max(0, Math.sqrt(lx * lx + ly * ly) - 12);
+      d.el.style.setProperty('--dllen', reach.toFixed(1) + 'px');
+      d.el.style.setProperty('--dlang', Math.atan2(ly, lx).toFixed(3) + 'rad');
     });
 
     var listOn = narrow && labelFade > 0.02 && (explode > 0.25 || comp >= 0);
