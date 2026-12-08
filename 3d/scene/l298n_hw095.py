@@ -176,9 +176,11 @@ def terminal(prefix, pins, cx, cy):
 
 
 def diode(prefix, x, y, rotz=0.0):
-    cube(prefix, (0.0043, 0.0026, 0.0022), (x, y, TOP + 0.0011), rot=(0, 0, rotz), bevel=0.0002, mat=M["epoxy"])
-    cube(prefix + "_band", (0.0011, 0.0027, 0.0023),
-         (x + 0.0017 * math.cos(rotz), y + 0.0017 * math.sin(rotz), TOP + 0.0011), rot=(0, 0, rotz), mat=M["nickel"])
+    cube(prefix, (0.0052, 0.0030, 0.0026), (x, y, TOP + 0.0013), rot=(0, 0, rotz), bevel=0.0002, mat=M["epoxy"])
+    cube(prefix + "_band", (0.0014, 0.0031, 0.0027),
+         (x + 0.0019 * math.cos(rotz), y + 0.0019 * math.sin(rotz), TOP + 0.0013), rot=(0, 0, rotz), mat=M["tin"])
+    cube(prefix + "_lead", (0.0014, 0.0020, 0.0005),
+         (x - 0.0030 * math.cos(rotz), y - 0.0030 * math.sin(rotz), TOP + 0.00025), rot=(0, 0, rotz), mat=M["tin"])
 
 
 def build():
@@ -250,8 +252,8 @@ def build():
     # ---------------- eight M7 diodes, two columns above the blocks
     for i in range(4):
         y = 0.0182 - i * 0.0064
-        diode("D_L%d" % i, -0.0126, y, rotz=math.pi / 2)
-        diode("D_R%d" % i, 0.0126, y, rotz=math.pi / 2)
+        diode("D_L%d" % i, -0.0134, y, rotz=math.pi / 2)
+        diode("D_R%d" % i, 0.0134, y, rotz=math.pi / 2)
 
     # ---------------- 6-pin programming header
     for i in range(6):
