@@ -35,7 +35,7 @@
     { id: 'sonar',    name: 'HC-SR04',         size: [21, 20, 45],   pos: [53, 62, 0],    color: 0x1f3f6b, nodes: ['hcsr04'] },
     { id: 'mounts',   name: 'Snap-on mounts',  size: [120, 8, 105],  pos: [-23, 56, 0],   color: 0x3a3f45, nodes: ['mounts'] },
     { id: 'imu',      name: 'IMU breakout',    size: [22, 4, 16],    pos: [30, 68, -18],  color: 0x2b2f6b, nodes: ['mpu6050'] },
-    { id: 'wires',    name: 'Jumper wires',    size: [40, 10, 30],   pos: [20, 70, 26],   color: 0x6b6b6b }
+    { id: 'wires',    name: 'Jumper wires',    size: [40, 10, 30],   pos: [20, 70, 26],   color: 0x6b6b6b, nodes: ['jumpers'] }
   ];
 
   // The order the car is actually built in: the deck first, because every
@@ -81,8 +81,8 @@
   var apartBox = null;
 
   var NOTE_PLACEHOLDER = 'Labelled boxes are placeholders for parts still being modelled';
-  var NOTE_PARTIAL = 'One part is still a labelled box: the jumper wires';
-  var ASSEMBLY_URL = '3d/glb/assembly-parts.glb?v=b3bd152';
+  var NOTE_PARTIAL = '';   // every part on the page is modelled now
+  var ASSEMBLY_URL = '3d/glb/assembly-parts.glb?v=f92e256';
 
   /* ---------- renderer, scene, camera ---------- */
   var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
@@ -997,7 +997,8 @@
 
 
     noteEl.textContent = (assemblyState === 'ready') ? NOTE_PARTIAL : NOTE_PLACEHOLDER;
-    noteEl.classList.toggle('on', (explode > 0.2 && comp < 0) || comp >= 0);
+    noteEl.classList.toggle('on', noteEl.textContent !== '' &&
+      ((explode > 0.2 && comp < 0) || comp >= 0));
     arrived = (minE > 0.985);
 
     renderer.render(scene, camera);
