@@ -317,7 +317,13 @@
           // a part made of two pieces is sized on its largest piece, but the
           // pair still has to fit the frame
           var pair = Math.max(part.size[0], part.size[1], part.size[2]);
-          part.display = 46 / Math.max(0.001, Math.max(single * 1000, 0.60 * pair));
+          // a bundle of wires is a line, not a solid: sized on its 20 cm span it
+          // reads as a scratch in the frame. A line-like part is sized on its
+          // middle dimension instead, so it carries the weight of a board.
+          var dims = [part.size[0], part.size[1], part.size[2]].sort(function (a, b) { return a - b; });
+          var lineLike = dims[2] > 1.6 * dims[1] && dims[1] > 4 * dims[0];
+          var ref = lineLike ? dims[1] : Math.max(single * 1000, 0.60 * pair);
+          part.display = 46 / Math.max(0.001, ref);
           inner.position.copy(centre).multiplyScalar(-1);   // geometry centred on its own group
           outer.scale.setScalar(1000);                      // the file is in metres
           var g = groups[part.id];
