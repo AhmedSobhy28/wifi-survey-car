@@ -189,3 +189,8 @@ showing.
 Materials follow the file's conventions (mk() with the same noise-bump rig, no new lights).
 Export DECR 0.55 for this node. GLB now 5,545,068 bytes, 21 part nodes (one more than the
 20 before, because this is a new part), 164 nodes total, root at identity.
+
+## 02:18 — final hero with the jumper wires
+
+`3d/renders/hero-final.png`, 1000 px / 12 samples, same settings as the shipped hero, now
+with the four leads on the rear deck. This is the file the PDF hero is rebuilt from.
