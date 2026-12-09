@@ -12,7 +12,13 @@ import bpy
 from mathutils import Vector, Euler
 import assembly_lib as al
 import importlib.util
-spec = importlib.util.spec_from_file_location("matlib", "/downloads/blender/matlib.py")
+# the shared look lives beside these scripts so a fresh clone can build without
+# anything outside the repo; the old absolute path is only a fallback
+import os as _os
+_ml = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "matlib.py")
+if not _os.path.exists(_ml):
+    _ml = "/downloads/blender/matlib.py"
+spec = importlib.util.spec_from_file_location("matlib", _ml)
 ml = importlib.util.module_from_spec(spec); spec.loader.exec_module(ml)
 
 a = sys.argv[sys.argv.index("--") + 1:]

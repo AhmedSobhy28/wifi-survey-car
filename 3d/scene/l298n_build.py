@@ -7,7 +7,13 @@ import bpy, bmesh, sys, math, os, importlib.util
 from mathutils import Vector
 
 sys.path.insert(0, "/downloads/blender")
-spec = importlib.util.spec_from_file_location("matlib", "/downloads/blender/matlib.py")
+# the shared look lives beside these scripts so a fresh clone can build without
+# anything outside the repo; the old absolute path is only a fallback
+import os as _os
+_ml = _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "matlib.py")
+if not _os.path.exists(_ml):
+    _ml = "/downloads/blender/matlib.py"
+spec = importlib.util.spec_from_file_location("matlib", _ml)
 ml = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ml)
 

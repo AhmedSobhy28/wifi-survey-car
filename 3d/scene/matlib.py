@@ -136,6 +136,16 @@ def srgb(hexstr):
 # Authored per-part palettes. Values are measured off the reference photograph with PIL
 # (see PROGRESS.md); colour is sRGB hex, everything else is a real PBR value.
 PALETTES = {
+    "hcsr04": {
+        "pcb_green":     dict(color="#a8101a", metallic=0.0, rough=0.38, bump=0.08, scale=650),
+        "k8_xtal":       dict(color="#c8c8c4", metallic=1.0, rough=0.22, bump=0.03, scale=1200),
+        "k8_mesh":       dict(color="#26262a", metallic=0.5, rough=0.66, bump=0.9, scale=5200),
+        "header_black":  dict(color="#0c0c0f", metallic=0.0, rough=0.40, bump=0.05, scale=800),
+        "ic_black":      dict(color="#101014", metallic=0.0, rough=0.36, bump=0.04, scale=900),
+        "gold":          dict(color="#c9a227", metallic=1.0, rough=0.24, bump=0.02, scale=1300),
+        "tin":           dict(color="#b9b9b6", metallic=1.0, rough=0.26, bump=0.03, scale=1100),
+        "smd_tan":       dict(color="#8a6a4a", metallic=0.0, rough=0.5, bump=0.05, scale=900),
+    },
     "l298n": {
         # the module in the reference photo is the red HW-095 board, not the green one
         "green":    dict(color="#5f0b12", metallic=0.0, rough=0.40, bump=0.09, scale=650),   # red solder mask
@@ -187,7 +197,7 @@ def author_palette(objs, name):
             m.blend_method = 'OPAQUE'
 
 
-def repaint_silkscreen(objs, mask_color="#8d111c", ink="#f4f4f0", rough=0.42):
+def repaint_silkscreen(objs, mask_color="#8d111c", ink="#f4f4f0", rough=0.42, match="silkscreen"):
     """The silkscreen material carries a baked picture of the whole board face.
     Keep its artwork, throw away its colours: bright pixels are ink, the rest is mask."""
     seen = set()
@@ -195,7 +205,7 @@ def repaint_silkscreen(objs, mask_color="#8d111c", ink="#f4f4f0", rough=0.42):
         for m in o.data.materials:
             if not m or m.name in seen or not m.use_nodes:
                 continue
-            if "silkscreen" not in m.name.lower():
+            if match.lower() not in m.name.lower():
                 continue
             seen.add(m.name)
             nt = m.node_tree
