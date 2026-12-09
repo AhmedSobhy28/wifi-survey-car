@@ -44,6 +44,16 @@
   // this list, so they cannot drift apart.
   var BUILD = ['chassis', 'mounts', 'motors', 'driver', 'esp32', 'buck',
                'power', 'switch', 'encoders', 'wires', 'imu', 'sonar', 'wheels'];
+  // Two per-part dials for the walkthrough only; the stack is untouched.
+  // camLift raises the camera so a flat part is seen from above, where its top
+  // face can catch a key light instead of being edge-on to it.
+  // albedo lifts a near-black part's own colour while it is on the stand: the
+  // deck is a flat acrylic plate whose real colour is unknown (the step says so
+  // on the page), and a mid grey reads as a plate where black reads as a hole.
+  var TURN = {
+    chassis: { camLift: 2.6, albedo: 3.6 },
+    wheels:  { camLift: 1.0, albedo: 1.4 }
+  };
   PARTS.forEach(function (p) {
     p.no = BUILD.indexOf(p.id) + 1;
   });
@@ -662,6 +672,7 @@
     var stackFade = 1 - smooth(PH.comp[0] + 0.10 * L, PH.comp[0] + 0.42 * L, p);
 
     var anyPart = false;
+    var camLift = 0, camLiftW = 0;
     var pending = [];
     var pendingDots = [];
     var labelQueue = [];
@@ -715,9 +726,12 @@
       var alpha = Math.max(live, stackHold);
       if (ret > 0) alpha = Math.max(alpha * (1 - ret), hand);
       if (alpha < 0.004) alpha = 0;
-      setAlpha(g, alpha, 1 + 0.95 * live);
+      var tw = TURN[part.id] || {};
+      setAlpha(g, alpha, 1 + (tw.albedo || 0.95) * live);
       g.visible = alpha > 0.004;
 
+      var tw2 = TURN[part.id];
+      if (tw2 && tw2.camLift && live > 0.02) { camLift += tw2.camLift * live; camLiftW += live; }
       g.position.copy(pos);
       g.scale.setScalar(scale);
       g.rotation.set(rotX, rotY, 0);
@@ -766,6 +780,13 @@
     // on the spot and the frame never breathes
     if (wStep > 0.001) {
       var stepPos = tgtV.clone().addScaledVector(offV, kfDist * (narrow ? 1.2 : 1));
+      if (camLiftW > 0.001) {
+        // raise the eye but keep the distance, so the part does not shrink as
+        // the camera climbs
+        stepPos.y = tgtV.y + (stepPos.y - tgtV.y) * (camLift / camLiftW);
+        tmpV2.copy(stepPos).sub(tgtV).setLength(kfDist * (narrow ? 1.2 : 1));
+        stepPos.copy(tgtV).add(tmpV2);
+      }
       camPos.lerp(stepPos, wStep);
       camTgt.lerp(tgtV, wStep);
     }
@@ -783,7 +804,8 @@
     pool.visible = wStep > 0.01;
     if (pool.visible) {
       pool.material.opacity = 0.9 * wStep;
-      pool.position.copy(camTgt).addScaledVector(offV, -260);
+      tmpV2.copy(camera.position).sub(camTgt).normalize();
+      pool.position.copy(camTgt).addScaledVector(tmpV2, -260);
       pool.quaternion.copy(camera.quaternion);
     }
 

@@ -124,8 +124,12 @@ note_row_html = "".join("<p class=note>" + esc(r["Note"]) + "</p>" for r in note
 def img(src):
     return "<img class=ph src='file://" + os.path.join(ROOT, src) + "'>"
 
+def partno(n, name):
+    return "<p class=partno><span>" + str(n) + "</span>" + esc(name) + "</p>"
+
+
 board_row = (
-    "<div class=part><div class=row>"
+    "<div class=part>" + partno(4, "L298N driver") + "<div class=row>"
     "<div class=cell>" + img("3d/refs/l298n-reference.png") +
     "<div class=cap>Reference photograph - L298N module</div></div>"
     "<div class=cell>" + img("3d/renders/hw095-final.png") +
@@ -137,7 +141,7 @@ board_row = (
 )
 
 esp32_row = (
-    "<div class=part><div class=row>"
+    "<div class=part>" + partno(5, "ESP32 board") + "<div class=row>"
     "<div class=cell>" + img("3d/renders/esp32-wip-02.png") +
     "<div class=cap>Model - ESP32 dev board</div></div>"
     "<div class=cell empty><div class=cap>No reference photograph in hand</div></div>"
@@ -148,7 +152,7 @@ esp32_row = (
 )
 
 chassis_row = (
-    "<div class=part><div class=row>"
+    "<div class=part>" + partno(1, "Chassis") + "<div class=row>"
     "<div class='cell wide'>" + img("3d/renders/hero-final.png") +
     "<div class=cap>The car as modelled, on the SparkFun Shadow chassis</div>"
     "</div></div>"
@@ -158,7 +162,7 @@ chassis_row = (
 )
 
 hcsr04_row = (
-    "<div class=part><div class=row>"
+    "<div class=part>" + partno(12, "HC-SR04") + "<div class=row>"
     "<div class=cell>" + img("3d/renders/hcsr04-03.png") +
     "<div class=cap>Model - HC-SR04 ultrasonic sensor</div></div>"
     "<div class=cell empty><div class=cap>No reference photograph in hand</div></div>"
@@ -236,6 +240,8 @@ tr.total td { border-bottom:none; border-top:1px solid #15161a; font-weight:700;
 .cell.empty { border:1px dashed #c8cbd3; border-radius:2px; display:flex; align-items:center; justify-content:center; min-height:50mm; }
 img.ph { display:block; max-height:50mm; max-width:100%; width:auto; margin:0 auto; background:#f2f3f5; }
 .cap { font-size:8pt; color:#6a6d78; margin-top:4px; }
+.partno { font-weight:700; font-size:10.6pt; margin:8px 0 2px; }
+.partno span { color:#0a7f8c; margin-right:7px; }
 .cell.wide { flex:0 0 100%; }
 .cell.wide img.ph { width:100%; max-width:100%; max-height:none; }
 .note { font-size:9.2pt; color:#3b3e47; }
@@ -308,7 +314,7 @@ s4 = (
     "<p>Each part, its model beside its reference. Only the board has a reference photograph in hand so "
     "far; the other rows say in words how far to trust them rather than showing a picture that is not the "
     "same part.</p>"
-    + board_row + chassis_row + esp32_row + hcsr04_row + bill_only + "</section>"
+    + chassis_row + board_row + esp32_row + hcsr04_row + bill_only + "</section>"
 )
 
 s5 = (
