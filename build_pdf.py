@@ -22,7 +22,7 @@ short = {
     "Encoder sensor (encoder build)": "IR photoelectric encoder sensor, 4 pin, pulses each time a slot passes it",
     "5V supply for the ESP32": "DC-DC buck step-down module, 6-24 V in, fixed 5.1-5.2 V out, 3 A",
     "Gyro / accelerometer": "GY-521 MPU6050 6-axis module",
-    "Ultrasonic sensor (optional)": "HC-SR04 distance sensor (optional)",
+    "Ultrasonic sensor (optional)": "HC-SR04 distance sensor (optional; 5 V module, Echo needs a divider)",
     "Battery cells": "EVE ICR18650 3.6 V 2550 mAh 14.3 A, sold new",
     "Battery holder": "18650 holder, 2 slot, with wire leads",
     "Battery protection (2S BMS)": "Lithium protection board, 2S 8A 7.4 V, with nickel strip",
@@ -83,10 +83,11 @@ notes = [
     "listed so the render and the shopping list can be compared; it is not in the total.",
     "The cells are bare. The EVE cell is an industrial cell with no protection circuit of its own, so a 2S 8A "
     "protection board goes in with them: B- to the negative end cell, BM to the midpoint, B+ to the positive "
-    "end cell, load from P+ and P-. It covers over-discharge, over-current and short circuit. Charging is "
-    "unchanged, because the cells still come out and go in the cradle charger, which has its own cutoff, so "
-    "the board sits outside the charging path. The one soldered joint in the power section is the midpoint "
-    "wire on the holder's series link.",
+    "end cell, load from P+ and P-. It covers over-discharge, over-current and short circuit on the car, and it "
+    "sits outside the charging path, so the cells are unprotected while they are out for charging. For a "
+    "build-ready car, use a protected 2S pack with a matched charger instead: the board stays in circuit and the "
+    "cells balance as they charge, and no bare cell is handled. The one soldered joint in the power section is "
+    "the midpoint wire on the holder's series link.",
     "The L298N's own 5 V rail is not used. Its 78M05 regulator needs about 7 V in to hold 5 V, and a two-cell "
     "pack runs 8.4 V full down to about 6.0 V flat, so the rail works on a fresh pack and browns out as the "
     "pack drains, which is the worst way to fail mid-run. A fixed 5 V 3 A buck module replaces it. Fixed "
@@ -106,8 +107,9 @@ notes = [
     "unnecessary: the chassis already includes a pair of plain TT motors, and if those turn out to have a "
     "rear shaft when the box arrives, the kit drops from 150 to 90. That is 60 kept for the price of one look.",
     "The encoder sensor has no bracket, clip or standoff anywhere in the parts list: it is glued to the "
-    "motor's rear face. The 20-slot disc clears the bottom plate by 1.1 mm and the top deck by 2.9 mm, so "
-    "it fits with no room to shim, and that gap is worth checking with a rule before the glue sets.",
+    "motor's rear face. On the chassis in the 3D model the 20-slot disc clears the bottom plate by 1.1 mm and "
+    "the top deck by 2.9 mm, and that gap is worth checking with a rule before the glue sets: the plates on the "
+    "shopping list are a different outline from the modelled ones, so the real clearance is not measured.",
     "The snap-on clips in the 3D model are the modeller's own design, not a measured RedBot part. The "
     "SparkFun photo shows their general shape but gives no dimensions, so the clips that arrive with the "
     "chassis will not be these exact shapes.",
@@ -147,8 +149,9 @@ esp32_row = (
     "<div class=cell empty><div class=cap>No reference photograph in hand</div></div>"
     "</div><p class=note>No reference photograph has been checked against this model yet. Treat it as a "
     "shape at real dimensions, not as a likeness of the board you would buy. The model is the 30-pin shape; "
-    "the board on the shopping list is the 38-pin version: same chip, two extra pins, and the same "
-    "wiring.</p></div>"
+    "the board on the shopping list is the 38-pin version: same chip, two extra pins. The extra pins are not "
+    "in the same places on every board, so check the pinout of the board you receive against the model before "
+    "you wire it.</p></div>"
 )
 
 chassis_row = (
@@ -177,13 +180,13 @@ bill_only = (
 )
 
 connections = [
-    ("Battery pack &rarr; protection board &rarr; switch &rarr; motor driver", "Two 18650 cells sit in the holder with a 2S 8A protection board across them: B- to the negative end cell, BM to the midpoint, B+ to the positive end cell, load taken from P+ and P-. The rocker switch then feeds the L298N's supply input, so it cuts the whole car."),
-    ("Pack &rarr; 5 V buck &rarr; ESP32", "A fixed 5 V 3 A buck module takes the pack voltage after the protection board and feeds the ESP32's 5V pin, with grounds common. The L298N's own +5V terminal is not used at all."),
+    ("Battery pack &rarr; protection board &rarr; switch &rarr; motor driver", "Two 18650 cells sit in the holder with a 2S 8A protection board across them: B- to the negative end cell, BM to the midpoint, B+ to the positive end cell, load taken from P+ and P-. The rocker switch then feeds both the L298N's supply input and the buck, so it cuts the whole car."),
+    ("Pack &rarr; switch &rarr; 5 V buck &rarr; ESP32", "A fixed 5 V 3 A buck module takes the pack voltage from the switched positive line, the same one that feeds the driver, and feeds the ESP32's 5V pin, with grounds common. Both branches hang off the switch, which is what makes the rocker cut the whole car. The L298N's own +5V terminal is not used at all."),
     ("Motor driver &rarr; the two gear motors", "Each motor takes its two wires to one output pair on the L298N. The driver reverses a motor by swapping which side of its output pair is driven."),
     ("ESP32 &rarr; motor driver, logic side", "Four logic lines run from the ESP32 to the driver's four input pins, two per motor. The ESP32 never drives a motor directly; it only tells the driver which way to turn."),
     ("Encoder discs &rarr; ESP32", "Each motor's rear shaft carries a 20-slot disc read by an IR sensor, one channel per wheel. The ESP32 counts pulses, so distance is pulses times the wheel circumference over 20. The sensor does not sense direction, so direction comes from what the ESP32 commanded."),
     ("ESP32 &rarr; MPU6050", "Two signal lines (I2C clock and data) plus power and ground. The gyro gives the car's heading so a turn can be measured rather than guessed."),
-    ("ESP32 &rarr; HC-SR04 (optional)", "Trigger and echo lines plus power and ground, if the distance sensor is fitted."),
+    ("ESP32 &rarr; HC-SR04 (optional; do not connect Echo directly)", "Trigger and echo lines plus power and ground, if the distance sensor is fitted. The common HC-SR04 runs from 5 V and its Echo output is a 5 V signal, while the ESP32's GPIOs are rated to 3.6 V, so Echo must not go to a pin directly: divide it down with two resistors or use a level shifter. Confirm which variant the shop is selling, because some are 3.3 V capable, before this goes into the build. The Trig line is fine at 3.3 V."),
     ("ESP32 &rarr; the network", "Nothing physical. The ESP32 joins a Wi-Fi network and sends each scan result to the dashboard over it."),
 ]
 conn_html = "".join(
@@ -194,11 +197,11 @@ conn_html = "".join(
 steps = [
     ("Fit the motors to the chassis", "Mount both gear motors in the chassis brackets and press the wheels on. Nothing electrical yet."),
     ("Mount the driver and the ESP32", "Fix the L298N and the ESP32 to the chassis deck so their pin rows stay reachable and no header touches metal."),
-    ("Wire the protection board and the power path", "Battery holder to the protection board (B-, BM, B+, load from P+/P-), solder the midpoint wire to the holder's series link, then the switch, then the driver's supply input. Fit the 470uF electrolytic across the motor supply at the driver, watching the polarity stripe. Leave the ESP32 unpowered until this path is checked with a meter."),
+    ("Wire the protection board and the power path", "Battery holder to the protection board (B-, BM, B+, load from P+/P-), solder the midpoint wire to the holder's series link, then the switch, and take both the driver's supply input and the buck's input from the switched side, so the rocker kills the motors and the ESP32 together. Fit the 470uF electrolytic across the motor supply at the driver, watching the polarity stripe. Leave the ESP32 unpowered until this path is checked with a meter."),
     ("Power the ESP32 from the buck module", "Pack positive after the protection board to VIN+, pack negative to VIN-, 5 V out to the ESP32's 5V pin, grounds common. The L298N's +5V terminal stays unused."),
     ("Wire the motors", "One motor per output pair, with a 100nF ceramic soldered across each motor's two terminals. Lift the car off the bench before the first powered test, so a wrong direction cannot run it off the table."),
-    ("Fit the encoder discs and sensors", "Press a 20-slot disc on each motor's rear shaft. The sensor has no bracket, clip or standoff in the parts list, so glue it to the back of the motor with the disc edge running between its two black towers. Check the clearance before the glue sets: the disc sits 1.1 mm above the bottom plate's top face and 2.9 mm below the top deck, with no room to shim it. Both sensors sit level at the wheel axle height, 32.6 mm above the ground, each spanning 28.1 to 37.1 mm."),
-    ("Wire the logic", "ESP32 to the driver's inputs, then the MPU6050, then the HC-SR04 if fitted. Check each connection before moving to the next."),
+    ("Fit the encoder discs and sensors", "Press a 20-slot disc on each motor's rear shaft. The sensor has no bracket, clip or standoff in the parts list, so glue it to the back of the motor with the disc edge running between its two black towers. Check the clearance before the glue sets: in the model the disc sits 1.1 mm above the bottom plate's top face and 2.9 mm below the top deck, with no room to shim it, but those figures come from the modelled chassis, not from the plates on the shopping list, so measure the gap on the real plates first. Both sensors sit level at the wheel axle height, 32.6 mm above the ground in the model, each spanning 28.1 to 37.1 mm."),
+    ("Wire the logic", "ESP32 to the driver's inputs, then the MPU6050, then the HC-SR04 if fitted, with its Echo line through a divider or a level shifter and never straight into a pin. Check each connection before moving to the next."),
     ("Power up and test one thing at a time", "First that the ESP32 boots and joins Wi-Fi, then that each wheel turns the way the firmware asks, then that a scan comes back."),
     ("Fit the battery pack last", "Once the car drives and scans on the bench, mount the cells so the weight sits over the driven axle."),
 ]
@@ -233,7 +236,7 @@ tr.total td { border-bottom:none; border-top:1px solid #15161a; font-weight:700;
 .sn { font-weight:700; color:#0a7f8c; font-size:13pt; line-height:1.2; min-width:18px; }
 .sh { font-weight:700; font-size:10pt; }
 .sb { color:#3b3e47; font-size:9.6pt; }
-.notesblk { break-inside:avoid; page-break-inside:avoid; }
+.notesblk { break-inside:auto; page-break-inside:auto; }
 .part { break-inside:avoid; page-break-inside:avoid; margin-bottom:10px; }
 .row { display:flex; gap:12px; margin:6px 0 4px; page-break-inside:avoid; }
 .cell { flex:1; min-width:0; }
@@ -248,7 +251,7 @@ img.ph { display:block; max-height:50mm; max-width:100%; width:auto; margin:0 au
 .warn { border-left:3px solid #b0472e; padding:5px 0 5px 10px; margin:10px 0 6px; font-size:9.4pt; color:#3b3e47; }
 ul { margin:0 0 8px; padding-left:16px; }
 li { margin-bottom:4px; font-size:9.4pt; color:#2a2c33; }
-.foot { margin-top:10px; border-top:1px solid #dfe1e6; padding-top:8px; font-size:8.4pt; color:#6a6d78; }
+.foot { margin-top:8px; border-top:1px solid #dfe1e6; padding-top:6px; font-size:8.4pt; color:#6a6d78; break-before:avoid; page-break-before:avoid; }
 .pb { page-break-before:always; }
 """
 
@@ -304,6 +307,10 @@ s3 = (
     "<h2 style='margin-top:16px;font-size:12pt'>What it comes to</h2>"
     "<table><thead><tr><th>Line</th><th>What it is</th><th class=n>EGP</th></tr></thead><tbody>"
     + table2 + "</tbody></table>"
+    "<p class=warn><b>Prototype only.</b> The two bare cells are a bench setup. The protection board covers the "
+    "car while it runs; it is out of circuit the moment the cells come out to charge, and a cradle charges "
+    "each cell on its own with no balancing between the two and no temperature cutoff on the cheap ones. "
+    "Charge them in sight, on something that will not burn, and never overnight.</p>"
     "<div class=notesblk><p class=note style='margin-top:10px'>Read the list with these things in mind:</p>"
     "<ul>" + notes_html + "</ul>"
     + note_row_html + "</div></section>"
@@ -324,7 +331,7 @@ s5 = (
 )
 
 s6 = (
-    "<section><h2><span class=num>6</span>What is not done</h2>"
+    "<section class=pb><h2><span class=num>6</span>What is not done</h2>"
     "<ul>"
     "<li>The car has not been built. No part has been bought for it.</li>"
     "<li>The firmware does not exist. It will set the pin assignment, the scan interval and how each "

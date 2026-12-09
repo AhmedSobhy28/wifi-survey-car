@@ -92,7 +92,7 @@
     <div class="ch-in">
       <p class="ch-k">Step 5 of 13</p>
       <h2>ESP32 board</h2>
-      <p class="ch-l">The radio and the brain: it leaves its own network, sweeps the 2.4&nbsp;GHz channels and writes down every access point it hears. The model is the 30-pin shape; the board on the parts list is the 38-pin version, same chip with two extra pins and the same wiring.</p>
+      <p class="ch-l">The radio and the brain: it leaves its own network, sweeps the 2.4&nbsp;GHz channels and writes down every access point it hears. The model is the 30-pin shape; the board on the parts list is the 38-pin version, same chip with two extra pins. Check the pinout on the board you get before you wire it: the extra pins are not in the same places on every board.</p>
     </div>
   </section>
   <section class="ch ch-step" data-chapter="step">
@@ -106,7 +106,7 @@
     <div class="ch-in">
       <p class="ch-k">Step 7 of 13</p>
       <h2>2 &times; 18650 + BMS</h2>
-      <p class="ch-l">Two bare EVE cells in a holder with a 2S 8&nbsp;A protection board across them: B&minus; to the negative cell, BM to the midpoint, B+ to the positive cell, and the car fed from P+ and P&minus;. The cells carry no protection of their own, and the midpoint wire has to be soldered to the holder's series link, which is the one soldering job in the power section.</p>
+      <p class="ch-l">Two bare EVE cells in a holder with a 2S 8&nbsp;A protection board across them: B&minus; to the negative cell, BM to the midpoint, B+ to the positive cell, and the car fed from P+ and P&minus;. The cells carry no protection of their own, and the midpoint wire has to be soldered to the holder's series link, which is the one soldering job in the power section. Prototype only: the protection board covers the car while it runs, not the cells while they charge, so charge them in sight and never overnight.</p>
     </div>
   </section>
   <section class="ch ch-step" data-chapter="step">
@@ -120,7 +120,7 @@
     <div class="ch-in">
       <p class="ch-k">Step 9 of 13</p>
       <h2>Wheel encoders</h2>
-      <p class="ch-l">A 20-slot disc on each motor's rear shaft, read by an IR slot sensor, so distance is pulses &times; wheel circumference &divide; 20. One channel per wheel counts rotation but not direction, which is fine because the ESP32 already knows which way it commanded the motor. No mount is sold for the sensor: it is glued to the back of the motor with the disc edge between its two towers, and the disc clears the bottom plate by 1.1&nbsp;mm and the top deck by 2.9&nbsp;mm, so check that gap before the glue sets.</p>
+      <p class="ch-l">A 20-slot disc on each motor's rear shaft, read by an IR slot sensor, so distance is pulses &times; wheel circumference &divide; 20. One channel per wheel counts rotation but not direction, which is fine because the ESP32 already knows which way it commanded the motor. No mount is sold for the sensor: it is glued to the back of the motor with the disc edge between its two towers, and in this model the disc clears the bottom plate by 1.1&nbsp;mm and the top deck by 2.9&nbsp;mm. Those numbers come from the modelled chassis, not from the plates on the parts list, so measure the gap on yours before the glue sets.</p>
     </div>
   </section>
   <section class="ch ch-step" data-chapter="step">
@@ -141,7 +141,7 @@
     <div class="ch-in">
       <p class="ch-k">Step 12 of 13</p>
       <h2>HC-SR04</h2>
-      <p class="ch-l">An ultrasonic rangefinder on trigger and echo lines, needed only if the obstacle-stop mode is kept. It is built at real dimensions, but no reference photograph has been checked against it and one transducer can still render with a shading defect.</p>
+      <p class="ch-l">An ultrasonic rangefinder on trigger and echo lines, needed only if the obstacle-stop mode is kept. It is built at real dimensions, but no reference photograph has been checked against it and one transducer can still render with a shading defect. Its Echo output is 5&nbsp;V and the ESP32's pins are rated to 3.6&nbsp;V, so do not wire Echo straight to the board: divide it down or level shift it, and check which variant you have before buying.</p>
     </div>
   </section>
   <section class="ch ch-step" data-chapter="step">
@@ -188,7 +188,7 @@
       <p class="ch-l">Seventeen line items to buy, the connections and the order they go on. Thirteen of them are modelled on this page; the extra rows are screws, wire and small hardware the teardown does not model. The build PDF walks the blocks, the connections and the order, and says plainly what is not built.</p>
       <p class="ch-links">
         <a class="btn" href="parts.csv" download>Parts list &middot; CSV</a>
-        <a class="btn" href="assets/build.pdf" download>Build PDF &middot; 7 pages</a>
+        <a class="btn" href="assets/build.pdf" download>Build PDF &middot; 8 pages</a>
       </p>
       <p class="ch-fine">The car is a design and a parts list. It is not built yet. Prices were checked on 8 December across three stores, so the total is a landed figure: the parts plus three courier charges, 1,648.25 EGP. The body in the 3D model is the SparkFun RedBot shape; the chassis he would actually buy is a different two-deck plate chassis, and its material and colour are unknown until it arrives.</p>
     </div>
@@ -198,6 +198,6 @@
 
 <script src="vendor/three.min.js"></script>
 <script src="vendor/GLTFLoader.js"></script>
-<script src="stage.js?v=71"></script>
+<script src="stage.js?v=72"></script>
 </body>
 </html>
