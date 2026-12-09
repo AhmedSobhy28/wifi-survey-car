@@ -351,7 +351,10 @@
         liftMat(groups.wheels, 2.2, 0.55, 0x0c0d10);
         PARTS.forEach(function (p) {
           if (!p.model || !p.model.children[0]) return;
-          p.model.children[0].children.forEach(function (c) { c.userData.q0 = c.quaternion.clone(); });
+          p.model.children[0].children.forEach(function (c) {
+            c.userData.q0 = c.quaternion.clone();
+            c.userData.p0 = c.position.clone();
+          });
         });
         // every part gets its own materials, so fading one part into the next
         // cannot fade a material it shares with another
@@ -719,8 +722,8 @@
       // parts are on screen, each in its own corner, and neither is see-through
       // both cross in the half of the frame the copy leaves free: one low and
       // central, one high and further out
-      tmpV2.set(62 * (1 - inT) + 95 * outT,
-                -70 * (1 - inT) + 80 * outT,
+      tmpV2.set((narrow ? 34 : 62) * (1 - inT) + (narrow ? 52 : 95) * outT,
+                -70 * (1 - inT) + (narrow ? 58 : 80) * outT,
                  50 * (1 - inT) - 50 * outT);
       pos.lerp(tmpV2, sFromStack * (1 - hand));
       var scale = mix(1, part.display, sFromStack);
@@ -738,6 +741,17 @@
       setAlpha(g, alpha, 1 + (tw.albedo || 0.95) * live);
       g.visible = alpha > 0.004;
 
+      // on a phone the copy sits in the bottom third, so a pair of wheels is
+      // drawn closer together while it is on the stand: neither wheel can then
+      // pass behind the words on its way in
+      if (narrow && part.model && part.model.children[0] &&
+          part.model.children[0].children.length > 1) {
+        var pk = mix(1, 0.58, live);
+        part.model.children[0].children.forEach(function (c) {
+          if (!c.userData.p0) return;
+          c.position.copy(c.userData.p0).multiplyScalar(pk);
+        });
+      }
       var tw2 = TURN[part.id];
       if (tw2 && tw2.camLift && live > 0.02) { camLift += tw2.camLift * live; camLiftW += live; }
       g.position.copy(pos);
