@@ -36,6 +36,7 @@ PARAMS = dict(
         "bms": (-45.0, -40.0, 0.0),
         "mpu6050": (6.0, -58.0, 0.0),
         "switch": (-62.0, 0.0, 0.0),
+        "jumpers": (2.0, -30.0, -6.0),
     },
 )
 
@@ -109,7 +110,8 @@ def build_all():
         group("encoder_sensor_" + side, sens, loc, rz, P["AXLE_Z"], rotx=srx)
     placed = {}
     for key, fn in (("board", "l298n_hw095.py"), ("esp32", "esp32_hw.py"), ("hcsr04", "hcsr04_hw.py"),
-                    ("battery_holder", "battery_hw.py"), ("mpu6050", "mpu6050_hw.py"), ("switch", "switch_hw.py")):
+                    ("battery_holder", "battery_hw.py"), ("mpu6050", "mpu6050_hw.py"), ("switch", "switch_hw.py"),
+                    ("jumpers", "jumper_hw.py")):
         objs = al.load_part(fn)
         mn, mx = al.bounds(objs)
         x, y, rz = P["PLACE"][key]
@@ -287,7 +289,7 @@ def main():
     print('BOUNDS_MM', [round(v * 1000) for v in mn], [round(v * 1000) for v in mx])
     if GLB:
         import bmesh
-        DECR = {"wheel_l": 1.0, "wheel_r": 1.0, "mpu6050": 0.35, "switch": 0.45, "board": 0.10, "chassis": 0.12, "mounts": 0.15, "battery_holder": 0.20, "hcsr04": 0.25, "esp32": 0.25, "motor_l": 0.40, "motor_r": 0.40}
+        DECR = {"wheel_l": 1.0, "wheel_r": 1.0, "mpu6050": 0.35, "switch": 0.45, "board": 0.10, "chassis": 0.12, "mounts": 0.15, "battery_holder": 0.20, "hcsr04": 0.25, "esp32": 0.25, "jumpers": 0.55, "motor_l": 0.40, "motor_r": 0.40}
         tot0 = sum(len(o.data.polygons) for o in objs)
         for e in [o for o in bpy.data.objects if o.type == 'EMPTY']:
             kids = [o for o in e.children if o.type == 'MESH']

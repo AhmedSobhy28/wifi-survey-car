@@ -176,3 +176,16 @@ same export settings as before (DEC=0.4, no Draco). This is the first export sin
 so it carries every model fix: BMS seating and nickel tab, cap sleeves, terminal screws,
 unmirrored silkscreen, HC-SR04 transducers, separated materials, no mount screws.
 The page needs a cache-bust, nothing else.
+
+## 02:16 — jumper wires modelled
+
+New part `3d/scene/jumper_hw.py`, node name `jumpers`, placed on the rear deck at
+(2, -30) with the leads lying across the deck. Four leads, each solved to exactly 200 mm
+along the insulation: a lateral S-bend carries the slack over a 175 mm span with a 12 mm
+lift at the middle, so they read as loose leads rather than sticks or a hoop. Muted rainbow
+(muted red, orange, yellow, green PVC), a black 1-pin housing at each end and the metal pin
+showing.
+
+Materials follow the file's conventions (mk() with the same noise-bump rig, no new lights).
+Export DECR 0.55 for this node. GLB now 5,545,068 bytes, 21 part nodes (one more than the
+20 before, because this is a new part), 164 nodes total, root at identity.
