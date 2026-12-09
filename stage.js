@@ -705,15 +705,23 @@
       // from below and leaves upward and back, and it is opaque for the whole
       // time it is inside the frame, so two parts are never half-seen in the
       // same place at once
-      var inT = (wi === 0) ? 1 : smooth(A, A + 0.26 * L, p);
-      var outT = smooth(B - 0.26 * L, B, p);
-      var live = smooth(A, A + 0.07 * L, p) * (1 - smooth(B - 0.09 * L, B, p));
+      // the incoming part travels faster than the outgoing one, so when it is
+      // half way in the outgoing part is still well inside the frame
+      var inT = (wi === 0) ? 1 : smooth(A, A + 0.22 * L, p);
+      var outT = smooth(B - 0.34 * L, B, p);
+      var live = smooth(A, A + 0.10 * L, p) * (1 - smooth(B - 0.12 * L, B, p));
       var turn = clamp((p - A) / (B - A), 0, 1);
       // only the deck comes out of the stack; every other part simply arrives
       var sFromStack = (wi === 0) ? smooth(A, A + 0.34 * L, p) : 1;
 
       var pos = base.clone().addScaledVector(outHome, outE * (1 - ret));
-      tmpV2.set(0, -150 * (1 - inT) + 150 * outT, 70 * (1 - inT) - 70 * outT);
+      // in from the bottom left, out to the top right: at the boundary both
+      // parts are on screen, each in its own corner, and neither is see-through
+      // both cross in the half of the frame the copy leaves free: one low and
+      // central, one high and further out
+      tmpV2.set(62 * (1 - inT) + 95 * outT,
+                -70 * (1 - inT) + 80 * outT,
+                 50 * (1 - inT) - 50 * outT);
       pos.lerp(tmpV2, sFromStack * (1 - hand));
       var scale = mix(1, part.display, sFromStack);
       // the turn is phased so the part is never dead-on where its copy is read:
@@ -1010,10 +1018,12 @@
   var chapters = [].slice.call(document.querySelectorAll('.ch-in'));
   function fadeChapters() {
     var vh = window.innerHeight;
+    var c0 = narrow ? vh * 0.70 : vh * 0.5;
+    var span = narrow ? vh * 0.40 : vh * 0.62;
     chapters.forEach(function (el) {
       var r = el.getBoundingClientRect();
       var mid = r.top + r.height / 2;
-      var d = Math.abs(mid - vh * 0.5) / (vh * 0.62);
+      var d = Math.abs(mid - c0) / span;
       var a = clamp(1 - d, 0, 1);
       el.style.opacity = a.toFixed(3);
       el.style.transform = 'translateY(' + ((1 - a) * 18).toFixed(1) + 'px)';
