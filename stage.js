@@ -152,6 +152,13 @@
   var lowRim = new THREE.DirectionalLight(0xd6e2ff, 0.0);
   lowRim.position.set(120, -220, 460);
   scene.add(lowRim);
+  // the walkthrough has its own key and rim: a near-black part on a near-black
+  // page still has to show its edges, and the same light has to work for the
+  // tyres on the last step
+  var ttKey = new THREE.DirectionalLight(0xfff4e4, 0.0);
+  scene.add(ttKey);
+  var ttRim = new THREE.DirectionalLight(0xd8e6ff, 0.0);
+  scene.add(ttRim);
   scene.add(new THREE.HemisphereLight(0x46505c, 0x0a0b0c, 0.95));
 
   /* ---------- build the objects ---------- */
@@ -272,7 +279,7 @@
           part.size = [size.x * 1000, size.y * 1000, size.z * 1000];
           // a board is flat: much thinner than it is wide or deep
           part.flat = part.size[1] < 0.55 * Math.max(part.size[0], part.size[2]);
-          part.display = 62 / Math.max(part.size[0], part.size[1], part.size[2]);
+          part.display = 46 / Math.max(part.size[0], part.size[1], part.size[2]);
           inner.position.copy(centre).multiplyScalar(-1);   // geometry centred on its own group
           outer.scale.setScalar(1000);                      // the file is in metres
           var g = groups[part.id];
@@ -317,7 +324,9 @@
             if (!o.isMesh || !o.material) return;
             var arr = Array.isArray(o.material), list = arr ? o.material : [o.material];
             var out = list.map(function (mm) {
-              var c = mm.clone(); c.transparent = false; c.opacity = 1; return c;
+              var c = mm.clone(); c.transparent = false; c.opacity = 1;
+              c.userData.c0 = c.color.clone();
+              return c;
             });
             if (arr) o.material = out; else o.material = out[0];
             out.forEach(function (c) { if (mats.indexOf(c) < 0) mats.push(c); });
@@ -364,15 +373,19 @@
   function mix(a, b, t) { return a + (b - a) * t; }
   // one part's whole opacity, set on its own cloned materials: a part leaves
   // by dissolving into the next one rather than by being switched off
-  function setAlpha(grp, a) {
+  function setAlpha(grp, a, boost) {
     var p = grp.userData.part;
     if (!p || !p.mats) return;
     var opaque = a >= 0.999;
+    var b = boost || 1;
     for (var i = 0; i < p.mats.length; i++) {
       var m = p.mats[i];
       m.opacity = a;
       if (m.transparent !== !opaque) { m.transparent = !opaque; m.needsUpdate = true; }
       m.depthWrite = a > 0.55;
+      // on the turntable a near-black part gets its own albedo lifted, so the
+      // plate and the tyres read as surfaces instead of holes
+      if (m.userData.c0) m.color.copy(m.userData.c0).multiplyScalar(b);
     }
   }
   // a small overshoot at the end of a part's travel, so it arrives instead of
@@ -453,7 +466,7 @@
 
   PARTS.forEach(function (p) {
     var longest = Math.max(p.size[0], p.size[1], p.size[2]);
-    p.display = 62 / longest;
+    p.display = 46 / longest;
   });
 
   function componentIndex(p) {
@@ -644,29 +657,34 @@
       // a little either side of that slice, so one part is leaving as the next
       // one arrives
       var C = PH.comp[0] + (i + 0.62) * L;   // where this part is at its clearest
-      var fadeIn = smooth(C - 0.62 * L, C - 0.18 * L, p);
-      var fadeOut = smooth(C + 0.18 * L, C + 0.62 * L, p);
-      var turn = clamp((p - (C - 0.62 * L)) / (1.24 * L), 0, 1);
-      var onTurn = fadeIn * (1 - fadeOut) * (1 - hand);
-      var morph = smooth(C - 0.62 * L, C - 0.02 * L, p) * (1 - hand);
+      var A = C - 0.62 * L;                  // it starts arriving
+      var B = C + 0.62 * L;                  // it has gone
+      // the handover is travel, not a dissolve: each part rises into the frame
+      // from below and leaves upward and back, and it is opaque for the whole
+      // time it is inside the frame, so two parts are never half-seen in the
+      // same place at once
+      var inT = (i === 0) ? 1 : smooth(A, A + 0.26 * L, p);
+      var outT = smooth(B - 0.26 * L, B, p);
+      var live = smooth(A, A + 0.07 * L, p) * (1 - smooth(B - 0.09 * L, B, p));
+      var turn = clamp((p - A) / (B - A), 0, 1);
+      // only the deck comes out of the stack; every other part simply arrives
+      var sFromStack = (i === 0) ? smooth(A, A + 0.34 * L, p) : 1;
 
       var pos = base.clone().addScaledVector(outHome, outE * (1 - ret));
-      if (morph > 0.001) {
-        // it rises into its step from below and leaves upward: the same
-        // direction the page scrolls
-        tmpV2.set(0, -26 * (1 - fadeIn) + 30 * fadeOut, 0);
-        pos.lerp(tmpV2, morph);
-      }
-      var scale = mix(1, part.display, morph);
-      var rotY = mix(-0.62, 0.66, turn) * morph;
-      var rotX = (part.flat ? 0.55 : 0.10) * morph;
+      tmpV2.set(0, -150 * (1 - inT) + 150 * outT, 70 * (1 - inT) - 70 * outT);
+      pos.lerp(tmpV2, sFromStack * (1 - hand));
+      var scale = mix(1, part.display, sFromStack);
+      // the turn is phased so the part is never dead-on where its copy is read:
+      // it enters at about -11 degrees, passes 17 at the middle and leaves at 46
+      var rotY = (mix(-0.55, 0.45, turn) + 0.35) * sFromStack;
+      var rotX = (part.flat ? 0.62 : 0.12) * sFromStack;
 
       // opacity: in the stack, on its own turntable, or in the closing car
-      var stackHold = (i === 0) ? (p < PH.comp[0] + 0.85 * L ? 1 : 0) : stackFade;
-      var alpha = Math.max(onTurn, stackHold);
+      var stackHold = (i === 0 && p < A + 0.30 * L) ? 1 : stackFade;
+      var alpha = Math.max(live, stackHold);
       if (ret > 0) alpha = Math.max(alpha * (1 - ret), hand);
       if (alpha < 0.004) alpha = 0;
-      setAlpha(g, alpha);
+      setAlpha(g, alpha, 1 + 0.95 * live);
       g.visible = alpha > 0.004;
 
       g.position.copy(pos);
@@ -722,6 +740,13 @@
     }
     camera.position.copy(camPos);
     camera.lookAt(camTgt);
+    // a key from the camera's upper left and a rim from behind the part, both
+    // only while a part is on its turntable
+    ttKey.intensity = 2.4 * wStep;
+    ttKey.position.copy(camPos).add(new THREE.Vector3(-170, 240, 90));
+    ttRim.intensity = 2.6 * wStep;
+    ttRim.position.copy(camPos).multiplyScalar(-1).normalize().multiplyScalar(600)
+      .add(new THREE.Vector3(-60, 240, 0));
 
     // project the parts with the camera this frame actually uses, then place
     // the labels and dots against that view
