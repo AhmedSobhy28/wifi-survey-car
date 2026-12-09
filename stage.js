@@ -155,6 +155,27 @@
   // the walkthrough has its own key and rim: a near-black part on a near-black
   // page still has to show its edges, and the same light has to work for the
   // tyres on the last step
+  var pool = null;
+  (function turntablePool() {
+    var c = document.createElement('canvas');
+    c.width = c.height = 256;
+    var g = c.getContext('2d');
+    var grd = g.createRadialGradient(128, 128, 4, 128, 128, 126);
+    grd.addColorStop(0.00, 'rgba(158,174,196,0.62)');
+    grd.addColorStop(0.34, 'rgba(116,130,150,0.30)');
+    grd.addColorStop(0.68, 'rgba(64,74,88,0.11)');
+    grd.addColorStop(1.00, 'rgba(0,0,0,0)');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, 256, 256);
+    var t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    pool = new THREE.Mesh(
+      new THREE.PlaneGeometry(560, 560),
+      new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0, depthWrite: false, fog: false })
+    );
+    pool.visible = false;
+    scene.add(pool);
+  })();
   var ttKey = new THREE.DirectionalLight(0xfff4e4, 0.0);
   scene.add(ttKey);
   var ttRim = new THREE.DirectionalLight(0xd8e6ff, 0.0);
@@ -259,6 +280,8 @@
           var inner = new THREE.Group();
           outer.add(inner);
           var box = new THREE.Box3();
+          var single = 0;   // the largest piece, not the pair: two wheels are
+                            // one part but each wheel has to fill the frame
           part.nodes.forEach(function (nm) {
             var src = root.getObjectByName(nm);
             if (!src) return;
@@ -270,6 +293,8 @@
             c.matrix.decompose(c.position, c.quaternion, c.scale);
             inner.add(c);
             box.expandByObject(c);
+            var cb = new THREE.Box3().setFromObject(c).getSize(new THREE.Vector3());
+            single = Math.max(single, cb.x, cb.y, cb.z);
           });
           if (box.isEmpty()) { missing.push(part.id); return; }
           var centre = box.getCenter(new THREE.Vector3());
@@ -279,7 +304,10 @@
           part.size = [size.x * 1000, size.y * 1000, size.z * 1000];
           // a board is flat: much thinner than it is wide or deep
           part.flat = part.size[1] < 0.55 * Math.max(part.size[0], part.size[2]);
-          part.display = 46 / Math.max(part.size[0], part.size[1], part.size[2]);
+          // a part made of two pieces is sized on its largest piece, but the
+          // pair still has to fit the frame
+          var pair = Math.max(part.size[0], part.size[1], part.size[2]);
+          part.display = 46 / Math.max(0.001, Math.max(single * 1000, 0.60 * pair));
           inner.position.copy(centre).multiplyScalar(-1);   // geometry centred on its own group
           outer.scale.setScalar(1000);                      // the file is in metres
           var g = groups[part.id];
@@ -641,6 +669,9 @@
 
     PARTS.forEach(function (part, i) {
       var g = groups[part.id];
+      // the walkthrough runs in build order, which is not the order the parts
+      // are stored in: each step belongs to the part whose number it is
+      var wi = (part.no || i + 1) - 1;
       var base = new THREE.Vector3(part.pos[0], part.pos[1], part.pos[2]);
       var mv = MOVE[part.id] || { ax: 'none', layer: 9, lift: 0 };
       var outHome = new THREE.Vector3();
@@ -656,19 +687,19 @@
       // the walkthrough: every part owns one equal slice, and it is on screen
       // a little either side of that slice, so one part is leaving as the next
       // one arrives
-      var C = PH.comp[0] + (i + 0.62) * L;   // where this part is at its clearest
+      var C = PH.comp[0] + (wi + 0.62) * L;  // where this part is at its clearest
       var A = C - 0.62 * L;                  // it starts arriving
       var B = C + 0.62 * L;                  // it has gone
       // the handover is travel, not a dissolve: each part rises into the frame
       // from below and leaves upward and back, and it is opaque for the whole
       // time it is inside the frame, so two parts are never half-seen in the
       // same place at once
-      var inT = (i === 0) ? 1 : smooth(A, A + 0.26 * L, p);
+      var inT = (wi === 0) ? 1 : smooth(A, A + 0.26 * L, p);
       var outT = smooth(B - 0.26 * L, B, p);
       var live = smooth(A, A + 0.07 * L, p) * (1 - smooth(B - 0.09 * L, B, p));
       var turn = clamp((p - A) / (B - A), 0, 1);
       // only the deck comes out of the stack; every other part simply arrives
-      var sFromStack = (i === 0) ? smooth(A, A + 0.34 * L, p) : 1;
+      var sFromStack = (wi === 0) ? smooth(A, A + 0.34 * L, p) : 1;
 
       var pos = base.clone().addScaledVector(outHome, outE * (1 - ret));
       tmpV2.set(0, -150 * (1 - inT) + 150 * outT, 70 * (1 - inT) - 70 * outT);
@@ -680,7 +711,7 @@
       var rotX = (part.flat ? 0.62 : 0.12) * sFromStack;
 
       // opacity: in the stack, on its own turntable, or in the closing car
-      var stackHold = (i === 0 && p < A + 0.30 * L) ? 1 : stackFade;
+      var stackHold = (wi === 0 && p < A + 0.30 * L) ? 1 : stackFade;
       var alpha = Math.max(live, stackHold);
       if (ret > 0) alpha = Math.max(alpha * (1 - ret), hand);
       if (alpha < 0.004) alpha = 0;
@@ -744,9 +775,17 @@
     // only while a part is on its turntable
     ttKey.intensity = 2.4 * wStep;
     ttKey.position.copy(camPos).add(new THREE.Vector3(-170, 240, 90));
-    ttRim.intensity = 2.6 * wStep;
+    ttRim.intensity = 4.2 * wStep;
     ttRim.position.copy(camPos).multiplyScalar(-1).normalize().multiplyScalar(600)
-      .add(new THREE.Vector3(-60, 240, 0));
+      .add(new THREE.Vector3(-70, 200, 0));
+    // the pool sits behind the part, on the camera's own axis, so every step
+    // gets the same silhouette and the page stays dark around it
+    pool.visible = wStep > 0.01;
+    if (pool.visible) {
+      pool.material.opacity = 0.9 * wStep;
+      pool.position.copy(camTgt).addScaledVector(offV, -260);
+      pool.quaternion.copy(camera.quaternion);
+    }
 
     // project the parts with the camera this frame actually uses, then place
     // the labels and dots against that view
